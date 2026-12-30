@@ -593,12 +593,16 @@ function svcReport(store, kind, period, machine, now) {
 var SETTING_COLS = {
   Types: ['type', 'name', 'short', 'place', 'skippable', 'active'],
   Machines: ['id', 'type', 'no', 'name', 'active'],
-  Checklist: ['type', 'id', 'name', 'pass', 'level', 'input']
+  Checklist: ['type', 'id', 'name', 'pass', 'level', 'input'],
+  Staff: ['name', 'role']
 };
 
 function svcSettings(store) {
   var cfg = store.getConfig(), list = store.getChecklist();
   return {
+    staff: store.getRaw('Staff').filter(function (s) { return trim(s.name); }).map(function (s) {
+      return { name: s.name, role: s.role, checker: isChecker(s.role) };
+    }),
     problems: cfg.problems,
     types: cfg.order.map(function (code) {
       var t = cfg.types[code];
@@ -657,13 +661,46 @@ function svcSaveItem(store, input) {
     return store.editRow('Checklist', { type: type, id: input.id }, row);
   }
   var prefix = prefixOf(mine, type.toUpperCase() + '_'), max = 0;
-  mine.concat(store.getTickets().map(function (t) { return t.item; })).forEach(function (id) {
+  /* นับรหัสของข้อที่ลบแล้วด้วย เพื่อไม่ให้ประวัติของสองข้อปนกัน */
+  raw.map(function (r) { return r.id; }).concat(store.getTickets().map(function (t) { return t.item; })).forEach(function (id) {
     if (id.indexOf(prefix) === 0 && /^\d+$/.test(id.slice(prefix.length))) max = Math.max(max, Number(id.slice(prefix.length)));
   });
   row.type = type;
   row.id = prefix + (max < 9 ? '0' : '') + (max + 1);
   row.input = '';
   store.addRow('Checklist', row);
+}
+
+/* ลบข้อ = ย้ายชนิดเป็น "ลบแล้ว:..." แถวยังอยู่ในชีต กู้คืนได้ และรหัสไม่ถูกใช้ซ้ำ */
+function svcDeleteItem(store, input) {
+  var type = String(input.type), items = store.getChecklist()[type] || [];
+  if (!items.some(function (i) { return i.id === input.id; })) throw new Error('ไม่พบรายการนี้ กรุณาโหลดหน้าใหม่');
+  if (items.length === 1 && store.getConfig().machines.some(function (m) { return m.type === type && m.active; })) {
+    throw new Error('ต้องเหลืออย่างน้อย 1 ข้อ เพราะยังมีเครื่องชนิดนี้ใช้งานอยู่');
+  }
+  store.editRow('Checklist', { type: type, id: input.id }, { type: 'ลบแล้ว:' + type });
+}
+
+/* old = แถวเดิมที่จะแก้ ไม่มี old = เพิ่มคนใหม่ โดยใช้แถวว่างของตำแหน่งเดียวกันก่อน */
+function svcSaveStaff(store, input) {
+  var raw = store.getRaw('Staff'), name = cleanText(input.name, 60), role = cleanText(input.role, 40), old = input.old;
+  if (!name) throw new Error('กรุณาใส่ชื่อ');
+  if (!role) throw new Error('กรุณาเลือกตำแหน่ง');
+  var mine = old && raw.filter(function (s) { return s.name === old.name && s.role === old.role; })[0];
+  if (old && !mine) throw new Error('ไม่พบชื่อนี้ กรุณาโหลดหน้าใหม่');
+  if (raw.some(function (s) { return s !== mine && trim(s.name) === name; })) throw new Error('มีชื่อ "' + name + '" แล้ว');
+  var row = { name: name, role: role };
+  if (mine) store.editRow('Staff', { name: old.name, role: old.role }, row);
+  else if (raw.some(function (s) { return s.name === '' && s.role === role; })) store.editRow('Staff', { name: '', role: role }, row);
+  else store.addRow('Staff', row);
+}
+
+function svcDeleteStaff(store, input) {
+  var match = { name: String(input.name), role: String(input.role) };
+  if (!trim(match.name) || !store.getRaw('Staff').some(function (s) { return s.name === match.name && s.role === match.role; })) {
+    throw new Error('ไม่พบชื่อนี้ กรุณาโหลดหน้าใหม่');
+  }
+  store.editRow('Staff', match, { name: '' });
 }
 
 function svcSaveType(store, input) {
@@ -675,11 +712,13 @@ function svcSaveType(store, input) {
 }
 
 /* แท็บ Staff: role ว่างหรือมีคำว่า "ผู้ช่วย" = ผู้เช็ก, อื่น ๆ (ทันตแพทย์ หัวหน้า) = ผู้ดูรายงาน */
+function isChecker(role) { return !trim(role) || trim(role).indexOf('ผู้ช่วย') >= 0; }
+
 function staffFrom(rows) {
   var out = { checkers: [], viewers: [] };
   rows.forEach(function (r) {
-    var name = String(r.name).trim(), role = String(r.role || '').trim();
-    if (name) out[!role || role.indexOf('ผู้ช่วย') >= 0 ? 'checkers' : 'viewers'].push(name);
+    var name = trim(r.name);
+    if (name) out[isChecker(r.role) ? 'checkers' : 'viewers'].push(name);
   });
   return out;
 }
@@ -801,7 +840,7 @@ function uncheckedToday(cfg, checks, date) {
     return { date, time: `${pad(d.getHours())}:${pad(d.getMinutes())}`, stamp: String(d.getTime()) };
   };
   const copy = rows => rows.map(r => r.slice());
-  let raw = { Types: copy(DEFAULT_TYPES), Machines: copy(DEFAULT_MACHINES), Checklist: copy(DEFAULT_CHECKLIST) };
+  let raw = { Types: copy(DEFAULT_TYPES), Machines: copy(DEFAULT_MACHINES), Checklist: copy(DEFAULT_CHECKLIST), Staff: [] };
   let list, cfg;
   const reload = () => { list = checklistFromRows(raw.Checklist); cfg = configFrom(raw.Types, raw.Machines, list); };
   reload();
@@ -816,6 +855,7 @@ function uncheckedToday(cfg, checks, date) {
   const names = who => [...'กขคงจฉชซฌญฎฏ'].map(c => who + 'สมมติ ' + c);
   const staff = names('ผู้ช่วย');
   const viewers = [...names('ทันตแพทย์'), 'หัวหน้าสมมติ'];
+  raw.Staff = [...staff.map(n => [n, 'ผู้ช่วย']), ...viewers.map(n => [n, n.startsWith('หัวหน้า') ? 'หัวหน้า' : 'ทันตแพทย์'])];
   const seed = () => {
     const t = now().date;
     const back = n => { const d = new Date(t + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
@@ -840,15 +880,15 @@ function uncheckedToday(cfg, checks, date) {
     return db;
   };
   let db;
-  try { db = JSON.parse(sessionStorage.getItem('demo-db7')); } catch (e) {}
+  try { db = JSON.parse(sessionStorage.getItem('demo-db8')); } catch (e) {}
   if (!db || db.day !== now().date) { db = seed(); db.day = now().date; }
   if (db.raw) { raw = db.raw; reload(); }
   window.demoAddExample = () => { addExample(); db.raw = raw; persist(); };
-  const persist = () => { try { sessionStorage.setItem('demo-db7', JSON.stringify(db)); } catch (e) {} };
+  const persist = () => { try { sessionStorage.setItem('demo-db8', JSON.stringify(db)); } catch (e) {} };
   const store = {
     getConfig: () => cfg,
     getChecklist: () => list,
-    getStaff: () => ({ checkers: staff, viewers }),
+    getStaff: () => staffFrom(store.getRaw('Staff')),
     getSettings: () => ({ min: 400, drop: 20 }),
     getBaselines: () => db.bases,
     addBaseline: r => db.bases.push(r),
@@ -885,7 +925,7 @@ function uncheckedToday(cfg, checks, date) {
     apiSettings: () => ({ ...svcSettings(store), line: false, emails: 0, demo: true }),
     apiSave: (pin, kind, input, by) => {
       if (!by) throw new Error('กรุณาระบุชื่อผู้บันทึก');
-      ({ machine: svcSaveMachine, item: svcSaveItem, type: svcSaveType })[kind](store, input);
+      ({ machine: svcSaveMachine, item: svcSaveItem, type: svcSaveType, staff: svcSaveStaff, 'delete-item': svcDeleteItem, 'delete-staff': svcDeleteStaff })[kind](store, input);
       return api.apiSettings();
     },
     apiTicket: (pin, id, action, by) => { svcTicket(store, id, action, by, now()); return svcDashboard(store, now()); },
@@ -1399,7 +1439,7 @@ function monthPage(p, x) {
 let conf, kind = '';
 function renderSettings(d) {
   const mine = ++ask, live = () => mine === ask && $('#conf');
-  page(`${shell('ตั้งค่าอุปกรณ์', 'เพิ่มเครื่อง ชนิดเครื่อง และแก้ checklist ได้เองโดยไม่ต้องแก้โค้ด', '<button type="button" id="showqr">พิมพ์ QR ทุกห้อง</button><button type="button" class="primary" id="addm" disabled>+ เพิ่มเครื่อง</button>')}
+  page(`${shell('ตั้งค่าอุปกรณ์', 'แก้เครื่อง checklist และรายชื่อได้ที่นี่ ไม่ต้องเปิดชีต', '<button type="button" id="showqr">พิมพ์ QR ทุกห้อง</button><button type="button" class="primary" id="addm" disabled>+ เพิ่มเครื่อง</button>')}
     <div id="conf">กำลังโหลด…</div>
     ${d.lights.length ? `<section class="sec"><h2>ค่าตั้งต้นความเข้มแสง</h2><p class="muted">วัดตอนเครื่องปกติดีหรือหลังซ่อม แล้วบันทึก (mW/cm²)</p>${who()}
     <div class="rooms" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))">${d.lights.map(l => `<div class="card"><div class="base"><div><b>${esc(l.name)}</b><div class="muted">${l.last ? `วัดล่าสุด ${l.last.value} (${short(l.last.date)})` : 'ยังไม่มีค่าวัด'}</div></div>
@@ -1414,6 +1454,7 @@ function renderSettings(d) {
 
 function confList(c) {
   conf = c;
+  dash.viewers = c.staff.filter(s => !s.checker).map(s => s.name.trim());
   const t = c.types.find(x => x.type === kind) || c.types[0];
   kind = t ? t.type : '';
   $('#conf').innerHTML = `${c.problems.length ? `<div class="warn" style="margin-bottom:12px"><b>ต้องแก้</b>${c.problems.map(p => `<div>${esc(p)}</div>`).join('')}</div>` : ''}
@@ -1423,7 +1464,11 @@ function confList(c) {
     <section class="box" style="gap:10px"><h2>Checklist ตามชนิดเครื่อง</h2>
       <div class="chips one">${c.types.map(x => `<button type="button" data-k="${x.type}" aria-pressed="${x.type === kind}">${esc(x.short)} (${x.items.length})</button>`).join('')}<button type="button" id="addt" style="border-style:dashed">+ ชนิดใหม่</button></div>
       <div>${t ? t.items.map((i, n) => `<div class="li"><div>${n + 1}. ${esc(i.name)}<div class="muted">${esc(i.pass)}</div><span class="${i.level === 'stop' ? 't-stop' : i.level === 'repair' ? 't-repair' : ''}" style="font-size:13px;font-weight:600">ไม่ผ่าน = ${LEVEL[i.level]}</span></div><button type="button" class="link" data-ei="${n}" aria-label="แก้ไข ${esc(i.name)}">แก้ไข</button></div>`).join('') || '<div class="muted">ยังไม่มีข้อ เพิ่มอย่างน้อย 1 ข้อก่อนเพิ่มเครื่อง</div>' : ''}</div>
-      ${t ? '<button type="button" id="addi">+ เพิ่มข้อ</button>' : ''}<span class="muted">ลบข้อหรือเรียงลำดับใหม่ได้ในแท็บ Checklist ของ Google Sheet</span></section></div>
+      ${t ? '<button type="button" id="addi">+ เพิ่มข้อ</button>' : ''}<span class="muted">ลบข้อได้โดยกดแก้ไขที่ข้อนั้น</span></section></div>
+    <section class="box" style="margin-top:16px"><div class="title"><h2>รายชื่อ</h2><button type="button" id="adds">+ เพิ่มชื่อ</button></div>
+      <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))">${[['ผู้ช่วย (ผู้เช็ก)', true], ['ทันตแพทย์และหัวหน้า (ดูรายงาน บันทึกงานซ่อม)', false]].map(([head, on]) => `<div><b>${head} · ${c.staff.filter(s => s.checker === on).length} คน</b>
+      ${c.staff.map((s, i) => s.checker !== on ? '' : `<div class="li"><div>${esc(s.name)}<div class="muted">${esc(s.role || 'ผู้ช่วย')}</div></div><button type="button" class="link" data-es="${i}" aria-label="แก้ไข ${esc(s.name)}">แก้ไข</button></div>`).join('') || '<div class="muted">ยังไม่มีชื่อ</div>'}</div>`).join('')}</div>
+      <span class="muted">ลบชื่อแล้ว ประวัติการเช็กเดิมของคนนั้นยังอยู่</span></section>
     <section class="box" style="margin-top:16px"><h2>การแจ้งเตือน</h2><span class="muted">${c.demo ? 'หน้าทดลองไม่ส่งข้อความ' : `กลุ่ม LINE: ${c.line ? 'เชื่อมต่อแล้ว' : 'ยังไม่ได้เชื่อมต่อ'} · อีเมลสำรอง: ${c.emails ? c.emails + ' ที่อยู่' : 'ยังไม่ได้ตั้ง'}`} · สรุปประจำวันราว 09:15 น. วันทำการ · ผู้ดูแลแก้ได้ในคุณสมบัติของสคริปต์ (Apps Script)</span></section>`;
   $$('button[data-k]').forEach(b => b.onclick = () => { kind = b.dataset.k; confList(conf); });
   $$('button[data-em]').forEach(b => b.onclick = () => editMachine(c.machines[b.dataset.em]));
@@ -1431,6 +1476,8 @@ function confList(c) {
   if ($('#allm')) $('#allm').onclick = e => { $('.short').classList.remove('short'); e.target.remove(); };
   $('#addm').disabled = false;
   $('#addm').onclick = () => editMachine();
+  $$('button[data-es]').forEach(b => b.onclick = () => editStaff(c.staff[b.dataset.es]));
+  $('#adds').onclick = () => editStaff();
   $('#addt').onclick = () => form_('type', 'เพิ่มชนิดเครื่อง', `<label>ชื่อชนิด<input name="name" maxlength="60" required></label>
     <label>ที่ตั้ง<select name="place"><option value="central">ส่วนกลาง</option><option value="room">ประจำห้อง</option></select></label><label class="ck"><input type="checkbox" name="skippable">มีปุ่ม "ไม่ได้ใช้วันนี้"</label>`, x => x, n => { kind = n.types.at(-1).type; });
   if (t) $('#addi').onclick = () => editItem(t);
@@ -1442,27 +1489,43 @@ const editMachine = m => form_('machine', m ? `แก้ไข ${m.id}` : 'เ�
   <label class="ck"><input type="checkbox" name="active" ${!m || m.active ? 'checked' : ''}>ใช้งาน</label>`, x => ({ ...x, id: m ? m.id : '' }));
 const editItem = (t, i) => form_('item', `${i ? 'แก้ไขข้อ' : 'เพิ่มข้อ'} · ${t.name}`, `<label>รายการตรวจ<input name="name" maxlength="100" required value="${i ? esc(i.name) : ''}"></label>
   <label>ผ่านเมื่อ<textarea name="pass" maxlength="200">${i ? esc(i.pass) : ''}</textarea></label>
-  <label>ถ้าไม่ผ่าน<select name="level">${Object.entries(LEVEL).map(([k, v]) => `<option value="${k}" ${i && i.level === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>`, x => ({ ...x, type: t.type, id: i ? i.id : '' }));
+  <label>ถ้าไม่ผ่าน<select name="level">${Object.entries(LEVEL).map(([k, v]) => `<option value="${k}" ${i && i.level === k ? 'selected' : ''}>${v} (${LEVEL_HINT[k]})</option>`).join('')}</select></label>`, x => ({ ...x, type: t.type, id: i ? i.id : '' }), null, i && ['delete-item', 'ลบข้อนี้', { type: t.type, id: i.id, name: i.name }]);
+const LEVEL_HINT = { stop: 'แจ้ง LINE ทันที', repair: 'ยังใช้ได้', tell: 'ไม่แจ้งซ่อม' };
+const editStaff = s => {
+  const roles = ['ผู้ช่วย', 'ทันตแพทย์', 'หัวหน้า'], now = s ? s.role || 'ผู้ช่วย' : 'ผู้ช่วย';
+  if (!roles.includes(now)) roles.push(now);
+  form_('staff', s ? 'แก้ไขชื่อ' : 'เพิ่มชื่อ', `<label>ชื่อ<input name="name" maxlength="60" required value="${s ? esc(s.name) : ''}"></label>
+    <label>ตำแหน่ง<select name="role">${roles.map(r => `<option ${r === now ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select></label>`,
+  x => ({ ...x, old: s ? { name: s.name, role: s.role } : null }), null, s && ['delete-staff', 'ลบชื่อนี้', { name: s.name, role: s.role }]);
+};
 
 /* หน้าต่างแก้ไขใช้ร่วมกันทุกแบบ */
-function form_(what, title, fields, shape, after) {
+function form_(what, title, fields, shape, after, del) {
   const box = document.createElement('dialog');
   box.innerHTML = `<form class="f"><h2 style="font-size:20px">${esc(title)}</h2>${fields}<label>ชื่อผู้บันทึก${whoField('by')}</label><div class="out" role="alert"></div>
-    <div class="row2"><button type="button" class="no">ยกเลิก</button><button class="primary">บันทึก</button></div></form>`;
+    <div class="row2"><button type="button" class="no">ยกเลิก</button><button class="primary">บันทึก</button></div>${del ? `<button type="button" class="link del" style="color:var(--bad);text-align:center">${del[1]}</button>` : ''}</form>`;
   document.body.append(box);
   box.onclose = () => box.remove();
   box.querySelector('.no').onclick = () => box.close();
   box.querySelector('form').onsubmit = e => {
     e.preventDefault();
-    const x = {}, ok = box.querySelector('.primary'), by = box.querySelector('#by').value.trim();
+    const x = {};
     box.querySelectorAll('[name]').forEach(n => { x[n.name] = n.type === 'checkbox' ? n.checked : n.value; });
-    ok.disabled = true;
-    call('apiSave', pin, what, shape(x), by).then(c => {
+    save(what, shape(x));
+  };
+  const save = (kind, input) => {
+    const by = box.querySelector('#by').value.trim(), all = box.querySelectorAll('button');
+    all.forEach(b => { b.disabled = true; });
+    call('apiSave', pin, kind, input, by).then(c => {
       manager = by; keep('localStorage', 'manager', by);
       if (after) after(c);
       box.close();
       if ($('#conf')) confList(c);
-    }, err => { ok.disabled = false; box.querySelector('.out').innerHTML = `<div class="err">${esc(err.message || err)}</div>`; });
+    }, err => { all.forEach(b => { b.disabled = false; }); box.querySelector('.out').innerHTML = `<div class="err">${esc(err.message || err)}</div>`; });
+  };
+  if (del) box.querySelector('.del').onclick = e => {
+    if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = 'กดอีกครั้งเพื่อยืนยันการลบ'; return; }
+    save(del[0], del[2]);
   };
   box.showModal();
 }

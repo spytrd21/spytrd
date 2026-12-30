@@ -7,7 +7,7 @@
     return { date, time: `${pad(d.getHours())}:${pad(d.getMinutes())}`, stamp: String(d.getTime()) };
   };
   const copy = rows => rows.map(r => r.slice());
-  let raw = { Types: copy(DEFAULT_TYPES), Machines: copy(DEFAULT_MACHINES), Checklist: copy(DEFAULT_CHECKLIST) };
+  let raw = { Types: copy(DEFAULT_TYPES), Machines: copy(DEFAULT_MACHINES), Checklist: copy(DEFAULT_CHECKLIST), Staff: [] };
   let list, cfg;
   const reload = () => { list = checklistFromRows(raw.Checklist); cfg = configFrom(raw.Types, raw.Machines, list); };
   reload();
@@ -22,6 +22,7 @@
   const names = who => [...'กขคงจฉชซฌญฎฏ'].map(c => who + 'สมมติ ' + c);
   const staff = names('ผู้ช่วย');
   const viewers = [...names('ทันตแพทย์'), 'หัวหน้าสมมติ'];
+  raw.Staff = [...staff.map(n => [n, 'ผู้ช่วย']), ...viewers.map(n => [n, n.startsWith('หัวหน้า') ? 'หัวหน้า' : 'ทันตแพทย์'])];
   const seed = () => {
     const t = now().date;
     const back = n => { const d = new Date(t + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
@@ -46,15 +47,15 @@
     return db;
   };
   let db;
-  try { db = JSON.parse(sessionStorage.getItem('demo-db7')); } catch (e) {}
+  try { db = JSON.parse(sessionStorage.getItem('demo-db8')); } catch (e) {}
   if (!db || db.day !== now().date) { db = seed(); db.day = now().date; }
   if (db.raw) { raw = db.raw; reload(); }
   window.demoAddExample = () => { addExample(); db.raw = raw; persist(); };
-  const persist = () => { try { sessionStorage.setItem('demo-db7', JSON.stringify(db)); } catch (e) {} };
+  const persist = () => { try { sessionStorage.setItem('demo-db8', JSON.stringify(db)); } catch (e) {} };
   const store = {
     getConfig: () => cfg,
     getChecklist: () => list,
-    getStaff: () => ({ checkers: staff, viewers }),
+    getStaff: () => staffFrom(store.getRaw('Staff')),
     getSettings: () => ({ min: 400, drop: 20 }),
     getBaselines: () => db.bases,
     addBaseline: r => db.bases.push(r),
@@ -91,7 +92,7 @@
     apiSettings: () => ({ ...svcSettings(store), line: false, emails: 0, demo: true }),
     apiSave: (pin, kind, input, by) => {
       if (!by) throw new Error('กรุณาระบุชื่อผู้บันทึก');
-      ({ machine: svcSaveMachine, item: svcSaveItem, type: svcSaveType })[kind](store, input);
+      ({ machine: svcSaveMachine, item: svcSaveItem, type: svcSaveType, staff: svcSaveStaff, 'delete-item': svcDeleteItem, 'delete-staff': svcDeleteStaff })[kind](store, input);
       return api.apiSettings();
     },
     apiTicket: (pin, id, action, by) => { svcTicket(store, id, action, by, now()); return svcDashboard(store, now()); },

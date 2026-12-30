@@ -675,7 +675,7 @@ function monthPage(p, x) {
 let conf, kind = '';
 function renderSettings(d) {
   const mine = ++ask, live = () => mine === ask && $('#conf');
-  page(`${shell('ตั้งค่าอุปกรณ์', 'เพิ่มเครื่อง ชนิดเครื่อง และแก้ checklist ได้เองโดยไม่ต้องแก้โค้ด', '<button type="button" id="showqr">พิมพ์ QR ทุกห้อง</button><button type="button" class="primary" id="addm" disabled>+ เพิ่มเครื่อง</button>')}
+  page(`${shell('ตั้งค่าอุปกรณ์', 'แก้เครื่อง checklist และรายชื่อได้ที่นี่ ไม่ต้องเปิดชีต', '<button type="button" id="showqr">พิมพ์ QR ทุกห้อง</button><button type="button" class="primary" id="addm" disabled>+ เพิ่มเครื่อง</button>')}
     <div id="conf">กำลังโหลด…</div>
     ${d.lights.length ? `<section class="sec"><h2>ค่าตั้งต้นความเข้มแสง</h2><p class="muted">วัดตอนเครื่องปกติดีหรือหลังซ่อม แล้วบันทึก (mW/cm²)</p>${who()}
     <div class="rooms" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))">${d.lights.map(l => `<div class="card"><div class="base"><div><b>${esc(l.name)}</b><div class="muted">${l.last ? `วัดล่าสุด ${l.last.value} (${short(l.last.date)})` : 'ยังไม่มีค่าวัด'}</div></div>
@@ -690,6 +690,7 @@ function renderSettings(d) {
 
 function confList(c) {
   conf = c;
+  dash.viewers = c.staff.filter(s => !s.checker).map(s => s.name.trim());
   const t = c.types.find(x => x.type === kind) || c.types[0];
   kind = t ? t.type : '';
   $('#conf').innerHTML = `${c.problems.length ? `<div class="warn" style="margin-bottom:12px"><b>ต้องแก้</b>${c.problems.map(p => `<div>${esc(p)}</div>`).join('')}</div>` : ''}
@@ -699,7 +700,11 @@ function confList(c) {
     <section class="box" style="gap:10px"><h2>Checklist ตามชนิดเครื่อง</h2>
       <div class="chips one">${c.types.map(x => `<button type="button" data-k="${x.type}" aria-pressed="${x.type === kind}">${esc(x.short)} (${x.items.length})</button>`).join('')}<button type="button" id="addt" style="border-style:dashed">+ ชนิดใหม่</button></div>
       <div>${t ? t.items.map((i, n) => `<div class="li"><div>${n + 1}. ${esc(i.name)}<div class="muted">${esc(i.pass)}</div><span class="${i.level === 'stop' ? 't-stop' : i.level === 'repair' ? 't-repair' : ''}" style="font-size:13px;font-weight:600">ไม่ผ่าน = ${LEVEL[i.level]}</span></div><button type="button" class="link" data-ei="${n}" aria-label="แก้ไข ${esc(i.name)}">แก้ไข</button></div>`).join('') || '<div class="muted">ยังไม่มีข้อ เพิ่มอย่างน้อย 1 ข้อก่อนเพิ่มเครื่อง</div>' : ''}</div>
-      ${t ? '<button type="button" id="addi">+ เพิ่มข้อ</button>' : ''}<span class="muted">ลบข้อหรือเรียงลำดับใหม่ได้ในแท็บ Checklist ของ Google Sheet</span></section></div>
+      ${t ? '<button type="button" id="addi">+ เพิ่มข้อ</button>' : ''}<span class="muted">ลบข้อได้โดยกดแก้ไขที่ข้อนั้น</span></section></div>
+    <section class="box" style="margin-top:16px"><div class="title"><h2>รายชื่อ</h2><button type="button" id="adds">+ เพิ่มชื่อ</button></div>
+      <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))">${[['ผู้ช่วย (ผู้เช็ก)', true], ['ทันตแพทย์และหัวหน้า (ดูรายงาน บันทึกงานซ่อม)', false]].map(([head, on]) => `<div><b>${head} · ${c.staff.filter(s => s.checker === on).length} คน</b>
+      ${c.staff.map((s, i) => s.checker !== on ? '' : `<div class="li"><div>${esc(s.name)}<div class="muted">${esc(s.role || 'ผู้ช่วย')}</div></div><button type="button" class="link" data-es="${i}" aria-label="แก้ไข ${esc(s.name)}">แก้ไข</button></div>`).join('') || '<div class="muted">ยังไม่มีชื่อ</div>'}</div>`).join('')}</div>
+      <span class="muted">ลบชื่อแล้ว ประวัติการเช็กเดิมของคนนั้นยังอยู่</span></section>
     <section class="box" style="margin-top:16px"><h2>การแจ้งเตือน</h2><span class="muted">${c.demo ? 'หน้าทดลองไม่ส่งข้อความ' : `กลุ่ม LINE: ${c.line ? 'เชื่อมต่อแล้ว' : 'ยังไม่ได้เชื่อมต่อ'} · อีเมลสำรอง: ${c.emails ? c.emails + ' ที่อยู่' : 'ยังไม่ได้ตั้ง'}`} · สรุปประจำวันราว 09:15 น. วันทำการ · ผู้ดูแลแก้ได้ในคุณสมบัติของสคริปต์ (Apps Script)</span></section>`;
   $$('button[data-k]').forEach(b => b.onclick = () => { kind = b.dataset.k; confList(conf); });
   $$('button[data-em]').forEach(b => b.onclick = () => editMachine(c.machines[b.dataset.em]));
@@ -707,6 +712,8 @@ function confList(c) {
   if ($('#allm')) $('#allm').onclick = e => { $('.short').classList.remove('short'); e.target.remove(); };
   $('#addm').disabled = false;
   $('#addm').onclick = () => editMachine();
+  $$('button[data-es]').forEach(b => b.onclick = () => editStaff(c.staff[b.dataset.es]));
+  $('#adds').onclick = () => editStaff();
   $('#addt').onclick = () => form_('type', 'เพิ่มชนิดเครื่อง', `<label>ชื่อชนิด<input name="name" maxlength="60" required></label>
     <label>ที่ตั้ง<select name="place"><option value="central">ส่วนกลาง</option><option value="room">ประจำห้อง</option></select></label><label class="ck"><input type="checkbox" name="skippable">มีปุ่ม "ไม่ได้ใช้วันนี้"</label>`, x => x, n => { kind = n.types.at(-1).type; });
   if (t) $('#addi').onclick = () => editItem(t);
@@ -718,27 +725,43 @@ const editMachine = m => form_('machine', m ? `แก้ไข ${m.id}` : 'เ�
   <label class="ck"><input type="checkbox" name="active" ${!m || m.active ? 'checked' : ''}>ใช้งาน</label>`, x => ({ ...x, id: m ? m.id : '' }));
 const editItem = (t, i) => form_('item', `${i ? 'แก้ไขข้อ' : 'เพิ่มข้อ'} · ${t.name}`, `<label>รายการตรวจ<input name="name" maxlength="100" required value="${i ? esc(i.name) : ''}"></label>
   <label>ผ่านเมื่อ<textarea name="pass" maxlength="200">${i ? esc(i.pass) : ''}</textarea></label>
-  <label>ถ้าไม่ผ่าน<select name="level">${Object.entries(LEVEL).map(([k, v]) => `<option value="${k}" ${i && i.level === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>`, x => ({ ...x, type: t.type, id: i ? i.id : '' }));
+  <label>ถ้าไม่ผ่าน<select name="level">${Object.entries(LEVEL).map(([k, v]) => `<option value="${k}" ${i && i.level === k ? 'selected' : ''}>${v} (${LEVEL_HINT[k]})</option>`).join('')}</select></label>`, x => ({ ...x, type: t.type, id: i ? i.id : '' }), null, i && ['delete-item', 'ลบข้อนี้', { type: t.type, id: i.id, name: i.name }]);
+const LEVEL_HINT = { stop: 'แจ้ง LINE ทันที', repair: 'ยังใช้ได้', tell: 'ไม่แจ้งซ่อม' };
+const editStaff = s => {
+  const roles = ['ผู้ช่วย', 'ทันตแพทย์', 'หัวหน้า'], now = s ? s.role || 'ผู้ช่วย' : 'ผู้ช่วย';
+  if (!roles.includes(now)) roles.push(now);
+  form_('staff', s ? 'แก้ไขชื่อ' : 'เพิ่มชื่อ', `<label>ชื่อ<input name="name" maxlength="60" required value="${s ? esc(s.name) : ''}"></label>
+    <label>ตำแหน่ง<select name="role">${roles.map(r => `<option ${r === now ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select></label>`,
+  x => ({ ...x, old: s ? { name: s.name, role: s.role } : null }), null, s && ['delete-staff', 'ลบชื่อนี้', { name: s.name, role: s.role }]);
+};
 
 /* หน้าต่างแก้ไขใช้ร่วมกันทุกแบบ */
-function form_(what, title, fields, shape, after) {
+function form_(what, title, fields, shape, after, del) {
   const box = document.createElement('dialog');
   box.innerHTML = `<form class="f"><h2 style="font-size:20px">${esc(title)}</h2>${fields}<label>ชื่อผู้บันทึก${whoField('by')}</label><div class="out" role="alert"></div>
-    <div class="row2"><button type="button" class="no">ยกเลิก</button><button class="primary">บันทึก</button></div></form>`;
+    <div class="row2"><button type="button" class="no">ยกเลิก</button><button class="primary">บันทึก</button></div>${del ? `<button type="button" class="link del" style="color:var(--bad);text-align:center">${del[1]}</button>` : ''}</form>`;
   document.body.append(box);
   box.onclose = () => box.remove();
   box.querySelector('.no').onclick = () => box.close();
   box.querySelector('form').onsubmit = e => {
     e.preventDefault();
-    const x = {}, ok = box.querySelector('.primary'), by = box.querySelector('#by').value.trim();
+    const x = {};
     box.querySelectorAll('[name]').forEach(n => { x[n.name] = n.type === 'checkbox' ? n.checked : n.value; });
-    ok.disabled = true;
-    call('apiSave', pin, what, shape(x), by).then(c => {
+    save(what, shape(x));
+  };
+  const save = (kind, input) => {
+    const by = box.querySelector('#by').value.trim(), all = box.querySelectorAll('button');
+    all.forEach(b => { b.disabled = true; });
+    call('apiSave', pin, kind, input, by).then(c => {
       manager = by; keep('localStorage', 'manager', by);
       if (after) after(c);
       box.close();
       if ($('#conf')) confList(c);
-    }, err => { ok.disabled = false; box.querySelector('.out').innerHTML = `<div class="err">${esc(err.message || err)}</div>`; });
+    }, err => { all.forEach(b => { b.disabled = false; }); box.querySelector('.out').innerHTML = `<div class="err">${esc(err.message || err)}</div>`; });
+  };
+  if (del) box.querySelector('.del').onclick = e => {
+    if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = 'กดอีกครั้งเพื่อยืนยันการลบ'; return; }
+    save(del[0], del[2]);
   };
   box.showModal();
 }

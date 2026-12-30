@@ -402,12 +402,16 @@ function svcReport(store, kind, period, machine, now) {
 var SETTING_COLS = {
   Types: ['type', 'name', 'short', 'place', 'skippable', 'active'],
   Machines: ['id', 'type', 'no', 'name', 'active'],
-  Checklist: ['type', 'id', 'name', 'pass', 'level', 'input']
+  Checklist: ['type', 'id', 'name', 'pass', 'level', 'input'],
+  Staff: ['name', 'role']
 };
 
 function svcSettings(store) {
   var cfg = store.getConfig(), list = store.getChecklist();
   return {
+    staff: store.getRaw('Staff').filter(function (s) { return trim(s.name); }).map(function (s) {
+      return { name: s.name, role: s.role, checker: isChecker(s.role) };
+    }),
     problems: cfg.problems,
     types: cfg.order.map(function (code) {
       var t = cfg.types[code];
@@ -466,13 +470,46 @@ function svcSaveItem(store, input) {
     return store.editRow('Checklist', { type: type, id: input.id }, row);
   }
   var prefix = prefixOf(mine, type.toUpperCase() + '_'), max = 0;
-  mine.concat(store.getTickets().map(function (t) { return t.item; })).forEach(function (id) {
+  /* นับรหัสของข้อที่ลบแล้วด้วย เพื่อไม่ให้ประวัติของสองข้อปนกัน */
+  raw.map(function (r) { return r.id; }).concat(store.getTickets().map(function (t) { return t.item; })).forEach(function (id) {
     if (id.indexOf(prefix) === 0 && /^\d+$/.test(id.slice(prefix.length))) max = Math.max(max, Number(id.slice(prefix.length)));
   });
   row.type = type;
   row.id = prefix + (max < 9 ? '0' : '') + (max + 1);
   row.input = '';
   store.addRow('Checklist', row);
+}
+
+/* ลบข้อ = ย้ายชนิดเป็น "ลบแล้ว:..." แถวยังอยู่ในชีต กู้คืนได้ และรหัสไม่ถูกใช้ซ้ำ */
+function svcDeleteItem(store, input) {
+  var type = String(input.type), items = store.getChecklist()[type] || [];
+  if (!items.some(function (i) { return i.id === input.id; })) throw new Error('ไม่พบรายการนี้ กรุณาโหลดหน้าใหม่');
+  if (items.length === 1 && store.getConfig().machines.some(function (m) { return m.type === type && m.active; })) {
+    throw new Error('ต้องเหลืออย่างน้อย 1 ข้อ เพราะยังมีเครื่องชนิดนี้ใช้งานอยู่');
+  }
+  store.editRow('Checklist', { type: type, id: input.id }, { type: 'ลบแล้ว:' + type });
+}
+
+/* old = แถวเดิมที่จะแก้ ไม่มี old = เพิ่มคนใหม่ โดยใช้แถวว่างของตำแหน่งเดียวกันก่อน */
+function svcSaveStaff(store, input) {
+  var raw = store.getRaw('Staff'), name = cleanText(input.name, 60), role = cleanText(input.role, 40), old = input.old;
+  if (!name) throw new Error('กรุณาใส่ชื่อ');
+  if (!role) throw new Error('กรุณาเลือกตำแหน่ง');
+  var mine = old && raw.filter(function (s) { return s.name === old.name && s.role === old.role; })[0];
+  if (old && !mine) throw new Error('ไม่พบชื่อนี้ กรุณาโหลดหน้าใหม่');
+  if (raw.some(function (s) { return s !== mine && trim(s.name) === name; })) throw new Error('มีชื่อ "' + name + '" แล้ว');
+  var row = { name: name, role: role };
+  if (mine) store.editRow('Staff', { name: old.name, role: old.role }, row);
+  else if (raw.some(function (s) { return s.name === '' && s.role === role; })) store.editRow('Staff', { name: '', role: role }, row);
+  else store.addRow('Staff', row);
+}
+
+function svcDeleteStaff(store, input) {
+  var match = { name: String(input.name), role: String(input.role) };
+  if (!trim(match.name) || !store.getRaw('Staff').some(function (s) { return s.name === match.name && s.role === match.role; })) {
+    throw new Error('ไม่พบชื่อนี้ กรุณาโหลดหน้าใหม่');
+  }
+  store.editRow('Staff', match, { name: '' });
 }
 
 function svcSaveType(store, input) {
@@ -484,11 +521,13 @@ function svcSaveType(store, input) {
 }
 
 /* แท็บ Staff: role ว่างหรือมีคำว่า "ผู้ช่วย" = ผู้เช็ก, อื่น ๆ (ทันตแพทย์ หัวหน้า) = ผู้ดูรายงาน */
+function isChecker(role) { return !trim(role) || trim(role).indexOf('ผู้ช่วย') >= 0; }
+
 function staffFrom(rows) {
   var out = { checkers: [], viewers: [] };
   rows.forEach(function (r) {
-    var name = String(r.name).trim(), role = String(r.role || '').trim();
-    if (name) out[!role || role.indexOf('ผู้ช่วย') >= 0 ? 'checkers' : 'viewers'].push(name);
+    var name = trim(r.name);
+    if (name) out[isChecker(r.role) ? 'checkers' : 'viewers'].push(name);
   });
   return out;
 }

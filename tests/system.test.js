@@ -397,6 +397,31 @@ test('ประวัติ: ช่วงวันที่ วันหยุ�
   assert.throws(() => w.gs.apiHistory('4321', 'x', '2027-01-04'), /วันที่/);
 });
 
+test('ตั้งค่า: ลบข้อและจัดการรายชื่อ', () => {
+  const w = world(), save = (kind, x) => plain(w.gs.apiSave('4321', kind, x, 'หัวหน้า'));
+  const unit = c => c.types.find(t => t.type === 'unit').items;
+  assert.strictEqual(unit(save('delete-item', { type: 'unit', id: 'U12' })).length, 11);
+  assert.strictEqual(w.gs.apiCheckData('room-1', w.key).machines[0].items.length, 11);
+  assert.strictEqual(submit(w, 'room-1').machines.length, 2);
+  assert.strictEqual(unit(save('item', { type: 'unit', name: 'ใหม่', level: 'tell' })).at(-1).id, 'U13');
+  assert.throws(() => save('delete-item', { type: 'unit', id: 'U12' }), /ไม่พบ/);
+  for (const n of [1, 2, 3, 4, 5]) save('delete-item', { type: 'light', id: 'L0' + n });
+  assert.throws(() => save('delete-item', { type: 'light', id: 'L06' }), /อย่างน้อย 1 ข้อ/);
+
+  const size = w.sheets.Staff.rows.length;
+  save('staff', { name: 'ก', role: 'ผู้ช่วย' });
+  save('staff', { name: 'ข', role: 'ทันตแพทย์' });
+  assert.strictEqual(w.sheets.Staff.rows.length, size);
+  assert.throws(() => save('staff', { name: ' ก ', role: 'หัวหน้า' }), /แล้ว/);
+  save('staff', { name: 'ค', role: 'ทันตแพทย์', old: { name: 'ข', role: 'ทันตแพทย์' } });
+  assert.deepStrictEqual(Array.from(w.gs.apiDashboard('4321').viewers), ['ค']);
+  assert.deepStrictEqual(Array.from(w.gs.apiCheckData('room-1', w.key).staff), ['ก']);
+  assert.deepStrictEqual(save('delete-staff', { name: 'ก', role: 'ผู้ช่วย' }).staff.map(s => s.name), ['ค']);
+  assert.throws(() => save('delete-staff', { name: '', role: 'ผู้ช่วย' }), /ไม่พบ/);
+  for (let i = 0; i < 13; i++) save('staff', { name: 'ผ' + i, role: 'ผู้ช่วย' });
+  assert.strictEqual(w.gs.apiCheckData('room-1', w.key).staff.length, 13);
+});
+
 test('ใบพิมพ์รายวันและรายเดือน', () => {
   const w = world();
   submit(w, 'room-1', ['U07']);

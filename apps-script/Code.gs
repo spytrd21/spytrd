@@ -269,6 +269,9 @@ function apiSave(pin, kind, input, by) {
     if (kind === 'machine') svcSaveMachine(store_(), input);
     else if (kind === 'item') svcSaveItem(store_(), input);
     else if (kind === 'type') svcSaveType(store_(), input);
+    else if (kind === 'staff') svcSaveStaff(store_(), input);
+    else if (kind === 'delete-item') svcDeleteItem(store_(), input);
+    else if (kind === 'delete-staff') svcDeleteStaff(store_(), input);
     else throw new Error('คำสั่งไม่ถูกต้อง');
     log_('ตั้งค่า: ' + by + ' แก้ ' + kind + ' ' + cleanText(JSON.stringify(input), 400));
     SpreadsheetApp.flush();
