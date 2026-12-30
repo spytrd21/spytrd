@@ -4,13 +4,13 @@
 var TZ = 'Asia/Bangkok';
 var SHEETS = {
   Types: ['type', 'name', 'short', 'place', 'skippable', 'active'],
-  Machines: ['id', 'type', 'no', 'name', 'active'],
+  Machines: ['id', 'type', 'no', 'name', 'active', 'asset', 'model', 'since'],
   Checks: ['date', 'time', 'loc', 'machine', 'by', 'result', 'fails', 'light', 'passed', 'total'],
   History: ['date', 'time', 'loc', 'machine', 'machineName', 'item', 'itemName', 'result', 'note', 'by'],
   Baseline: ['machine', 'value', 'date', 'by'],
   Tickets: ['id', 'machine', 'item', 'text', 'level', 'note', 'openedAt', 'openedBy', 'status', 'sentAt', 'closedAt', 'closedBy', 'notified', 'photo'],
   Checklist: ['type', 'id', 'name', 'pass', 'level', 'input'],
-  Staff: ['name', 'role'],
+  Staff: ['name', 'role', 'fullName', 'initials', 'room', 'phone', 'email', 'rights', 'active'],
   Holidays: ['date'],
   Log: ['time', 'message']
 };
@@ -84,12 +84,16 @@ function read_(name) {
 function append_(name, objects) {
   if (!objects.length) return;
   var s = sheet_(name), head = SHEETS[name];
-  /* ชีตที่ติดตั้งก่อนมีคอลัมน์ใหม่ เติมหัวคอลัมน์ที่ขาดให้ */
-  var top = s.getRange(1, 1, 1, head.length);
-  if (top.getValues()[0].some(function (v) { return v === ''; })) top.setNumberFormat('@').setValues([head]);
+  heads_(s, head);
   var range = s.getRange(s.getLastRow() + 1, 1, objects.length, head.length);
   range.setNumberFormat('@');
   range.setValues(objects.map(function (o) { return head.map(function (h) { return o[h] == null ? '' : String(o[h]); }); }));
+}
+
+/* ชีตที่ติดตั้งก่อนมีคอลัมน์ใหม่ เติมหัวคอลัมน์ที่ขาดให้ */
+function heads_(s, head) {
+  var top = s.getRange(1, 1, 1, head.length);
+  if (top.getValues()[0].some(function (v) { return v === ''; })) top.setNumberFormat('@').setValues([head]);
 }
 
 function rows_(name) {
@@ -129,6 +133,7 @@ function update_(name, match, patch) {
   var s = sheet_(name), head = SHEETS[name];
   var at = read_(name).findIndex(function (r) { return Object.keys(match).every(function (k) { return r[k] === match[k]; }); });
   if (at < 0) return;
+  heads_(s, head);
   Object.keys(patch).forEach(function (k) {
     s.getRange(at + 2, head.indexOf(k) + 1).setNumberFormat('@').setValue(patch[k]);
   });
@@ -249,9 +254,9 @@ function apiReport(pin, kind, period, machine) {
 }
 
 function settings_() {
-  var out = svcSettings(store_());
+  var out = svcSettings(store_(), now_());
   out.line = !!(prop_('LINE_TOKEN') && prop_('GROUP_ID'));
-  out.emails = prop_('EMAILS').split(',').filter(function (x) { return x.trim(); }).length;
+  out.emails = emails_().length;
   return out;
 }
 
@@ -266,13 +271,9 @@ function apiSave(pin, kind, input, by) {
   by = cleanText(by, 60);
   if (!by) throw new Error('กรุณาระบุชื่อผู้บันทึก');
   return locked_(function () {
-    if (kind === 'machine') svcSaveMachine(store_(), input);
-    else if (kind === 'item') svcSaveItem(store_(), input);
-    else if (kind === 'staff') svcSaveStaff(store_(), input);
-    else if (kind === 'delete-item') svcDeleteItem(store_(), input);
-    else if (kind === 'delete-staff') svcDeleteStaff(store_(), input);
-    else throw new Error('คำสั่งไม่ถูกต้อง');
-    log_('ตั้งค่า: ' + by + ' แก้ ' + kind + ' ' + cleanText(JSON.stringify(input), 400));
+    svcSave(store_(), String(kind), input, by);
+    /* ไม่บันทึกเบอร์โทรและอีเมลลง Log */
+    log_('ตั้งค่า: ' + by + ' แก้ ' + kind + ' ' + cleanText([input.type, input.id, input.name || (input.newType && input.newType.name) || (input.old && input.old.name)].filter(Boolean).join(' '), 200));
     SpreadsheetApp.flush();
     return settings_();
   });

@@ -35,10 +35,15 @@ function lineQuota_() {
   }
 }
 
+/* EMAILS รวมกับผู้ใช้งานที่ติ๊กรับแจ้งทางอีเมล */
+function emails_() {
+  return prop_('EMAILS').split(',').map(trim).concat(store_().getStaff().emails).filter(function (x, i, all) { return x && all.indexOf(x) === i; });
+}
+
 function email_(subject, text) {
-  var to = prop_('EMAILS');
-  if (!to) { log_('ไม่ได้ตั้งค่า EMAILS จึงส่งอีเมลสำรองไม่ได้'); return false; }
-  MailApp.sendEmail(to, subject, text);
+  var to = emails_();
+  if (!to.length) { log_('ไม่มีอีเมลผู้รับ จึงส่งอีเมลสำรองไม่ได้'); return false; }
+  MailApp.sendEmail(to.join(','), subject, text);
   return true;
 }
 

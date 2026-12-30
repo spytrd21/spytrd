@@ -22,7 +22,7 @@
   const names = who => [...'กขคงจฉชซฌญฎฏ'].map(c => who + 'สมมติ ' + c);
   const staff = names('ผู้ช่วย');
   const viewers = [...names('ทันตแพทย์'), 'หัวหน้าสมมติ'];
-  raw.Staff = [...staff.map(n => [n, 'ผู้ช่วย']), ...viewers.map(n => [n, n.startsWith('หัวหน้า') ? 'หัวหน้า' : 'ทันตแพทย์'])];
+  raw.Staff = [...staff.map((n, i) => [n, 'ผู้ช่วย', '', n.slice(-1), i < 8 ? String(i + 1) : '']), ...viewers.map(n => [n, n.startsWith('หัวหน้า') ? 'หัวหน้า' : 'ทันตแพทย์'])];
   const seed = () => {
     const t = now().date;
     const back = n => { const d = new Date(t + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
@@ -30,9 +30,9 @@
     const bad = { U2: ['U07', 'ดูดแรงสูงเบามาก'], L5: ['L03', 'ปลายแท่งร้าว'], U7: ['U10', 'โคมไฟติด ๆ ดับ ๆ'] };
     const check = (date, loc, s, time) => machinesFor(cfg, loc).forEach(m => {
       const f = date === t && bad[m.id], light = m.type === 'light' ? 960 : '';
-      const item = f && list[m.type].find(i => i.id === f[0]);
-      db.checks.push({ date, time, loc, machine: m.id, by: staff[s], result: item ? item.level : 'ok', fails: item ? `${item.name} (${f[1]})` : '', light, passed: list[m.type].length - (item ? 1 : 0), total: list[m.type].length });
-      list[m.type].forEach(i => db.details.push({ date, time, loc, machine: m.id, machineName: m.name, item: i.id, itemName: i.name, result: i === item ? 'ไม่ผ่าน' : 'ผ่าน', note: i === item ? f[1] : i.input ? light + ' mW/cm²' : '', by: staff[s] }));
+      const item = f && itemsFor(list, m).find(i => i.id === f[0]);
+      db.checks.push({ date, time, loc, machine: m.id, by: staff[s], result: item ? item.level : 'ok', fails: item ? `${item.name} (${f[1]})` : '', light, passed: itemsFor(list, m).length - (item ? 1 : 0), total: itemsFor(list, m).length });
+      itemsFor(list, m).forEach(i => db.details.push({ date, time, loc, machine: m.id, machineName: m.name, item: i.id, itemName: i.name, result: i === item ? 'ไม่ผ่าน' : 'ผ่าน', note: i === item ? f[1] : i.input ? light + ' mW/cm²' : '', by: staff[s] }));
     });
     [9, 8, 7, 6, 5, 4, 3, 2, 1].filter(n => isOpen(back(n), [])).forEach(n => locations(cfg).forEach((loc, i) => check(back(n), loc, i % 12, '08:' + pad(5 + i * 3))));
     [['room-1', 0, '08:05'], ['room-2', 1, '08:11'], ['room-4', 2, '08:02'], ['room-5', 3, '08:20'], ['room-7', 0, '08:14'], ['surg-1', 1, '08:25']]
@@ -47,11 +47,11 @@
     return db;
   };
   let db;
-  try { db = JSON.parse(sessionStorage.getItem('demo-db8')); } catch (e) {}
+  try { db = JSON.parse(sessionStorage.getItem('demo-db9')); } catch (e) {}
   if (!db || db.day !== now().date) { db = seed(); db.day = now().date; }
   if (db.raw) { raw = db.raw; reload(); }
   window.demoAddExample = () => { addExample(); db.raw = raw; persist(); };
-  const persist = () => { try { sessionStorage.setItem('demo-db8', JSON.stringify(db)); } catch (e) {} };
+  const persist = () => { try { sessionStorage.setItem('demo-db9', JSON.stringify(db)); } catch (e) {} };
   const store = {
     getConfig: () => cfg,
     getChecklist: () => list,
@@ -61,7 +61,7 @@
     addBaseline: r => db.bases.push(r),
     getHolidays: () => [],
     getDetails: (from, to) => db.details.filter(d => d.date >= from && d.date <= to),
-    getRaw: name => raw[name].map(r => Object.fromEntries(SETTING_COLS[name].map((k, i) => [k, r[i]]))),
+    getRaw: name => raw[name].map(r => Object.fromEntries(SETTING_COLS[name].map((k, i) => [k, r[i] ?? '']))),
     addRow: (name, row) => { raw[name].push(SETTING_COLS[name].map(k => row[k] ?? '')); db.raw = raw; reload(); },
     editRow: (name, match, patch) => {
       const at = store.getRaw(name).findIndex(r => Object.keys(match).every(k => r[k] === match[k]));
@@ -89,10 +89,9 @@
     apiHistory: (pin, from, to) => svcHistory(store, from, to, now()),
     apiHistoryDetail: (pin, date, time, machine, by) => itemsOf(db.details, { date, time, machine, by }),
     apiReport: (pin, kind, period, machine) => svcReport(store, kind, period, machine, now()),
-    apiSettings: () => ({ ...svcSettings(store), line: false, emails: 0, demo: true }),
+    apiSettings: () => ({ ...svcSettings(store, now()), line: false, emails: 0, demo: true }),
     apiSave: (pin, kind, input, by) => {
-      if (!by) throw new Error('กรุณาระบุชื่อผู้บันทึก');
-      ({ machine: svcSaveMachine, item: svcSaveItem, staff: svcSaveStaff, 'delete-item': svcDeleteItem, 'delete-staff': svcDeleteStaff })[kind](store, input);
+      svcSave(store, kind, input, by);
       return api.apiSettings();
     },
     apiTicket: (pin, id, action, by) => { svcTicket(store, id, action, by, now()); return svcDashboard(store, now()); },

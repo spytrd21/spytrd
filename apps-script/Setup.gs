@@ -18,7 +18,7 @@ function setup() {
     if (ss.getSheetByName(name)) return;
     var s = makeSheet_(name);
     var defaults = { Types: DEFAULT_TYPES, Machines: DEFAULT_MACHINES, Checklist: DEFAULT_CHECKLIST, Staff: defaultStaff() }[name];
-    if (defaults) s.getRange(2, 1, defaults.length, SHEETS[name].length).setValues(defaults);
+    if (defaults) s.getRange(2, 1, defaults.length, defaults[0].length).setValues(defaults);
   });
   if (!prop_('CHECK_KEY')) setProp_('CHECK_KEY', Utilities.getUuid().replace(/-/g, '').slice(0, 16));
   if (!prop_('WEBHOOK_KEY')) setProp_('WEBHOOK_KEY', Utilities.getUuid().replace(/-/g, ''));

@@ -398,7 +398,7 @@ test('ประวัติ: ช่วงวันที่ วันหยุ�
 });
 
 test('ตั้งค่า: ลบข้อและจัดการรายชื่อ', () => {
-  const w = world(), save = (kind, x) => plain(w.gs.apiSave('4321', kind, x, 'หัวหน้า'));
+  const w = world(), save = (kind, x, by = 'หัวหน้า') => plain(w.gs.apiSave('4321', kind, x, by));
   const unit = c => c.types.find(t => t.type === 'unit').items;
   assert.strictEqual(unit(save('delete-item', { type: 'unit', id: 'U12' })).length, 11);
   assert.strictEqual(w.gs.apiCheckData('room-1', w.key).machines[0].items.length, 11);
@@ -412,14 +412,97 @@ test('ตั้งค่า: ลบข้อและจัดการราย
   save('staff', { name: 'ก', role: 'ผู้ช่วย' });
   save('staff', { name: 'ข', role: 'ทันตแพทย์' });
   assert.strictEqual(w.sheets.Staff.rows.length, size);
-  assert.throws(() => save('staff', { name: ' ก ', role: 'หัวหน้า' }), /แล้ว/);
-  save('staff', { name: 'ค', role: 'ทันตแพทย์', old: { name: 'ข', role: 'ทันตแพทย์' } });
+  assert.throws(() => save('staff', { name: ' ก ', role: 'หัวหน้า' }, 'ข'), /แล้ว/);
+  assert.throws(() => save('staff', { name: 'ใหม่', role: 'ผู้ช่วย' }), /ไม่มีสิทธิ์/);
+  save('staff', { name: 'ค', role: 'ทันตแพทย์', old: { name: 'ข', role: 'ทันตแพทย์' } }, 'ข');
   assert.deepStrictEqual(Array.from(w.gs.apiDashboard('4321').viewers), ['ค']);
   assert.deepStrictEqual(Array.from(w.gs.apiCheckData('room-1', w.key).staff), ['ก']);
-  assert.deepStrictEqual(save('delete-staff', { name: 'ก', role: 'ผู้ช่วย' }).staff.map(s => s.name), ['ค']);
-  assert.throws(() => save('delete-staff', { name: '', role: 'ผู้ช่วย' }), /ไม่พบ/);
-  for (let i = 0; i < 13; i++) save('staff', { name: 'ผ' + i, role: 'ผู้ช่วย' });
+  assert.deepStrictEqual(save('delete-staff', { name: 'ก', role: 'ผู้ช่วย' }, 'ค').staff.map(s => s.name), ['ค']);
+  assert.throws(() => save('delete-staff', { name: '', role: 'ผู้ช่วย' }, 'ค'), /ไม่พบ/);
+  for (let i = 0; i < 13; i++) save('staff', { name: 'ผ' + i, role: 'ผู้ช่วย' }, 'ค');
   assert.strictEqual(w.gs.apiCheckData('room-1', w.key).staff.length, 13);
+});
+
+test('ตั้งค่ารายเครื่อง: ข้อมูลเครื่อง ข้อเฉพาะเครื่อง และการลบ', () => {
+  const w = world(), save = (kind, x) => plain(w.gs.apiSave('4321', kind, x, 'หัวหน้า'));
+  const get = (c, id) => c.machines.find(m => m.id === id);
+  /* ชีตรุ่นก่อนไม่มีคอลัมน์ใหม่ ต้องเติมหัวเองและไม่กระทบข้อมูลเดิม */
+  w.sheets.Machines.rows[0].length = 5;
+  const u1 = get(save('machine', { id: 'U1', no: 1, name: '', active: true, asset: 'ทดสอบ-1', model: 'รุ่น A', since: '2020-05-01' }), 'U1');
+  assert.deepStrictEqual([u1.asset, u1.model, u1.since, u1.locTitle], ['ทดสอบ-1', 'รุ่น A', '2020-05-01', 'ห้อง 1']);
+  assert.deepStrictEqual(Array.from(w.sheets.Machines.rows[0]).slice(5), ['asset', 'model', 'since']);
+  assert.strictEqual(get(save('machine', { id: 'U1', active: false }), 'U1').asset, 'ทดสอบ-1');
+  save('machine', { id: 'U1', active: true });
+  assert.throws(() => save('machine', { id: 'U1', since: 'เมื่อวาน' }), /วันที่/);
+
+  assert.strictEqual(get(save('item', { type: '@U1', name: 'ท่อน้ำทิ้ง', level: 'repair' }), 'U1').items[0].id, 'U1_X01');
+  assert.strictEqual(w.gs.apiCheckData('room-1', w.key).machines[0].items.length, 13);
+  assert.strictEqual(w.gs.apiCheckData('room-2', w.key).machines[0].items.length, 12);
+  submit(w, 'room-1', ['U1_X01']);
+  assert.strictEqual(w.gs.apiDashboard('4321').tickets[0].text, 'ท่อน้ำทิ้ง');
+  assert.strictEqual(plain(w.gs.apiReport('4321', 'day', '2027-01-04', 'U1')).pages[0].items[12].level, 'repair');
+  const seen = get(plain(w.gs.apiSettings('4321')), 'U1');
+  assert.deepStrictEqual([seen.status, seen.last[0].passed, seen.last[0].total], ['repair', '12', '13']);
+  assert.strictEqual(get(save('delete-item', { type: '@U1', id: 'U1_X01' }), 'U1').items.length, 0);
+  assert.strictEqual(get(save('item', { type: '@U1', name: 'อีกข้อ', level: 'stop' }), 'U1').items[0].id, 'U1_X02');
+  assert.throws(() => save('item', { type: '@ZZ', name: 'x', level: 'stop' }), /ไม่พบ/);
+
+  const after = save('delete-machine', { id: 'U1' });
+  assert.deepStrictEqual([get(after, 'U1'), after.problems.length], [undefined, 0]);
+  assert.strictEqual(w.gs.apiCheckData('room-1', w.key).machines.length, 1);
+  assert.strictEqual(plain(w.gs.apiHistory('4321', '2027-01-04', '2027-01-04')).rows.find(r => r.machine === 'U1').name, 'ยูนิต 1');
+  assert.ok(!plain(w.gs.apiDashboard('4321')).machines.some(m => m.id === 'U1'));
+  assert.throws(() => save('delete-machine', { id: 'U1' }), /ไม่พบ/);
+  assert.ok(get(save('machine', { type: 'unit', no: 1 }), 'U1_2'));
+
+  const t = save('type', { type: 'unit', name: 'ยูนิตทันตกรรม', skippable: true, active: true }).types[0];
+  assert.deepStrictEqual([t.name, t.skippable], ['ยูนิตทันตกรรม', true]);
+  assert.throws(() => save('type', { type: 'unit', name: 'Light cure', active: true }), /แล้ว/);
+  assert.throws(() => save('toString', {}), /คำสั่ง/);
+});
+
+test('ผู้ใช้งาน: ห้องประจำ สิทธิ์รายคน อีเมล และสถิติ', () => {
+  const w = world(), save = (x, by = 'หมอ') => plain(w.gs.apiSave('4321', 'staff', x, by)).staff;
+  const names = loc => plain(w.gs.apiCheckData(loc, w.key)).staff;
+  w.sheets.Staff.rows[0].length = 2;
+  save({ name: 'หมอ', role: 'ทันตแพทย์' });
+  save({ name: 'ก', role: 'ผู้ช่วย', room: '1', phone: '000-secret', email: 'k@x.example', initials: 'กก' });
+  save({ name: 'ข', role: 'ผู้ช่วย', room: '2', rights: ['own'] });
+  save({ name: 'ค', role: 'ผู้ช่วย' });
+  assert.deepStrictEqual([names('room-1'), names('room-2'), names('surg-1')], [['ก', 'ค'], ['ข', 'ก', 'ค'], ['ก', 'ค']]);
+  assert.deepStrictEqual(plain(w.gs.apiCheckData('room-2', w.key)).home, ['ข']);
+  assert.ok(!JSON.stringify(w.gs.apiCheckData('room-1', w.key)).includes('secret'));
+  assert.ok(!JSON.stringify(w.sheets.Log.rows).includes('secret') && !JSON.stringify(w.sheets.Log.rows).includes('k@x'));
+  const old = { name: 'ค', role: 'ผู้ช่วย' };
+  save({ old, active: false });
+  assert.deepStrictEqual(names('room-1'), ['ก']);
+  assert.throws(() => save({ old, room: 'หนึ่ง' }), /ตัวเลข/);
+  assert.throws(() => save({ old, email: 'a@b.co,evil' }), /อีเมล/);
+  assert.throws(() => save({ old, rights: ['email'] }), /ใส่อีเมล/);
+
+  save({ old: { name: 'ก', role: 'ผู้ช่วย' }, rights: ['own', 'repair', 'email', 'ปลอม'] });
+  submit(w, 'room-1', ['U07']);
+  const id = w.gs.apiDashboard('4321').tickets[0].id;
+  assert.throws(() => w.gs.apiTicket('4321', id, 'done', 'ข'), /ไม่มีสิทธิ์/);
+  w.gs.apiTicket('4321', id, 'sent', 'ก');
+  assert.throws(() => save({ name: 'ง', role: 'ผู้ช่วย' }, 'ก'), /ไม่มีสิทธิ์/);
+  assert.throws(() => save({ old: { name: 'หมอ', role: 'ทันตแพทย์' }, rights: ['repair'] }), /อย่างน้อย 1 คน/);
+  assert.throws(() => save({ old: { name: 'หมอ', role: 'ทันตแพทย์' }, active: false }), /อย่างน้อย 1 คน/);
+  assert.throws(() => w.gs.apiSave('4321', 'delete-staff', { name: 'หมอ', role: 'ทันตแพทย์' }, 'หมอ'), /อย่างน้อย 1 คน/);
+  assert.strictEqual(w.gs.apiSettings('4321').emails, 2);
+
+  const p = answers(w, 'room-2');
+  p.by = 'ข';
+  w.gs.apiSubmit('room-2', w.key, p);
+  assert.deepStrictEqual(plain(w.gs.apiSettings('4321')).staff.find(s => s.name === 'ข').stat, { days: 1, of: 1, bad: 0, avg: '08:10' });
+  assert.strictEqual(plain(w.gs.apiReport('4321', 'month', '2027-01', 'U1')).initials['ก'], 'กก');
+  w.gs.apiSave('4321', 'delete-staff', { name: 'ก', role: 'ผู้ช่วย' }, 'หมอ');
+  assert.ok(!JSON.stringify(w.sheets.Staff.rows).includes('secret'));
+});
+
+test('คอลัมน์ตั้งค่าใน Core ตรงกับแท็บในชีต', () => {
+  const w = world(), g = require('vm').runInContext('JSON.stringify([SHEETS, SETTING_COLS])', w.gs), [sheets, cols] = JSON.parse(g);
+  for (const k of Object.keys(cols)) assert.deepStrictEqual(cols[k], sheets[k]);
 });
 
 test('ใบพิมพ์รายวันและรายเดือน', () => {

@@ -83,6 +83,8 @@ function readingOf(v) {
 
 function trim(v) { return String(v == null ? '' : v).trim(); }
 function off(v) { return ['no', 'n', 'false', '0', 'เลิกใช้', 'ไม่'].indexOf(trim(v).toLowerCase()) >= 0; }
+/* ลบ = ใส่คำนี้นำหน้าช่อง type แถวยังอยู่ในชีต กู้คืนได้ และรหัสไม่ถูกใช้ซ้ำ */
+var DELETED = 'ลบแล้ว:';
 function on(v) { return ['yes', 'y', 'true', '1', 'ใช่'].indexOf(trim(v).toLowerCase()) >= 0; }
 
 /* แปลงแถวจากชีตเป็นรายการอุปกรณ์ แถวที่ใช้ไม่ได้จะถูกรายงานใน problems ไม่หายไปเงียบ ๆ */
@@ -101,14 +103,14 @@ function configFrom(typeRows, machineRows, checklist) {
   });
   var ids = {}, spots = {};
   machineRows.forEach(function (r) {
-    var id = trim(r[0]), code = trim(r[1]), no = Number(trim(r[2])), type = cfg.types[code];
-    if (!id) return;
+    var id = trim(r[0]), gone = trim(r[1]).indexOf(DELETED) === 0, code = trim(r[1]).replace(DELETED, ''), no = Number(trim(r[2])), type = cfg.types[code];
+    if (!id || (gone && !type)) return;
     if (!/^[A-Za-z0-9_]+$/.test(id)) return cfg.problems.push('Machines: รหัสเครื่อง "' + id + '" ใช้ได้เฉพาะตัวอังกฤษ ตัวเลข หรือ _');
     if (ids[id]) return cfg.problems.push('Machines: รหัสเครื่อง "' + id + '" ซ้ำ แถวหลังถูกข้าม');
     ids[id] = true;
     if (!type) return cfg.problems.push('Machines: เครื่อง "' + id + '" ระบุชนิด "' + code + '" ที่ไม่มีในแท็บ Types');
     if (!(no >= 1 && no % 1 === 0)) return cfg.problems.push('Machines: เครื่อง "' + id + '" ช่อง no ต้องเป็นเลข 1 ขึ้นไป');
-    var active = !off(r[4]) && type.active;
+    var active = !gone && !off(r[4]) && type.active;
     if (active && type.place === 'central') {
       if (spots[code + '-' + no]) return cfg.problems.push('Machines: เครื่อง "' + id + '" ใช้เลขซ้ำกับเครื่องชนิดเดียวกัน');
       spots[code + '-' + no] = true;
@@ -118,7 +120,7 @@ function configFrom(typeRows, machineRows, checklist) {
       active = false;
     }
     cfg.machines.push({
-      id: id, type: code, no: no, place: type.place, active: active,
+      id: id, type: code, no: no, place: type.place, active: active, deleted: gone,
       name: trim(r[3]) || type.name + ' ' + no
     });
   });
@@ -144,6 +146,9 @@ function machinesFor(cfg, loc) {
   if (!out.length) throw new Error('ไม่พบห้องหรือเครื่องนี้ หรือเลิกใช้แล้ว กรุณาสแกน QR ใหม่');
   return out;
 }
+
+/* ข้อเฉพาะเครื่องเก็บในแท็บ Checklist โดย type = @รหัสเครื่อง ต่อท้ายข้อของชนิด */
+function itemsFor(list, m) { return (list[m.type] || []).concat(list['@' + m.id] || []); }
 
 function machineName(cfg, id) {
   var m = cfg.machines.filter(function (x) { return x.id === id; })[0];
@@ -171,16 +176,18 @@ function cleanText(v, max) {
 
 function svcCheckData(store, loc, now) {
   var cfg = store.getConfig(), list = store.getChecklist(), tickets = store.getTickets(), checks = store.getChecks();
+  var who = checkersFor(store.getStaff(), loc);
   return {
     loc: loc,
     title: locTitle(cfg, loc),
     date: now.date,
-    staff: store.getStaff().checkers,
+    staff: who.names,
+    home: who.home,
     machines: machinesFor(cfg, loc).map(function (m) {
       var last = null;
       checks.forEach(function (c) { if (c.machine === m.id && c.date === now.date) last = c; });
       return {
-        id: m.id, type: m.type, name: m.name, items: list[m.type], skippable: cfg.types[m.type].skippable,
+        id: m.id, type: m.type, name: m.name, items: itemsFor(list, m), skippable: cfg.types[m.type].skippable,
         status: machineStatus(m.id, tickets),
         open: tickets.filter(function (t) { return t.machine === m.id && t.status !== 'done'; }),
         baseline: m.type === 'light' ? baselineOf(store, m.id) : 0,
@@ -214,7 +221,7 @@ function svcSubmit(store, loc, payload, now) {
     var ans = (payload.answers || {})[m.id] || {};
     var notes = (payload.notes || {})[m.id] || {};
     var fails = [];
-    list[m.type].forEach(function (item) {
+    itemsFor(list, m).forEach(function (item) {
       var note = cleanText(notes[item.id], 200), failed;
       if (item.input === 'number') {
         var value = readingOf(ans[item.id]);
@@ -256,7 +263,7 @@ function svcSubmit(store, loc, payload, now) {
       });
     });
     row.fails = fails.join('; ');
-    row.total = list[m.type].length;
+    row.total = itemsFor(list, m).length;
     row.passed = row.total - fails.length;
   });
   store.addChecks(rows);
@@ -374,16 +381,16 @@ function svcReport(store, kind, period, machine, now) {
       var c = latest[from];
       page.check = { date: c.date, time: c.time, by: c.by, result: c.result, fails: c.fails, passed: c.passed, total: c.total };
       page.items = itemsOf(details, c).filter(function (d) { return d.item; }).map(function (d) {
-        var now_ = (list[m.type] || []).filter(function (i) { return i.id === d.item; })[0];
+        var now_ = itemsFor(list, m).filter(function (i) { return i.id === d.item; })[0];
         return { name: d.itemName, result: d.result, note: d.note, level: now_ ? now_.level : '' };
       });
     }
     pages.push(page);
   });
-  return { kind: kind, period: period, printed: now.date + ' ' + now.time, pages: pages, missing: missing };
+  return { kind: kind, period: period, printed: now.date + ' ' + now.time, initials: initialsOf(store), pages: pages, missing: missing };
 
   function monthPage(page, m, latest) {
-    var rows = {}, order = (list[m.type] || []).map(function (i) { rows[i.id] = { name: i.name, marks: {} }; return i.id; });
+    var rows = {}, order = itemsFor(list, m).map(function (i) { rows[i.id] = { name: i.name, marks: {} }; return i.id; });
     page.days = [];
     for (var d = from; d <= to; d = addDays(d, 1)) {
       var c = latest[d], open = isOpen(d, holidays);
@@ -401,27 +408,47 @@ function svcReport(store, kind, period, machine, now) {
 /* ---------- ตั้งค่าจากหน้าเว็บ: เขียนลงแท็บเดิมในชีต ---------- */
 var SETTING_COLS = {
   Types: ['type', 'name', 'short', 'place', 'skippable', 'active'],
-  Machines: ['id', 'type', 'no', 'name', 'active'],
+  Machines: ['id', 'type', 'no', 'name', 'active', 'asset', 'model', 'since'],
   Checklist: ['type', 'id', 'name', 'pass', 'level', 'input'],
-  Staff: ['name', 'role']
+  Staff: ['name', 'role', 'fullName', 'initials', 'room', 'phone', 'email', 'rights', 'active']
 };
 
-function svcSettings(store) {
-  var cfg = store.getConfig(), list = store.getChecklist();
+function svcSettings(store, now) {
+  var cfg = store.getConfig(), list = store.getChecklist(), checks = store.getChecks(), tickets = store.getTickets();
+  var month = now.date.slice(0, 7), start = startDate(checks, now), holidays = store.getHolidays(), workdays = 0;
+  for (var d = month + '-01' < start ? start : month + '-01'; d <= now.date; d = addDays(d, 1)) if (isOpen(d, holidays)) workdays++;
   return {
-    staff: store.getRaw('Staff').filter(function (s) { return trim(s.name); }).map(function (s) {
-      return { name: s.name, role: s.role, checker: isChecker(s.role) };
-    }),
     problems: cfg.problems,
+    staff: store.getRaw('Staff').filter(function (s) { return trim(s.name); }).map(function (s) {
+      var out = {}, days = {}, times = {}, bad = 0;
+      SETTING_COLS.Staff.forEach(function (k) { out[k] = s[k]; });
+      checks.forEach(function (c) {
+        if (c.by !== trim(s.name) || c.date.slice(0, 7) !== month) return;
+        days[c.date] = true;
+        times[c.date + c.time] = Number(c.time.slice(0, 2)) * 60 + Number(c.time.slice(3));
+        if (c.result === 'stop' || c.result === 'repair') bad++;
+      });
+      var t = Object.keys(times), avg = t.length ? Math.round(t.reduce(function (a, k) { return a + times[k]; }, 0) / t.length) : 0;
+      out.checker = isChecker(s.role);
+      out.active = !off(s.active);
+      out.rights = rightsOf(s);
+      out.stat = { days: Object.keys(days).length, of: workdays, bad: bad, avg: t.length ? ('0' + Math.floor(avg / 60)).slice(-2) + ':' + ('0' + avg % 60).slice(-2) : '-' };
+      return out;
+    }),
     types: cfg.order.map(function (code) {
       var t = cfg.types[code];
-      return { type: code, name: t.name, short: t.short, place: t.place, active: t.active, items: list[code] || [] };
+      return { type: code, name: t.name, short: t.short, place: t.place, skippable: t.skippable, active: t.active, items: list[code] || [] };
     }),
-    machines: store.getRaw('Machines').filter(function (m) { return m.id; }).map(function (m) {
-      var t = cfg.types[m.type] || { name: m.type, place: '' };
+    machines: store.getRaw('Machines').filter(function (m) { return m.id && m.type.indexOf(DELETED) !== 0; }).map(function (m) {
+      var t = cfg.types[m.type] || { name: m.type, place: '' }, live = cfg.machines.filter(function (x) { return x.id === m.id && x.active; })[0];
       return {
-        id: m.id, type: m.type, typeName: t.name, no: m.no, name: m.name, active: !off(m.active),
-        place: t.place === 'room' ? 'ห้อง ' + m.no : 'ส่วนกลาง', label: m.name || t.name + ' ' + m.no
+        id: m.id, type: m.type, typeName: t.name, no: m.no, name: m.name, active: !off(m.active), asset: m.asset, model: m.model, since: m.since,
+        place: t.place === 'room' ? 'ห้อง ' + m.no : 'ส่วนกลาง', label: m.name || t.name + ' ' + m.no,
+        loc: live ? locOf(live) : '', locTitle: live ? locTitle(cfg, locOf(live)) : '',
+        status: machineStatus(m.id, tickets), items: list['@' + m.id] || [],
+        last: checks.filter(function (c) { return c.machine === m.id; }).slice(-3).reverse().map(function (c) {
+          return { date: c.date, time: c.time, by: c.by, result: c.result, fails: c.fails, passed: c.passed, total: c.total };
+        })
       };
     })
   };
@@ -435,10 +462,12 @@ function prefixOf(ids, fallback) {
 
 function svcSaveMachine(store, input) {
   if (input.newType) return svcNewKind(store, input);
-  var raw = store.getRaw('Machines'), no = Number(input.no), type = String(input.type);
-  var row = { no: String(no), name: cleanText(input.name, 60), active: input.active === false ? 'no' : 'yes' };
-  var old = input.id && raw.filter(function (m) { return m.id === input.id; })[0];
+  var raw = store.getRaw('Machines'), type = String(input.type);
+  var old = input.id && raw.filter(function (m) { return m.id === input.id && m.type.indexOf(DELETED) !== 0; })[0];
   if (input.id && !old) throw new Error('ไม่พบเครื่องนี้ กรุณาโหลดหน้าใหม่');
+  var no = Number(input.no === undefined && old ? old.no : input.no), take = taker(input, old);
+  var row = { no: String(no), name: take('name', 60), active: take('active'), asset: take('asset', 60), model: take('model', 100), since: take('since', 10) };
+  if (row.since) needDate(row.since);
   if (old) type = old.type;
   else {
     var used = raw.map(function (m) { return m.id; });
@@ -451,26 +480,61 @@ function svcSaveMachine(store, input) {
   var next = raw.map(function (m) { return m === old ? { id: m.id, type: m.type, no: row.no, name: row.name, active: row.active } : m; });
   if (!old) next.push(row);
   var rows = function (name, objects) { return objects.map(function (o) { return SETTING_COLS[name].map(function (k) { return o[k]; }); }); };
-  var types = rows('Types', store.getRaw('Types')), list = store.getChecklist();
   var before = store.getConfig().problems;
-  var bad = configFrom(types, rows('Machines', next), list).problems.filter(function (p) { return before.indexOf(p) < 0; });
+  var bad = configFrom(rows('Types', store.getRaw('Types')), rows('Machines', next), store.getChecklist()).problems.filter(function (p) { return before.indexOf(p) < 0; });
   if (bad.length) throw new Error(bad[0]);
   if (old) store.editRow('Machines', { id: old.id }, row);
   else store.addRow('Machines', row);
+}
+
+/* อ่านช่องจากฟอร์ม ช่องที่ไม่ได้ส่งมาใช้ค่าเดิม */
+function taker(input, old) {
+  return function (k, max) {
+    if (k === 'active') return input.active === undefined ? (old && off(old.active) ? 'no' : 'yes') : input.active ? 'yes' : 'no';
+    return input[k] === undefined ? (old ? old[k] : '') : cleanText(input[k], max);
+  };
+}
+
+function svcDeleteMachine(store, input) {
+  var m = store.getRaw('Machines').filter(function (x) { return x.id === input.id && x.type.indexOf(DELETED) !== 0; })[0];
+  if (!m || !m.id) throw new Error('ไม่พบเครื่องนี้ กรุณาโหลดหน้าใหม่');
+  store.editRow('Machines', { id: m.id }, { type: DELETED + m.type, active: 'no' });
+}
+
+function svcSaveType(store, input) {
+  var raw = store.getRaw('Types'), old = raw.filter(function (t) { return t.type === input.type; })[0], name = cleanText(input.name, 60);
+  if (!old || !old.type) throw new Error('ไม่พบหมวดนี้ กรุณาโหลดหน้าใหม่');
+  if (!name) throw new Error('กรุณาใส่ชื่อหมวด');
+  if (raw.some(function (t) { return t !== old && trim(t.name) === name; })) throw new Error('มีหมวด "' + name + '" แล้ว');
+  store.editRow('Types', { type: old.type }, {
+    name: name, short: !trim(old.short) || old.short === old.name ? name : old.short,
+    skippable: input.skippable ? 'yes' : 'no', active: input.active ? 'yes' : 'no'
+  });
+}
+
+/* ทางเข้าเดียวของการแก้ตั้งค่าจากหน้าเว็บ */
+function svcSave(store, kind, input, by) {
+  needRight(store, by, 'editors');
+  var run = {
+    machine: svcSaveMachine, type: svcSaveType, item: svcSaveItem, staff: svcSaveStaff,
+    'delete-machine': svcDeleteMachine, 'delete-item': svcDeleteItem, 'delete-staff': svcDeleteStaff
+  };
+  if (!Object.prototype.hasOwnProperty.call(run, kind)) throw new Error('คำสั่งไม่ถูกต้อง');
+  run[kind](store, input);
 }
 
 function svcSaveItem(store, input) {
   var raw = store.getRaw('Checklist'), type = String(input.type), name = cleanText(input.name, 100);
   if (!name) throw new Error('กรุณาใส่ชื่อรายการตรวจ');
   if (['stop', 'repair', 'tell'].indexOf(input.level) < 0) throw new Error('กรุณาเลือกผลเมื่อไม่ผ่าน');
-  if (!store.getConfig().types[type]) throw new Error('ไม่พบชนิดเครื่องนี้');
+  if (type.charAt(0) === '@' ? !store.getConfig().machines.some(function (m) { return !m.deleted && '@' + m.id === type; }) : !store.getConfig().types[type]) throw new Error('ไม่พบชนิดเครื่องนี้');
   var row = { name: name, pass: cleanText(input.pass, 200), level: input.level };
   var mine = raw.filter(function (r) { return r.type === type && r.id; }).map(function (r) { return r.id; });
   if (input.id) {
     if (mine.indexOf(input.id) < 0) throw new Error('ไม่พบรายการนี้ กรุณาโหลดหน้าใหม่');
     return store.editRow('Checklist', { type: type, id: input.id }, row);
   }
-  var prefix = prefixOf(mine, type.toUpperCase() + '_'), max = 0;
+  var prefix = prefixOf(mine, type.charAt(0) === '@' ? type.slice(1) + '_X' : type.toUpperCase() + '_'), max = 0;
   /* นับรหัสของข้อที่ลบแล้วด้วย เพื่อไม่ให้ประวัติของสองข้อปนกัน */
   raw.map(function (r) { return r.id; }).concat(store.getTickets().map(function (t) { return t.item; })).forEach(function (id) {
     if (id.indexOf(prefix) === 0 && /^\d+$/.test(id.slice(prefix.length))) max = Math.max(max, Number(id.slice(prefix.length)));
@@ -481,36 +545,48 @@ function svcSaveItem(store, input) {
   store.addRow('Checklist', row);
 }
 
-/* ลบข้อ = ย้ายชนิดเป็น "ลบแล้ว:..." แถวยังอยู่ในชีต กู้คืนได้ และรหัสไม่ถูกใช้ซ้ำ */
 function svcDeleteItem(store, input) {
   var type = String(input.type), items = store.getChecklist()[type] || [];
   if (!items.some(function (i) { return i.id === input.id; })) throw new Error('ไม่พบรายการนี้ กรุณาโหลดหน้าใหม่');
   if (items.length === 1 && store.getConfig().machines.some(function (m) { return m.type === type && m.active; })) {
     throw new Error('ต้องเหลืออย่างน้อย 1 ข้อ เพราะยังมีเครื่องชนิดนี้ใช้งานอยู่');
   }
-  store.editRow('Checklist', { type: type, id: input.id }, { type: 'ลบแล้ว:' + type });
+  store.editRow('Checklist', { type: type, id: input.id }, { type: DELETED + type });
 }
 
 /* old = แถวเดิมที่จะแก้ ไม่มี old = เพิ่มคนใหม่ โดยใช้แถวว่างของตำแหน่งเดียวกันก่อน */
 function svcSaveStaff(store, input) {
-  var raw = store.getRaw('Staff'), name = cleanText(input.name, 60), role = cleanText(input.role, 40), old = input.old;
-  if (!name) throw new Error('กรุณาใส่ชื่อ');
-  if (!role) throw new Error('กรุณาเลือกตำแหน่ง');
+  var raw = store.getRaw('Staff'), old = input.old;
   var mine = old && raw.filter(function (s) { return s.name === old.name && s.role === old.role; })[0];
   if (old && !mine) throw new Error('ไม่พบชื่อนี้ กรุณาโหลดหน้าใหม่');
-  if (raw.some(function (s) { return s !== mine && trim(s.name) === name; })) throw new Error('มีชื่อ "' + name + '" แล้ว');
-  var row = { name: name, role: role };
+  var take = taker(input, mine), row = {
+    name: take('name', 60), role: take('role', 40), fullName: take('fullName', 100), initials: take('initials', 4), room: take('room', 4),
+    phone: take('phone', 30), email: take('email', 100), active: take('active'),
+    rights: input.rights === undefined ? (mine ? mine.rights : '') : RIGHTS.filter(function (r) { return input.rights.indexOf(r) >= 0; }).join(',') || '-'
+  };
+  if (!row.name) throw new Error('กรุณาใส่ชื่อ');
+  if (!row.role) throw new Error('กรุณาเลือกตำแหน่ง');
+  if (raw.some(function (s) { return s !== mine && trim(s.name) === row.name; })) throw new Error('มีชื่อ "' + row.name + '" แล้ว');
+  if (row.room && !/^[1-9]\d*$/.test(row.room)) throw new Error('ห้องประจำต้องเป็นตัวเลข');
+  if (row.email && !EMAIL.test(row.email)) throw new Error('รูปแบบอีเมลไม่ถูกต้อง');
+  if (!row.email && rightsOf(row).indexOf('email') >= 0) throw new Error('กรุณาใส่อีเมล หรือเอาเครื่องหมายรับแจ้งทางอีเมลออก');
+  keepEditor(raw, raw.map(function (s) { return s === mine ? row : s; }).concat(mine ? [] : [row]));
   if (mine) store.editRow('Staff', { name: old.name, role: old.role }, row);
-  else if (raw.some(function (s) { return s.name === '' && s.role === role; })) store.editRow('Staff', { name: '', role: role }, row);
+  else if (raw.some(function (s) { return s.name === '' && s.role === row.role; })) store.editRow('Staff', { name: '', role: row.role }, row);
   else store.addRow('Staff', row);
 }
 
+/* ลบข้อมูลส่วนตัวทั้งแถว เหลือช่องตำแหน่งไว้ให้คนใหม่ */
 function svcDeleteStaff(store, input) {
-  var match = { name: String(input.name), role: String(input.role) };
-  if (!trim(match.name) || !store.getRaw('Staff').some(function (s) { return s.name === match.name && s.role === match.role; })) {
-    throw new Error('ไม่พบชื่อนี้ กรุณาโหลดหน้าใหม่');
-  }
-  store.editRow('Staff', match, { name: '' });
+  var raw = store.getRaw('Staff'), match = { name: String(input.name), role: String(input.role) };
+  var mine = raw.filter(function (s) { return s.name === match.name && s.role === match.role; })[0];
+  if (!mine || !trim(match.name)) throw new Error('ไม่พบชื่อนี้ กรุณาโหลดหน้าใหม่');
+  keepEditor(raw, raw.filter(function (s) { return s !== mine; }));
+  store.editRow('Staff', match, { name: '', fullName: '', initials: '', room: '', phone: '', email: '', rights: '', active: '' });
+}
+
+function keepEditor(before, after) {
+  if (staffFrom(before).editors.length && !staffFrom(after).editors.length) throw new Error('ต้องเหลือผู้ที่เปิดใช้งานและมีสิทธิ์ตั้งค่าอย่างน้อย 1 คน');
 }
 
 /* เพิ่มชนิดใหม่พร้อม checklist และเครื่องแรกในครั้งเดียว ตรวจให้ครบก่อนเขียนแถวแรก */
@@ -529,18 +605,57 @@ function svcNewKind(store, input) {
   while (taken.indexOf(code) >= 0) code = base + (++n);
   store.addRow('Types', { type: code, name: name, short: name, place: t.place === 'room' ? 'room' : 'central', skippable: t.skippable ? 'yes' : 'no', active: 'yes' });
   items.forEach(function (x) { svcSaveItem(store, { type: code, name: x, pass: '', level: t.level }); });
-  svcSaveMachine(store, { type: code, no: no, name: input.name, active: input.active });
+  svcSaveMachine(store, { type: code, no: no, name: input.name, active: input.active, asset: input.asset, model: input.model, since: input.since });
 }
 
 /* แท็บ Staff: role ว่างหรือมีคำว่า "ผู้ช่วย" = ผู้เช็ก, อื่น ๆ (ทันตแพทย์ หัวหน้า) = ผู้ดูรายงาน */
 function isChecker(role) { return !trim(role) || trim(role).indexOf('ผู้ช่วย') >= 0; }
 
+/* สิทธิ์รายคน ช่อง rights: ว่าง = ตามตำแหน่ง, - = ไม่มีสิทธิ์ใด
+   own = เช็กห้องประจำ, other = เช็กแทนห้องอื่น, repair = เลื่อนขั้นงานซ่อม, settings = ตั้งค่า, email = รับแจ้งทางอีเมล
+   ทุกคนใช้ PIN เดียวกัน ระบบจึงดูสิทธิ์จากชื่อที่เลือก ไม่ใช่การยืนยันตัวตน */
+var RIGHTS = ['own', 'other', 'repair', 'settings', 'email'];
+var EMAIL = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
+
+function rightsOf(s) {
+  var v = trim(s.rights);
+  if (!v) return isChecker(s.role) ? ['own', 'other'] : ['repair', 'settings'];
+  return RIGHTS.filter(function (r) { return v.split(/[\s,]+/).indexOf(r) >= 0; });
+}
+
 function staffFrom(rows) {
-  var out = { checkers: [], viewers: [] };
+  var out = { checkers: [], viewers: [], editors: [], emails: [] };
   rows.forEach(function (r) {
-    var name = trim(r.name);
-    if (name) out[isChecker(r.role) ? 'checkers' : 'viewers'].push(name);
+    var name = trim(r.name), rights = rightsOf(r), has = function (x) { return rights.indexOf(x) >= 0; };
+    if (!name || off(r.active)) return;
+    if (has('own') || has('other')) out.checkers.push({ name: name, room: trim(r.room), own: has('own'), other: has('other') });
+    if (has('repair')) out.viewers.push(name);
+    if (has('settings')) out.editors.push(name);
+    if (has('email') && EMAIL.test(trim(r.email))) out.emails.push(trim(r.email));
   });
+  return out;
+}
+
+/* รายชื่อในหน้าเช็ก: คนประจำห้องขึ้นก่อน แล้วตามด้วยคนที่เช็กแทนได้ */
+function checkersFor(staff, loc) {
+  var home = [], rest = [];
+  staff.checkers.forEach(function (c) {
+    if (c.room && 'room-' + c.room === loc) (c.own ? home : rest).push(c.name);
+    else if (c.other || !c.room) rest.push(c.name);
+  });
+  return { names: home.concat(rest), home: home };
+}
+
+/* ถ้ายังไม่มีใครมีสิทธิ์นั้นเลย ให้พิมพ์ชื่อเองได้ จะได้เริ่มตั้งค่าครั้งแรกได้ */
+function needRight(store, by, group) {
+  if (!by) throw new Error('กรุณาระบุชื่อผู้บันทึก');
+  var names = store.getStaff()[group];
+  if (names.length && names.indexOf(by) < 0) throw new Error('"' + by + '" ไม่มีสิทธิ์' + (group === 'editors' ? 'ตั้งค่า' : 'บันทึกงานซ่อม') + ' ปรับได้ที่ ตั้งค่า > ผู้ใช้งาน');
+}
+
+function initialsOf(store) {
+  var out = {};
+  store.getRaw('Staff').forEach(function (s) { if (trim(s.name) && trim(s.initials)) out[trim(s.name)] = trim(s.initials); });
   return out;
 }
 
@@ -558,7 +673,8 @@ function svcDashboard(store, now) {
     time: now.time,
     problems: cfg.problems,
     viewers: store.getStaff().viewers,
-    machines: cfg.machines.map(function (m) { return { id: m.id, name: machineName(cfg, m.id) }; }),
+    editors: store.getStaff().editors,
+    machines: cfg.machines.filter(function (m) { return !m.deleted; }).map(function (m) { return { id: m.id, name: machineName(cfg, m.id) }; }),
     locations: locations(cfg).map(function (loc) {
       var last = null;
       checks.forEach(function (c) { if (c.loc === loc && c.date === now.date) last = c; });
@@ -602,7 +718,7 @@ function svcDashboard(store, now) {
 
 function svcTicket(store, id, action, by, now) {
   by = cleanText(by, 60);
-  if (!by) throw new Error('กรุณาระบุชื่อผู้บันทึก');
+  needRight(store, by, 'viewers');
   var t = store.getTickets().filter(function (x) { return x.id === id; })[0];
   if (!t || t.status === 'done') throw new Error('เรื่องนี้ปิดไปแล้ว กรุณาโหลดหน้าใหม่');
   if (action === 'sent') store.updateTicket(id, { status: 'sent', sentAt: now.date + ' ' + now.time + ' ' + by });
@@ -612,7 +728,7 @@ function svcTicket(store, id, action, by, now) {
 
 function svcBaseline(store, machine, value, by, now) {
   by = cleanText(by, 60);
-  if (!by) throw new Error('กรุณาระบุชื่อผู้บันทึก');
+  needRight(store, by, 'editors');
   if (!store.getConfig().machines.some(function (m) { return m.id === machine && m.active && m.type === 'light'; })) throw new Error('ไม่พบเครื่องฉายแสงนี้');
   var n = readingOf(value);
   if (!n) throw new Error('กรุณากรอกค่าความเข้มแสงเป็นตัวเลข');
