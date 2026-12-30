@@ -1,0 +1,156 @@
+/* เว็บแอป + Google Sheets
+   สำคัญ: ฟังก์ชันที่ชื่อไม่ลงท้าย _ ถูกเรียกจากหน้าเว็บได้ จึงต้องตรวจสิทธิ์ทุกตัว */
+
+var TZ = 'Asia/Bangkok';
+var SHEETS = {
+  Checks: ['date', 'time', 'loc', 'machine', 'by', 'result', 'fails'],
+  Tickets: ['id', 'machine', 'item', 'text', 'level', 'note', 'openedAt', 'openedBy', 'status', 'sentAt', 'closedAt', 'closedBy', 'notified'],
+  Checklist: ['type', 'id', 'text', 'level'],
+  Staff: ['name'],
+  Holidays: ['date'],
+  Log: ['time', 'message']
+};
+
+function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k) || ''; }
+function setProp_(k, v) { PropertiesService.getScriptProperties().setProperty(k, v); }
+
+function now_() {
+  var d = new Date();
+  return {
+    date: Utilities.formatDate(d, TZ, 'yyyy-MM-dd'),
+    time: Utilities.formatDate(d, TZ, 'HH:mm'),
+    stamp: Utilities.formatDate(d, TZ, 'yyyyMMddHHmmss'),
+    weekday: Number(Utilities.formatDate(d, TZ, 'u'))
+  };
+}
+
+function sheet_(name) {
+  var s = SpreadsheetApp.getActive().getSheetByName(name);
+  if (!s) throw new Error('ยังไม่ได้รัน setup (ไม่พบแท็บ ' + name + ')');
+  return s;
+}
+
+function cell_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, TZ, 'yyyy-MM-dd');
+  return String(v);
+}
+
+function read_(name) {
+  var values = sheet_(name).getDataRange().getValues();
+  var head = SHEETS[name];
+  return values.slice(1).map(function (row) {
+    var o = {};
+    head.forEach(function (h, i) { o[h] = cell_(row[i] === undefined ? '' : row[i]); });
+    return o;
+  });
+}
+
+/* เขียนเป็นข้อความล้วนเสมอ กันชีตแปลงวันที่เอง และกันข้อความที่ขึ้นต้นด้วย = กลายเป็นสูตร */
+function append_(name, objects) {
+  if (!objects.length) return;
+  var s = sheet_(name), head = SHEETS[name];
+  var range = s.getRange(s.getLastRow() + 1, 1, objects.length, head.length);
+  range.setNumberFormat('@');
+  range.setValues(objects.map(function (o) { return head.map(function (h) { return o[h] == null ? '' : String(o[h]); }); }));
+}
+
+function store_() {
+  return {
+    getChecklist: function () {
+      return checklistFromRows(read_('Checklist').map(function (r) { return [r.type, r.id, r.text, r.level]; }));
+    },
+    getStaff: function () { return read_('Staff').map(function (r) { return r.name; }).filter(String); },
+    getChecks: function () { return read_('Checks'); },
+    getTickets: function () { return read_('Tickets'); },
+    addChecks: function (rows) { append_('Checks', rows); },
+    addTickets: function (rows) { append_('Tickets', rows); },
+    updateTicket: function (id, patch) {
+      var s = sheet_('Tickets'), head = SHEETS.Tickets;
+      var ids = s.getRange(1, 1, s.getLastRow(), 1).getValues();
+      for (var i = 1; i < ids.length; i++) {
+        if (String(ids[i][0]) !== id) continue;
+        Object.keys(patch).forEach(function (k) {
+          s.getRange(i + 1, head.indexOf(k) + 1).setNumberFormat('@').setValue(patch[k]);
+        });
+        return;
+      }
+    }
+  };
+}
+
+function locked_(fn) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var out = fn();
+    SpreadsheetApp.flush();
+    return out;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function requireKey_(k) {
+  if (!prop_('CHECK_KEY') || k !== prop_('CHECK_KEY')) throw new Error('ลิงก์ไม่ถูกต้อง กรุณาสแกน QR ที่ติดในห้อง');
+}
+
+function requirePin_(pin) {
+  var cache = CacheService.getScriptCache();
+  var fails = Number(cache.get('pinFails') || 0);
+  if (fails >= 10) throw new Error('ใส่ PIN ผิดหลายครั้ง กรุณารอ 10 นาที');
+  if (!prop_('PIN') || String(pin) !== prop_('PIN')) {
+    cache.put('pinFails', String(fails + 1), 600);
+    throw new Error('PIN ไม่ถูกต้อง');
+  }
+}
+
+function doGet(e) {
+  var p = (e && e.parameter) || {};
+  var boot = p.loc ? { page: 'check', loc: p.loc, k: p.k || '' } : { page: 'dash' };
+  var t = HtmlService.createTemplateFromFile('App');
+  t.boot = JSON.stringify(boot).replace(/</g, '\\u003c');
+  return t.evaluate()
+    .setTitle('เช็กอุปกรณ์ทันตกรรม')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+function apiCheckData(loc, k) {
+  requireKey_(k);
+  return svcCheckData(store_(), String(loc), now_());
+}
+
+function apiSubmit(loc, k, payload) {
+  requireKey_(k);
+  var result = locked_(function () { return svcSubmit(store_(), String(loc), payload, now_()); });
+  if (result.added.some(function (t) { return t.level === 'stop'; })) {
+    /* บันทึกสำเร็จแล้ว ถ้าแจ้งเตือนพลาดต้องไม่ทำให้ผู้ช่วยเห็นว่าบันทึกไม่ได้ */
+    try {
+      result.notified = notify_('urgent', '🦷 พบเครื่องห้ามใช้: ' + result.title, result.added, []);
+    } catch (err) {
+      log_('แจ้งเตือนด่วนไม่สำเร็จ: ' + err.message);
+    }
+  }
+  return result;
+}
+
+function apiDashboard(pin) {
+  requirePin_(pin);
+  return svcDashboard(store_(), now_());
+}
+
+function apiTicket(pin, id, action, by) {
+  requirePin_(pin);
+  return locked_(function () {
+    svcTicket(store_(), String(id), String(action), by, now_());
+    SpreadsheetApp.flush();
+    return svcDashboard(store_(), now_());
+  });
+}
+
+function apiQr(pin) {
+  requirePin_(pin);
+  var base = prop_('WEBAPP_URL') || ScriptApp.getService().getUrl();
+  return locations().map(function (loc) {
+    return { title: locTitle(loc), url: base + '?loc=' + loc + '&k=' + encodeURIComponent(prop_('CHECK_KEY')) };
+  });
+}

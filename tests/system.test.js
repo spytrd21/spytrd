@@ -1,0 +1,212 @@
+/* node --test tests/  : รันไฟล์ Apps Script จริงกับบริการ Google และ LINE จำลอง */
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+function world(opts = {}) {
+  const sheets = {}, props = {}, sent = { line: [], mail: [] }, cache = {};
+  const w = { sheets, props, sent, quota: 300, used: 0, members: 13, pushFails: false, date: '2027-01-04', weekday: 1, email: 'owner@x' };
+  const sheet = () => {
+    const rows = [];
+    const api = {
+      rows,
+      getLastRow: () => rows.length,
+      getMaxRows: () => 1000,
+      getDataRange: () => ({ getValues: () => rows.map(r => r.slice()) }),
+      setFrozenRows() {},
+      getRange(r, c, nr = 1, nc = 1) {
+        const range = {
+          setNumberFormat: () => range,
+          setFontWeight: () => range,
+          setValues(v) { v.forEach((row, i) => { rows[r - 1 + i] ||= []; row.forEach((x, j) => { rows[r - 1 + i][c - 1 + j] = x; }); }); return range; },
+          setValue(x) { return range.setValues([[x]]); },
+          getValues: () => Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, j) => (rows[r - 1 + i] || [])[c - 1 + j] ?? ''))
+        };
+        return range;
+      }
+    };
+    return api;
+  };
+  const ctx = {
+    console: { log() {} },
+    SpreadsheetApp: { getActive: () => ({ getSheetByName: n => sheets[n] || null, insertSheet: n => (sheets[n] = sheet()) }), flush() {} },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] ?? null, setProperty: (k, v) => { props[k] = v; } }) },
+    CacheService: { getScriptCache: () => ({ get: k => cache[k], put: (k, v) => { cache[k] = v; } }) },
+    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    Session: { getActiveUser: () => ({ getEmail: () => w.email }), getEffectiveUser: () => ({ getEmail: () => 'owner@x' }) },
+    Utilities: {
+      getUuid: () => '1234abcd-1234-abcd-1234-abcd1234abcd',
+      formatDate: (d, tz, f) => ({ 'yyyy-MM-dd': w.date, 'HH:mm': '08:10', yyyyMMddHHmmss: w.date.replace(/-/g, '') + '081000', u: String(w.weekday) })[f]
+    },
+    ScriptApp: {
+      getProjectTriggers: () => [{ getHandlerFunction: () => 'x', getUniqueId: () => 'T1' }], deleteTrigger() {},
+      newTrigger: () => { const t = { timeBased: () => t, everyDays: () => t, atHour: () => t, nearMinute: () => t, inTimezone: () => t, create() {} }; return t; },
+      getService: () => ({ getUrl: () => 'https://script.example/exec' })
+    },
+    MailApp: { sendEmail: (to, subject, body) => sent.mail.push({ to, subject, body }) },
+    ContentService: { createTextOutput: s => s },
+    UrlFetchApp: {
+      fetch(url, o) {
+        const reply = (code, body) => ({ getResponseCode: () => code, getContentText: () => JSON.stringify(body) });
+        if (url.endsWith('/quota')) return reply(200, { type: 'limited', value: w.quota });
+        if (url.endsWith('/consumption')) return reply(200, { totalUsage: w.used });
+        if (url.endsWith('/members/count')) return reply(200, { count: w.members });
+        if (url.endsWith('/push') && w.pushFails) return reply(429, {});
+        sent.line.push({ url, body: JSON.parse(o.payload) });
+        return reply(200, {});
+      }
+    }
+  };
+  vm.createContext(ctx);
+  for (const f of ['Core', 'Code', 'Notify', 'Setup']) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'apps-script', f + '.gs'), 'utf8'), ctx);
+  }
+  w.gs = ctx;
+  ctx.setup();
+  Object.assign(props, { PIN: '4321', LINE_TOKEN: 't', GROUP_ID: 'G1', EMAILS: 'head@x' }, opts);
+  w.key = props.CHECK_KEY;
+  return w;
+}
+
+function answers(w, loc, fails = [], notes = {}) {
+  const data = w.gs.apiCheckData(loc, w.key);
+  const a = {};
+  for (const m of data.machines) a[m.id] = Object.fromEntries(Array.from(m.items, i => [i.id, fails.includes(i.id) ? 'fail' : 'ok']));
+  return { by: 'ผู้ช่วย', answers: a, notes };
+}
+const submit = (w, loc, fails, notes) => w.gs.apiSubmit(loc, w.key, answers(w, loc, fails, notes));
+
+test('ห้องมียูนิตกับเครื่องฉายแสง จุดผ่าฟันคุดมีเครื่องเดียว', () => {
+  const w = world();
+  assert.deepStrictEqual(Array.from(w.gs.apiCheckData('room-3', w.key).machines, m => m.id), ['U3', 'L3']);
+  assert.deepStrictEqual(Array.from(w.gs.apiCheckData('surg-2', w.key).machines, m => m.id), ['S2']);
+  assert.throws(() => w.gs.apiCheckData('room-9', w.key));
+});
+
+test('ไม่มีกุญแจหรือ PIN ผิด เข้าไม่ได้', () => {
+  const w = world();
+  assert.throws(() => w.gs.apiCheckData('room-1', 'x'));
+  assert.throws(() => w.gs.apiSubmit('room-1', '', {}));
+  assert.throws(() => w.gs.apiDashboard('0000'));
+  assert.throws(() => w.gs.apiQr('0000'));
+  for (let i = 0; i < 10; i++) assert.throws(() => w.gs.apiDashboard('0000'));
+  assert.throws(() => w.gs.apiDashboard('4321'), /รอ 10 นาที/);
+});
+
+test('ผู้ใช้หน้าเว็บเรียกฟังก์ชันของเจ้าของไม่ได้', () => {
+  const w = world();
+  w.email = '';
+  assert.throws(() => w.gs.setup());
+  assert.throws(() => w.gs.dailyJob());
+  assert.throws(() => w.gs.checkSettings());
+  assert.throws(() => w.gs.dailyJob({ triggerUid: 'fake' }));
+  w.gs.dailyJob({ triggerUid: 'T1' });
+});
+
+test('ต้องตอบครบทุกข้อ และต้องมีชื่อ', () => {
+  const w = world();
+  const p = answers(w, 'room-1');
+  delete p.answers.U1.u3;
+  assert.throws(() => w.gs.apiSubmit('room-1', w.key, p), /ยังเช็กไม่ครบ/);
+  assert.throws(() => w.gs.apiSubmit('room-1', w.key, { ...answers(w, 'room-1'), by: ' ' }));
+  assert.strictEqual(w.sheets.Checks.rows.length, 1);
+});
+
+test('ปกติ: ไม่มีข้อความออก', () => {
+  const w = world();
+  submit(w, 'room-1');
+  assert.strictEqual(w.sent.line.length + w.sent.mail.length, 0);
+});
+
+test('ห้ามใช้ ส่ง LINE ทันทีครั้งเดียว เช็กซ้ำไม่ส่งซ้ำ และเช็กว่าปกติไม่ปิดเรื่อง', () => {
+  const w = world();
+  const r = submit(w, 'room-2', ['u4', 'u7', 'l5']);
+  assert.strictEqual(r.machines[0].status, 'stop');
+  assert.strictEqual(r.machines[1].status, 'repair');
+  assert.strictEqual(w.sent.line.length, 1);
+  assert.match(w.sent.line[0].body.messages[0].text, /ห้ามใช้/);
+  submit(w, 'room-2', ['u4']);
+  const after = submit(w, 'room-2');
+  assert.strictEqual(w.sent.line.length, 1);
+  assert.strictEqual(after.machines[0].status, 'stop');
+  assert.strictEqual(w.sheets.Tickets.rows.length, 4);
+});
+
+test('แจ้งซ่อมอย่างเดียว รอรวมในสรุปประจำวัน และไม่ส่งซ้ำวันถัดไป', () => {
+  const w = world();
+  submit(w, 'room-4', ['u9']);
+  assert.strictEqual(w.sent.line.length, 0);
+  w.gs.dailyJob();
+  assert.strictEqual(w.sent.line.length, 1);
+  assert.match(w.sent.line[0].body.messages[0].text, /ยังไม่เช็ก/);
+  w.date = '2027-01-05';
+  w.gs.dailyJob();
+  assert.strictEqual(w.sent.line.length, 1);
+  assert.strictEqual(w.sent.mail.length, 1);
+});
+
+test('วันหยุดไม่ส่งอะไร', () => {
+  const w = world();
+  w.weekday = 6;
+  w.gs.dailyJob();
+  w.weekday = 1;
+  w.sheets.Holidays.rows.push([w.date]);
+  w.gs.dailyJob();
+  assert.strictEqual(w.sent.line.length + w.sent.mail.length, 0);
+});
+
+test('โควตาไม่พอหรือ LINE ล้มเหลว ใช้อีเมล', () => {
+  for (const change of [w => { w.used = 290; }, w => { w.pushFails = true; }, w => { w.props.LINE_TOKEN = ''; }]) {
+    const w = world();
+    change(w);
+    assert.strictEqual(submit(w, 'surg-1', ['s4']).notified, 'email');
+    assert.strictEqual(w.sent.mail.length, 1);
+    assert.strictEqual(w.sent.line.length, 0);
+  }
+});
+
+test('โควตาที่กันไว้: สรุปประจำวันไปอีเมล แต่เรื่องด่วนยังไป LINE', () => {
+  const w = world();
+  w.used = 300 - 40;
+  submit(w, 'room-1', ['u9']);
+  w.gs.dailyJob();
+  assert.deepStrictEqual([w.sent.line.length, w.sent.mail.length], [0, 1]);
+  submit(w, 'room-5', ['l2']);
+  assert.strictEqual(w.sent.line.length, 1);
+});
+
+test('ส่งไม่ได้ทั้งสองทาง เรื่องยังค้างให้ส่งใหม่', () => {
+  const w = world({ EMAILS: '', LINE_TOKEN: '' });
+  assert.strictEqual(submit(w, 'room-1', ['u1']).notified, '');
+  w.props.LINE_TOKEN = 't';
+  w.gs.dailyJob();
+  assert.strictEqual(w.sent.line.length, 1);
+});
+
+test('ส่งซ่อมแล้วยังห้ามใช้ จนกว่าจะกดซ่อมเสร็จ', () => {
+  const w = world();
+  const id = submit(w, 'room-6', ['l1']).added[0].id;
+  let d = w.gs.apiTicket('4321', id, 'sent', 'หัวหน้า');
+  assert.strictEqual(d.tickets[0].status, 'sent');
+  assert.strictEqual(d.locations[5].machines[1].status, 'stop');
+  d = w.gs.apiTicket('4321', id, 'done', 'หัวหน้า');
+  assert.strictEqual(d.tickets.length, 0);
+  assert.strictEqual(d.locations[5].machines[1].status, 'ok');
+  assert.throws(() => w.gs.apiTicket('4321', id, 'done', 'หัวหน้า'));
+});
+
+test('webhook: กุญแจผิดถูกเมิน, จำกลุ่มแรกเท่านั้น, "สรุป" ตอบด้วย reply', () => {
+  const w = world({ GROUP_ID: '' });
+  const post = (events, key = w.props.WEBHOOK_KEY) => w.gs.doPost({ parameter: { key }, postData: { contents: JSON.stringify({ events }) } });
+  const say = (groupId, text) => ({ type: 'message', replyToken: 'r', source: { groupId }, message: { type: 'text', text } });
+  post([{ type: 'join', replyToken: 'r', source: { groupId: 'BAD' } }], 'wrong');
+  assert.strictEqual(w.props.GROUP_ID, '');
+  post([{ type: 'join', replyToken: 'r', source: { groupId: 'G1' } }]);
+  post([{ type: 'join', replyToken: 'r', source: { groupId: 'G2' } }, say('G2', 'สรุป')]);
+  assert.strictEqual(w.props.GROUP_ID, 'G1');
+  assert.strictEqual(w.sent.line.length, 1);
+  post([say('G1', 'สรุป')]);
+  assert.match(w.sent.line[1].url, /reply$/);
+});
