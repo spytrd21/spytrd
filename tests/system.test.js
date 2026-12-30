@@ -348,3 +348,13 @@ test('รูปแนบ: เก็บในไดรฟ์ ดูได้ด�
   q.photos = { U2: { U07: 'data:image/jpeg;base64,QUJD' } };
   assert.strictEqual(w.gs.apiSubmit('room-2', w.key, q).added.length, 1);
 });
+
+test('Staff: ผู้ช่วยขึ้นในหน้าเช็ก ทันตแพทย์และหัวหน้าขึ้นในหน้าสรุปหลังใส่ PIN', () => {
+  const w = world();
+  const rows = w.sheets.Staff.rows;
+  assert.deepStrictEqual(['ผู้ช่วย', 'ทันตแพทย์', 'หัวหน้า'].map(x => rows.filter(r => r[1] === x).length), [12, 12, 1]);
+  assert.strictEqual(w.gs.apiCheckData('room-1', w.key).staff.length, 0);
+  rows.splice(1, rows.length - 1, ['ก', 'ผู้ช่วย'], ['ข', 'ผู้ช่วยทันตแพทย์'], ['ค', ''], ['ง', 'ทันตแพทย์'], ['จ', 'หัวหน้า'], ['', 'ทันตแพทย์']);
+  assert.deepStrictEqual(Array.from(w.gs.apiCheckData('room-1', w.key).staff), ['ก', 'ข', 'ค']);
+  assert.deepStrictEqual(Array.from(w.gs.apiDashboard('4321').viewers), ['ง', 'จ']);
+});

@@ -9,7 +9,7 @@ var SHEETS = {
   Baseline: ['machine', 'value', 'date', 'by'],
   Tickets: ['id', 'machine', 'item', 'text', 'level', 'note', 'openedAt', 'openedBy', 'status', 'sentAt', 'closedAt', 'closedBy', 'notified', 'photo'],
   Checklist: ['type', 'id', 'name', 'pass', 'level', 'input'],
-  Staff: ['name'],
+  Staff: ['name', 'role'],
   Holidays: ['date'],
   Log: ['time', 'message']
 };
@@ -71,7 +71,7 @@ function store_() {
     getChecklist: function () {
       return checklistFromRows(rows_('Checklist'));
     },
-    getStaff: function () { return read_('Staff').map(function (r) { return r.name; }).filter(String); },
+    getStaff: function () { return staffFrom(read_('Staff')); },
     getSettings: function () { return { min: Number(prop_('LIGHT_MIN') || 400), drop: Number(prop_('LIGHT_DROP') || 20) }; },
     getBaselines: function () { return read_('Baseline'); },
     addBaseline: function (row) { append_('Baseline', [row]); },

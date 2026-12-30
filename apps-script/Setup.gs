@@ -20,7 +20,7 @@ function setup() {
     s.getRange(1, 1, s.getMaxRows(), SHEETS[name].length).setNumberFormat('@');
     s.getRange(1, 1, 1, SHEETS[name].length).setValues([SHEETS[name]]).setFontWeight('bold');
     s.setFrozenRows(1);
-    var defaults = { Types: DEFAULT_TYPES, Machines: DEFAULT_MACHINES, Checklist: DEFAULT_CHECKLIST }[name];
+    var defaults = { Types: DEFAULT_TYPES, Machines: DEFAULT_MACHINES, Checklist: DEFAULT_CHECKLIST, Staff: defaultStaff() }[name];
     if (defaults) s.getRange(2, 1, defaults.length, SHEETS[name].length).setValues(defaults);
   });
   if (!prop_('CHECK_KEY')) setProp_('CHECK_KEY', Utilities.getUuid().replace(/-/g, '').slice(0, 16));

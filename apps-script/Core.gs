@@ -175,7 +175,7 @@ function svcCheckData(store, loc, now) {
     loc: loc,
     title: locTitle(cfg, loc),
     date: now.date,
-    staff: store.getStaff(),
+    staff: store.getStaff().checkers,
     machines: machinesFor(cfg, loc).map(function (m) {
       var last = null;
       checks.forEach(function (c) { if (c.machine === m.id && c.date === now.date) last = c; });
@@ -270,12 +270,29 @@ function svcSubmit(store, loc, payload, now) {
   };
 }
 
+/* แท็บ Staff: role ว่างหรือมีคำว่า "ผู้ช่วย" = ผู้เช็ก, อื่น ๆ (ทันตแพทย์ หัวหน้า) = ผู้ดูรายงาน */
+function staffFrom(rows) {
+  var out = { checkers: [], viewers: [] };
+  rows.forEach(function (r) {
+    var name = String(r.name).trim(), role = String(r.role || '').trim();
+    if (name) out[!role || role.indexOf('ผู้ช่วย') >= 0 ? 'checkers' : 'viewers'].push(name);
+  });
+  return out;
+}
+
+function defaultStaff() {
+  var rows = [];
+  for (var i = 0; i < 25; i++) rows.push(['', i < 12 ? 'ผู้ช่วย' : i < 24 ? 'ทันตแพทย์' : 'หัวหน้า']);
+  return rows;
+}
+
 function svcDashboard(store, now) {
   var cfg = store.getConfig(), tickets = store.getTickets(), checks = store.getChecks();
   var rank = { stop: 0, repair: 1 };
   return {
     date: now.date,
     problems: cfg.problems,
+    viewers: store.getStaff().viewers,
     locations: locations(cfg).map(function (loc) {
       var last = null;
       checks.forEach(function (c) { if (c.loc === loc && c.date === now.date) last = c; });

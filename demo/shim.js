@@ -19,7 +19,9 @@
     checkRows.push(['rotary', 'r1', 'ตัวอย่าง: เปิดเครื่อง', 'เปิดติด ไม่มีรหัสผิดพลาด', 'stop', ''], ['rotary', 'r2', 'ตัวอย่าง: แบตเตอรี่', 'ชาร์จเต็ม', 'repair', '']);
     reload();
   };
-  const staff = ['ผู้ช่วยสมมติ ก', 'ผู้ช่วยสมมติ ข', 'ผู้ช่วยสมมติ ค', 'ผู้ช่วยสมมติ ง'];
+  const names = who => [...'กขคงจฉชซฌญฎฏ'].map(c => who + 'สมมติ ' + c);
+  const staff = names('ผู้ช่วย');
+  const viewers = [...names('ทันตแพทย์'), 'หัวหน้าสมมติ'];
   const seed = () => {
     const t = now().date;
     const db = { checks: [], tickets: [], bases: [1, 2, 3, 4, 5, 6, 7, 8].map(n => ({ machine: 'L' + n, value: 1000, date: t, by: 'หัวหน้าสมมติ' })) };
@@ -43,7 +45,7 @@
   const store = {
     getConfig: () => cfg,
     getChecklist: () => list,
-    getStaff: () => staff,
+    getStaff: () => ({ checkers: staff, viewers }),
     getSettings: () => ({ min: 400, drop: 20 }),
     getBaselines: () => db.bases,
     addBaseline: r => db.bases.push(r),
