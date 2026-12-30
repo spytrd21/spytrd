@@ -1089,7 +1089,7 @@ function renderDone(r) {
   const stop = r.machines.filter(m => m.status === 'stop'), fix = r.machines.filter(m => m.status === 'repair');
   const worst = stop.length ? 'bad' : fix.length ? 'fix' : 'good';
   const title = stop.length ? stop.map(m => m.name).join(', ') + ' ห้ามใช้' : fix.length ? fix.map(m => m.name).join(', ') + ' แจ้งซ่อม' : r.machines.every(m => m.unused) ? 'ไม่ได้ใช้วันนี้' : 'พร้อมใช้ทุกเครื่อง';
-  const told = r.notified === 'line' ? 'ระบบแจ้งทันตแพทย์และหัวหน้าฝ่ายในกลุ่ม LINE แล้ว'
+  const told = r.notified === 'line' ? 'ระบบแจ้งทันตแพทย์และหัวหน้ากลุ่มงานในกลุ่ม LINE แล้ว'
     : r.notified === 'demo' ? 'หน้าทดลองไม่ส่งข้อความ ระบบจริงจะแจ้งกลุ่ม LINE ตอนนี้'
     : r.notified === 'email' ? 'ระบบแจ้งทางอีเมลแล้ว (ไม่ได้ส่ง LINE)'
     : r.added.some(t => t.level === 'stop') ? 'ยังส่งแจ้งเตือนไม่ได้ กรุณาบอกทันตแพทย์ด้วยตัวเอง'
@@ -1109,10 +1109,10 @@ function renderDone(r) {
   scrollTo(0, 0);
 }
 
-/* ---------- 3–4. หน้าของทันตแพทย์และหัวหน้าฝ่าย ---------- */
+/* ---------- 3–4. หน้าของทันตแพทย์และหัวหน้ากลุ่มงาน ---------- */
 let tab = 'home', filter = 'all', dash, manager = keep('localStorage', 'manager') || '';
 function renderLogin(msg) {
-  top_('navy', '<span class="small">สำหรับทันตแพทย์และหัวหน้าฝ่าย</span><h1>ระบบเช็กอุปกรณ์ทันตกรรม</h1>');
+  top_('navy', '<span class="small">สำหรับทันตแพทย์และหัวหน้ากลุ่มงาน</span><h1>ระบบเช็กอุปกรณ์ทันตกรรม</h1>');
   page(`<form id="login" class="card"><label for="pin">รหัส PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="off">
     ${msg ? `<div class="err">${esc(msg)}</div>` : ''}<button class="primary">เปิดดู</button></form>`);
   $('#login').onsubmit = e => {
@@ -1226,7 +1226,7 @@ function renderHome(d) {
   const stop = names('stop'), fix = names('repair').filter(n => !stop.includes(n));
   const few = list => esc(list.slice(0, 3).join(' · ') + (list.length > 3 ? ` และอีก ${list.length - 3}` : ''));
   const act = l => l.checked ? `<button type="button" data-result="${l.loc}">ดูผลการเช็ก</button>` : `<button type="button" data-check="${l.loc}">เช็กเลย</button>`;
-  top_('home', `<div class="homehead"><div class="brand"><div class="logo">${svg(ICON.tooth, 26)}</div><div><h1>${BRAND}</h1><div class="small">ฝ่ายทันตกรรม · โรงพยาบาลแม่สาย</div></div></div>${menu()}</div>
+  top_('home', `<div class="homehead"><div class="brand"><div class="logo">${svg(ICON.tooth, 26)}</div><div><h1>${BRAND}</h1><div class="small">กลุ่มงานทันตกรรม · โรงพยาบาลแม่สาย</div></div></div>${menu()}</div>
     <div class="homehead"><div class="small">${long(d.date)} · อัปเดต ${esc(d.time)} น.</div><button type="button" class="cta" data-go="check">${svg(ICON.check)}เช็กห้อง</button></div>`);
   page(`${d.problems.length ? `<div class="warn"><b>ต้องแก้ในชีต</b>${d.problems.map(p => `<div>${esc(p)}</div>`).join('')}</div>` : ''}
     <section class="kpis" aria-label="สรุปวันนี้">
@@ -1361,7 +1361,7 @@ function renderReport(d) {
 const COLOR = { ok: 'var(--ok)', repair: '#8A3F05', stop: 'var(--bad)', unused: 'var(--mute)' };
 const DOTS = '........./........./.........';
 const full = d => day(d, { day: 'numeric', month: 'short', year: 'numeric' });
-const paperHead = (title, right) => `<div class="hd"><div>ฝ่ายทันตกรรม โรงพยาบาลแม่สาย<h1>${title}</h1></div><div style="text-align:right">${right}</div></div>`;
+const paperHead = (title, right) => `<div class="hd"><div>กลุ่มงานทันตกรรม โรงพยาบาลแม่สาย<h1>${title}</h1></div><div style="text-align:right">${right}</div></div>`;
 const paperFoot = (p, x, tail) => `<div class="ft"><span>พิมพ์จาก${BRAND} ${full(x.printed.slice(0, 10))} ${esc(x.printed.slice(11))} น.</span><span>${esc(p.id)} · ${tail}</span></div>`;
 
 function dayPage(p, x) {
@@ -1374,7 +1374,7 @@ function dayPage(p, x) {
       ${p.items.map((i, n) => `<tr><td>${n + 1}</td><td>${esc(i.name)}</td><td><b style="color:${i.result === 'ผ่าน' ? 'var(--ok)' : 'var(--bad)'}">${esc(i.result)}</b></td><td>${i.level ? LEVEL[i.level] : '-'}</td><td>${esc(i.note)}</td></tr>`).join('')}</tbody></table>`
       : c.result === 'unused' ? '<div class="frame">ไม่มีเคสวันนี้ จึงไม่ได้ใช้เครื่อง</div>' : `<div class="frame">ผลครั้งนี้บันทึกก่อนมีระบบเก็บรายข้อ${c.fails ? '<br>ไม่ผ่าน: ' + esc(c.fails) : ''}</div>`}
     <div class="frame"><b>บันทึกงานซ่อม</b>${p.tickets.map(t => `<div>${esc(t.text)}${t.note ? ': ' + esc(t.note) : ''}<br>พบปัญหา ${full(t.openedAt.slice(0, 10))} · ส่งซ่อม ${t.sentAt ? full(t.sentAt.slice(0, 10)) : DOTS} · ซ่อมเสร็จ ${t.closedAt ? full(t.closedAt.slice(0, 10)) : DOTS}</div>`).join('') || '<div>ไม่มีงานซ่อมค้าง</div>'}</div>
-    <div class="sign"><div>ผู้ตรวจสอบ<br>วันที่ ${DOTS}</div><div>หัวหน้าฝ่ายทันตกรรม<br>วันที่ ${DOTS}</div></div>${paperFoot(p, x, full(c.date))}</article>`;
+    <div class="sign"><div>ผู้ตรวจสอบ<br>วันที่ ${DOTS}</div><div>หัวหน้ากลุ่มงานทันตกรรม<br>วันที่ ${DOTS}</div></div>${paperFoot(p, x, full(c.date))}</article>`;
 }
 
 function monthPage(p, x) {
@@ -1391,7 +1391,7 @@ function monthPage(p, x) {
     <div style="line-height:1.2">✓ ผ่าน · ✗ ไม่ผ่าน · – ไม่เปิดทำการ · ผ พร้อมใช้ · ซ แจ้งซ่อม · ห ห้ามใช้ · น ไม่ได้ใช้ · ! ไม่ได้เช็ก${names.length ? ` · ผู้เช็ก: ${names.map(n => `${esc(key[n])} = ${esc(n)}`).join(', ')}` : ''}</div>
     <div style="display:grid;grid-template-columns:2fr 1fr;gap:16px;align-items:end"><div class="frame" style="line-height:1.25"><b>สรุปเดือนนี้</b><div>เช็กแล้ว ${checked} วัน · พร้อมใช้ ${count('ok').length} วัน${['repair', 'stop', 'unused', 'miss'].map(k => count(k).length ? ` · ${RESULT[k][1]} ${count(k).length} วัน (วันที่ ${list(k)})` : '').join('')}</div>
       ${p.tickets.map(t => `<div>งานซ่อม ${esc(t.text)}: พบ ${short(t.openedAt.slice(0, 10))} · ส่งซ่อม ${t.sentAt ? short(t.sentAt.slice(0, 10)) : DOTS} · ซ่อมเสร็จ ${t.closedAt ? short(t.closedAt.slice(0, 10)) : DOTS}</div>`).join('')}</div>
-      <div class="sign" style="gap:16px"><div>ผู้ตรวจสอบ</div><div>หัวหน้าฝ่าย</div></div></div>
+      <div class="sign" style="gap:16px"><div>ผู้ตรวจสอบ</div><div>หัวหน้ากลุ่มงาน</div></div></div>
     <div style="margin-top:auto">${paperFoot(p, x, month(x.period))}</div></article>`;
 }
 
@@ -1472,7 +1472,7 @@ function renderQr(list) {
   top_('teal', '<h1>ป้าย QR ติดห้อง</h1>');
   page(`<div class="chips tools"><button type="button" id="back">กลับ</button></div>
     <p class="muted tools">พิมพ์ด้วยคำสั่งพิมพ์ของเบราว์เซอร์ (Ctrl+P หรือ เมนู แล้วเลือก พิมพ์)</p>
-    <div class="qr">${list.map((q, i) => `<div class="label"><b>เช็กเครื่องมือประจำวัน ฝ่ายทันตกรรม</b><h3>${esc(q.title)}</h3><div class="code" id="q${i}"></div><b>สแกนด้วยกล้องมือถือ</b><span class="muted">สแกนแล้วเข้าหน้าเช็กทันที ไม่ต้องเลือกห้อง</span></div>`).join('')}</div>`);
+    <div class="qr">${list.map((q, i) => `<div class="label"><b>เช็กเครื่องมือประจำวัน กลุ่มงานทันตกรรม</b><h3>${esc(q.title)}</h3><div class="code" id="q${i}"></div><b>สแกนด้วยกล้องมือถือ</b><span class="muted">สแกนแล้วเข้าหน้าเช็กทันที ไม่ต้องเลือกห้อง</span></div>`).join('')}</div>`);
   list.forEach((q, i) => {
     const box = document.getElementById('q' + i);
     if (window.QRCode) new QRCode(box, { text: q.url, width: 180, height: 180 });
