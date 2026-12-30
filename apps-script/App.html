@@ -36,7 +36,7 @@ main{padding:16px 16px 28px}
 .head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 4px 0}
 .head h2{font-size:20px}
 /* หน้าเช็ก: เครื่องละหนึ่งหน้า สีประจำเครื่องไม่ซ้ำกับสีสถานะ */
-.k0{--k:#0A5C63}.k1{--k:#4A3A9E}
+.k0{--k:#0A5C63}.k1{--k:#4A3A9E}.k2{--k:#8A2D6B}
 .tabs{position:sticky;top:0;z-index:2;display:flex;gap:8px;background:#F1F5F8;padding:8px 0;margin:-8px 0 -4px}
 .tabs button{flex:1;min-width:0;min-height:56px;padding:6px 8px;border:2px solid var(--k);background:#fff;color:var(--k);line-height:1.3;font-size:16px;font-weight:700}
 .tabs small{display:block;font-size:13px;font-weight:400}.tabs [aria-current=step]{background:var(--k);color:#fff}
@@ -144,7 +144,7 @@ body.wide .col{max-width:1200px}
 .li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #E3EAEE;font-size:15px}
 dialog{border:0;border-radius:16px;padding:20px;width:min(440px,calc(100vw - 32px));color:var(--ink)}
 dialog::backdrop{background:rgba(16,35,63,.5)}
-.f{display:flex;flex-direction:column;gap:12px}.f .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.f{display:flex;flex-direction:column;gap:12px}.f[hidden]{display:none}#nt{border-left:4px solid var(--teal);padding-left:12px}.f .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .f label.ck{flex-direction:row;align-items:center;gap:10px;color:var(--ink);font-size:16px}.f .ck input{width:22px;min-height:22px}
 /* ใบพิมพ์ A4: ขนาดเป็น pt แบบเดียวกับใน Word */
 #sheets{overflow-x:auto;display:flex;flex-direction:column;gap:16px}
@@ -225,7 +225,7 @@ function itemCard(m, i) {
   const at = `data-m="${m.id}" data-i="${esc(i.id)}"`;
   const v = get(form.answers, m.id, i.id);
   const bad = failed(m, i);
-  const head = `<div class="between"><div><b>${esc(i.name)}</b><div class="muted">${i.input === 'number' ? '' : 'ผ่านเมื่อ '}${esc(i.pass)}</div></div>
+  const head = `<div class="between"><div><b>${esc(i.name)}</b><div class="muted">${i.input === 'number' || !i.pass ? '' : 'ผ่านเมื่อ '}${esc(i.pass)}</div></div>
     <span class="badge ${i.level}" ${bad ? '' : 'hidden'}>${LEVEL[i.level]}</span></div>`;
   const body = i.input === 'number'
     ? `<div class="num"><input type="number" inputmode="numeric" min="0" ${at} data-num aria-label="${esc(i.name)}" value="${esc(v)}"><span class="muted">mW/cm²</span></div>
@@ -272,8 +272,8 @@ function renderCheck() {
     <div><div class="row small"><span id="done">ตอบแล้ว ${done} จาก ${items} ข้อ</span><span id="bad">ไม่ผ่าน ${bad} ข้อ</span></div>
       <div class="bar"><div id="fill" style="width:${items ? done / items * 100 : 100}%"></div></div></div>`);
   const at = step(), all = data.machines, last = at === all.length - 1;
-  page(`${all.length > 1 ? `<nav class="tabs" aria-label="เครื่องในห้องนี้">${all.map((m, n) => `<button type="button" class="k${n % 2}" data-step="${n}" ${n === at ? 'aria-current="step"' : ''}>${n + 1}. ${esc(m.name)}<small id="left-${m.id}"></small></button>`).join('')}</nav>` : ''}
-    <div class="stepbox k${at % 2}">${machineHtml(all[at])}</div>`,
+  page(`${all.length > 1 ? `<nav class="tabs" aria-label="เครื่องในห้องนี้">${all.map((m, n) => `<button type="button" class="k${n % 3}" data-step="${n}" ${n === at ? 'aria-current="step"' : ''}>${n + 1}. ${esc(m.name)}<small id="left-${m.id}"></small></button>`).join('')}</nav>` : ''}
+    <div class="stepbox k${at % 3}">${machineHtml(all[at])}</div>`,
     `<div class="send"><div class="col"><div id="err" role="alert"></div><button type="button" id="${last ? 'send' : 'next'}" class="primary"></button>
      ${at ? `<button type="button" class="link" id="prev">‹ กลับไป ${esc(all[at - 1].name)}</button>` : ''}
      ${last && all.length > 1 ? `<span class="muted" style="text-align:center">ส่งครั้งเดียวทุกเครื่องในห้องนี้</span>` : ''}</div></div>`);
@@ -729,7 +729,7 @@ function confList(c) {
   $('#conf').innerHTML = `${c.problems.length ? `<div class="warn" style="margin-bottom:12px"><b>ต้องแก้</b>${c.problems.map(p => `<div>${esc(p)}</div>`).join('')}</div>` : ''}
     <div class="cols"><section class="box short"><h2>รายชื่อเครื่อง (${c.machines.length})</h2>
       ${c.machines.map((m, i) => `<div class="li"><div><b>${esc(m.id)}</b> · ${esc(m.label)}<div class="muted">${esc(m.typeName)} · ${esc(m.place)}</div></div><div style="display:flex;gap:12px;align-items:center"><b class="${m.active ? 't-ok' : 't-none'}" style="font-size:13px;white-space:nowrap">${m.active ? 'ใช้งาน' : 'ปิดไว้'}</b><button type="button" class="link" data-em="${i}" aria-label="แก้ไข ${esc(m.id)}">แก้ไข</button></div></div>`).join('')}
-      ${c.machines.length > 6 ? '<button type="button" class="m" id="allm">ดูทั้งหมด</button>' : ''}<span class="muted">เครื่องที่ปิดไว้จะไม่ขึ้นในหน้าเช็กของผู้ช่วย</span></section>
+      ${c.machines.length > 6 ? '<button type="button" class="m" id="allm">ดูทั้งหมด</button>' : ''}<span class="muted">อุปกรณ์ชนิดอื่น เช่น Rotary กด + เพิ่มเครื่อง แล้วเลือก "+ ชนิดใหม่" · เครื่องที่ปิดไว้จะไม่ขึ้นในหน้าเช็กของผู้ช่วย</span></section>
     <section class="box" style="gap:10px"><h2>Checklist ตามชนิดเครื่อง</h2>
       <div class="chips one">${c.types.map(x => `<button type="button" data-k="${x.type}" aria-pressed="${x.type === kind}">${esc(x.short)} (${x.items.length})</button>`).join('')}<button type="button" id="addt" style="border-style:dashed">+ ชนิดใหม่</button></div>
       <div>${t ? t.items.map((i, n) => `<div class="li"><div>${n + 1}. ${esc(i.name)}<div class="muted">${esc(i.pass)}</div><span class="${i.level === 'stop' ? 't-stop' : i.level === 'repair' ? 't-repair' : ''}" style="font-size:13px;font-weight:600">ไม่ผ่าน = ${LEVEL[i.level]}</span></div><button type="button" class="link" data-ei="${n}" aria-label="แก้ไข ${esc(i.name)}">แก้ไข</button></div>`).join('') || '<div class="muted">ยังไม่มีข้อ เพิ่มอย่างน้อย 1 ข้อก่อนเพิ่มเครื่อง</div>' : ''}</div>
@@ -747,18 +747,41 @@ function confList(c) {
   $('#addm').onclick = () => editMachine();
   $$('button[data-es]').forEach(b => b.onclick = () => editStaff(c.staff[b.dataset.es]));
   $('#adds').onclick = () => editStaff();
-  $('#addt').onclick = () => form_('type', 'เพิ่มชนิดเครื่อง', `<label>ชื่อชนิด<input name="name" maxlength="60" required></label>
-    <label>ที่ตั้ง<select name="place"><option value="central">ส่วนกลาง</option><option value="room">ประจำห้อง</option></select></label><label class="ck"><input type="checkbox" name="skippable">มีปุ่ม "ไม่ได้ใช้วันนี้"</label>`, x => x, n => { kind = n.types.at(-1).type; });
+  $('#addt').onclick = () => editMachine(null, true);
   if (t) $('#addi').onclick = () => editItem(t);
 }
 
-const editMachine = m => form_('machine', m ? `แก้ไข ${m.id}` : 'เพิ่มเครื่อง', `${m ? '' : `<label>ชนิด<select name="type">${conf.types.map(t => `<option value="${t.type}">${esc(t.name)}</option>`).join('')}</select></label>`}
-  <label>เลขห้อง หรือเลขเครื่อง (ถ้าเป็นส่วนกลาง)<input name="no" type="number" min="1" step="1" required value="${m ? esc(m.no) : ''}"></label>
-  <label>ชื่อเรียกเอง (เว้นว่างได้)<input name="name" maxlength="60" value="${m ? esc(m.name) : ''}"></label>
-  <label class="ck"><input type="checkbox" name="active" ${!m || m.active ? 'checked' : ''}>ใช้งาน</label>`, x => ({ ...x, id: m ? m.id : '' }));
+const NEW = '*';
+function editMachine(m, fresh) {
+  const box = form_('machine', m ? `แก้ไข ${m.id}` : 'เพิ่มเครื่อง', `${m ? '' : `<label>ชนิด<select name="type">${conf.types.map(t => `<option value="${t.type}">${esc(t.name)}</option>`).join('')}<option value="${NEW}">+ ชนิดใหม่ (เช่น Rotary)</option></select></label>
+    <div id="nt" class="f" hidden><label>ชื่อชนิดใหม่<input name="tname" maxlength="60" placeholder="เช่น เครื่อง Rotary"></label>
+      <label>ที่ตั้ง<select name="place"><option value="central">ส่วนกลาง (มี QR ของตัวเอง)</option><option value="room">ประจำห้อง (รวมใน QR ของห้อง)</option></select></label>
+      <label>รายการตรวจ บรรทัดละ 1 ข้อ<textarea name="items" rows="4" placeholder="เปิดเครื่องได้ปกติ&#10;แบตเตอรี่พอใช้"></textarea></label>
+      <label>ถ้าไม่ผ่าน (ปรับทีละข้อได้ภายหลัง)<select name="level">${levels('')}</select></label>
+      <label class="ck"><input type="checkbox" name="skippable" checked>มีปุ่ม "ไม่ได้ใช้วันนี้"</label></div>`}
+    <label><span id="nolabel"></span><input name="no" type="number" min="1" step="1" required value="${m ? esc(m.no) : ''}"></label>
+    <label>ชื่อเรียกเอง (เว้นว่างได้)<input name="name" maxlength="60" value="${m ? esc(m.name) : ''}"></label>
+    <label class="ck"><input type="checkbox" name="active" ${!m || m.active ? 'checked' : ''}>ใช้งาน</label>`,
+  x => x.type === NEW ? { no: x.no, name: x.name, active: x.active, newType: { name: x.tname, place: x.place, items: x.items, level: x.level, skippable: x.skippable } }
+    : { type: x.type, no: x.no, name: x.name, active: x.active, id: m ? m.id : '' },
+  (c, input) => { kind = input.newType ? c.types.at(-1).type : input.type || kind; });
+  const f = n => box.querySelector(`[name=${n}]`);
+  const sync = () => {
+    const isNew = !m && f('type').value === NEW;
+    if (!m) { box.querySelector('#nt').hidden = !isNew; f('tname').required = f('items').required = isNew; }
+    const place = isNew ? f('place').value : conf.types.find(t => t.type === (m ? m.type : f('type').value))?.place;
+    box.querySelector('#nolabel').textContent = place === 'room' ? 'เลขห้อง' : 'เครื่องที่ (1, 2, 3 …)';
+  };
+  if (!m) {
+    if (fresh) f('type').value = NEW;
+    f('type').onchange = f('place').onchange = sync;
+  }
+  sync();
+}
+const levels = now => Object.entries(LEVEL).map(([k, v]) => `<option value="${k}" ${now === k ? 'selected' : ''}>${v} (${LEVEL_HINT[k]})</option>`).join('');
 const editItem = (t, i) => form_('item', `${i ? 'แก้ไขข้อ' : 'เพิ่มข้อ'} · ${t.name}`, `<label>รายการตรวจ<input name="name" maxlength="100" required value="${i ? esc(i.name) : ''}"></label>
   <label>ผ่านเมื่อ<textarea name="pass" maxlength="200">${i ? esc(i.pass) : ''}</textarea></label>
-  <label>ถ้าไม่ผ่าน<select name="level">${Object.entries(LEVEL).map(([k, v]) => `<option value="${k}" ${i && i.level === k ? 'selected' : ''}>${v} (${LEVEL_HINT[k]})</option>`).join('')}</select></label>`, x => ({ ...x, type: t.type, id: i ? i.id : '' }), null, i && ['delete-item', 'ลบข้อนี้', { type: t.type, id: i.id, name: i.name }]);
+  <label>ถ้าไม่ผ่าน<select name="level">${levels(i && i.level)}</select></label>`, x => ({ ...x, type: t.type, id: i ? i.id : '' }), null, i && ['delete-item', 'ลบข้อนี้', { type: t.type, id: i.id, name: i.name }]);
 const LEVEL_HINT = { stop: 'แจ้ง LINE ทันที', repair: 'ยังใช้ได้', tell: 'ไม่แจ้งซ่อม' };
 const editStaff = s => {
   const roles = ['ผู้ช่วย', 'ทันตแพทย์', 'หัวหน้า'], now = s ? s.role || 'ผู้ช่วย' : 'ผู้ช่วย';
@@ -787,7 +810,7 @@ function form_(what, title, fields, shape, after, del) {
     all.forEach(b => { b.disabled = true; });
     call('apiSave', pin, kind, input, by).then(c => {
       manager = by; keep('localStorage', 'manager', by);
-      if (after) after(c);
+      if (after) after(c, input);
       box.close();
       if ($('#conf')) confList(c);
     }, err => { all.forEach(b => { b.disabled = false; }); box.querySelector('.out').innerHTML = `<div class="err">${esc(err.message || err)}</div>`; });
@@ -797,6 +820,7 @@ function form_(what, title, fields, shape, after, del) {
     save(del[0], del[2]);
   };
   box.showModal();
+  return box;
 }
 
 /* ---------- 5. ป้าย QR ---------- */

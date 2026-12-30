@@ -92,7 +92,7 @@
     apiSettings: () => ({ ...svcSettings(store), line: false, emails: 0, demo: true }),
     apiSave: (pin, kind, input, by) => {
       if (!by) throw new Error('กรุณาระบุชื่อผู้บันทึก');
-      ({ machine: svcSaveMachine, item: svcSaveItem, type: svcSaveType, staff: svcSaveStaff, 'delete-item': svcDeleteItem, 'delete-staff': svcDeleteStaff })[kind](store, input);
+      ({ machine: svcSaveMachine, item: svcSaveItem, staff: svcSaveStaff, 'delete-item': svcDeleteItem, 'delete-staff': svcDeleteStaff })[kind](store, input);
       return api.apiSettings();
     },
     apiTicket: (pin, id, action, by) => { svcTicket(store, id, action, by, now()); return svcDashboard(store, now()); },

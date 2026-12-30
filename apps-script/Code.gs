@@ -268,7 +268,6 @@ function apiSave(pin, kind, input, by) {
   return locked_(function () {
     if (kind === 'machine') svcSaveMachine(store_(), input);
     else if (kind === 'item') svcSaveItem(store_(), input);
-    else if (kind === 'type') svcSaveType(store_(), input);
     else if (kind === 'staff') svcSaveStaff(store_(), input);
     else if (kind === 'delete-item') svcDeleteItem(store_(), input);
     else if (kind === 'delete-staff') svcDeleteStaff(store_(), input);

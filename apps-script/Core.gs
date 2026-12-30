@@ -429,11 +429,12 @@ function svcSettings(store) {
 
 /* รหัสใหม่ใช้ตัวอักษรนำเดียวกับชนิดเดิม และไม่ซ้ำรหัสที่เคยใช้ เพราะประวัติผูกกับรหัส */
 function prefixOf(ids, fallback) {
-  var m = ids.length ? /^[A-Za-z]+/.exec(ids[0]) : null;
-  return m ? m[0] : fallback;
+  var m = ids.length ? /^(.*?)\d+$/.exec(ids[0]) : null;
+  return m && m[1] ? m[1] : fallback;
 }
 
 function svcSaveMachine(store, input) {
+  if (input.newType) return svcNewKind(store, input);
   var raw = store.getRaw('Machines'), no = Number(input.no), type = String(input.type);
   var row = { no: String(no), name: cleanText(input.name, 60), active: input.active === false ? 'no' : 'yes' };
   var old = input.id && raw.filter(function (m) { return m.id === input.id; })[0];
@@ -512,12 +513,23 @@ function svcDeleteStaff(store, input) {
   store.editRow('Staff', match, { name: '' });
 }
 
-function svcSaveType(store, input) {
-  var raw = store.getRaw('Types'), name = cleanText(input.name, 60), n = 1;
+/* เพิ่มชนิดใหม่พร้อม checklist และเครื่องแรกในครั้งเดียว ตรวจให้ครบก่อนเขียนแถวแรก */
+function svcNewKind(store, input) {
+  var t = input.newType, name = cleanText(t.name, 60), no = Number(input.no), raw = store.getRaw('Types');
+  var items = String(t.items || '').split('\n').map(function (x) { return cleanText(x, 100); }).filter(Boolean);
   if (!name) throw new Error('กรุณาใส่ชื่อชนิดเครื่อง');
-  if (raw.some(function (t) { return t.name === name; })) throw new Error('มีชนิด "' + name + '" แล้ว');
-  while (raw.some(function (t) { return t.type === 'type' + n; })) n++;
-  store.addRow('Types', { type: 'type' + n, name: name, short: name, place: input.place === 'room' ? 'room' : 'central', skippable: input.skippable ? 'yes' : 'no', active: 'yes' });
+  if (raw.some(function (r) { return trim(r.name) === name; })) throw new Error('มีชนิด "' + name + '" แล้ว เลือกจากรายการได้เลย');
+  if (!(no >= 1 && no % 1 === 0)) throw new Error('เลขห้องหรือเลขเครื่องต้องเป็นเลข 1 ขึ้นไป');
+  if (!items.length) throw new Error('กรุณาใส่รายการตรวจอย่างน้อย 1 ข้อ');
+  if (['stop', 'repair', 'tell'].indexOf(t.level) < 0) throw new Error('กรุณาเลือกผลเมื่อไม่ผ่าน');
+  /* รหัสชนิดมาจากอักษรอังกฤษในชื่อ เช่น "เครื่อง Rotary" = rotary ถ้าไม่มีใช้ type1, type2 */
+  var taken = raw.map(function (r) { return r.type.toLowerCase(); }).concat('room');
+  var base = name.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 20), code = base, n = 1;
+  if (!/^[a-z]/.test(base) || base in {}) { base = 'type'; code = 'type1'; }
+  while (taken.indexOf(code) >= 0) code = base + (++n);
+  store.addRow('Types', { type: code, name: name, short: name, place: t.place === 'room' ? 'room' : 'central', skippable: t.skippable ? 'yes' : 'no', active: 'yes' });
+  items.forEach(function (x) { svcSaveItem(store, { type: code, name: x, pass: '', level: t.level }); });
+  svcSaveMachine(store, { type: code, no: no, name: input.name, active: input.active });
 }
 
 /* แท็บ Staff: role ว่างหรือมีคำว่า "ผู้ช่วย" = ผู้เช็ก, อื่น ๆ (ทันตแพทย์ หัวหน้า) = ผู้ดูรายงาน */
