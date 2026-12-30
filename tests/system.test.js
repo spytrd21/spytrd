@@ -359,40 +359,97 @@ test('Staff: ผู้ช่วยขึ้นในหน้าเช็ก ท
   assert.deepStrictEqual(Array.from(w.gs.apiDashboard('4321').viewers), ['ง', 'จ']);
 });
 
+const plain = x => JSON.parse(JSON.stringify(x));
+const itemsAt = (w, date, machine) => plain(w.gs.apiHistoryDetail('4321', date, '08:10', machine, 'ผู้ช่วย'));
+
 test('ประวัติ: เก็บผลรายข้อพร้อมชื่อเดิม แม้แก้ Checklist ภายหลัง', () => {
   const w = world();
   submit(w, 'room-1', ['U07']);
   w.sheets.Checklist.rows.find(r => r[1] === 'U07')[2] = 'ชื่อใหม่';
   w.date = '2027-01-05';
   submit(w, 'room-1');
-  submit(w, 'room-2');
-  const day = w.gs.apiHistory('4321', '2027-01-04', '');
-  assert.strictEqual(day.length, 1);
-  assert.deepStrictEqual(Array.from(day[0].machines, m => m.result), ['stop', 'ok']);
-  const rows = w.gs.apiHistoryDetail('4321', day[0].date, day[0].time, day[0].loc);
-  assert.strictEqual(rows.length, 18);
-  const bad = rows.filter(r => r.result === 'ไม่ผ่าน');
+  const rows = itemsAt(w, '2027-01-04', 'U1'), bad = rows.filter(r => r.result === 'ไม่ผ่าน');
+  assert.strictEqual(rows.length, 12);
   assert.deepStrictEqual([bad.length, bad[0].itemName, bad[0].note], [1, 'Suction และ High power suction', 'อาการทดสอบ']);
-  assert.strictEqual(rows.find(r => r.item === 'L04').note, '1000 mW/cm²');
-  assert.deepStrictEqual(Array.from(w.gs.apiHistory('4321', '', 'U1'), e => e.date), ['2027-01-05', '2027-01-04']);
-  assert.strictEqual(w.gs.apiHistoryDetail('4321', '2027-01-05', '08:10', 'room-2').length, 18);
+  assert.strictEqual(itemsAt(w, '2027-01-04', 'L1').find(r => r.item === 'L04').note, '1000 mW/cm²');
+  submit(w, 'room-1');
+  assert.strictEqual(itemsAt(w, '2027-01-05', 'U1').length, 12);
 });
 
-test('ประวัติ: ต้องมี PIN และชีตรุ่นก่อนที่ไม่มีแท็บ History ยังส่งผลได้', () => {
+test('ประวัติ: ช่วงวันที่ วันหยุด วันที่ไม่ได้เช็ก และจำนวนข้อที่ผ่าน', () => {
   const w = world();
-  assert.throws(() => w.gs.apiHistory('0000', '2027-01-04', ''));
-  assert.throws(() => w.gs.apiHistoryDetail('0000', '2027-01-04', '08:10', 'room-1'));
-  delete w.sheets.History;
-  assert.strictEqual(w.gs.apiHistoryDetail('4321', '2027-01-04', '08:10', 'room-1').length, 0);
+  w.sheets.Holidays.rows.push(['2027-01-06']);
+  submit(w, 'room-1', ['U08']);
+  w.date = '2027-01-05';
   submit(w, 'room-1');
-  assert.deepStrictEqual(w.sheets.History.rows[0].slice(0, 3), ['date', 'time', 'loc']);
+  w.gs.apiSubmit('surg-1', w.key, { by: 'ก', unused: { S1: true } });
+  w.date = '2027-01-09';
+  const h = plain(w.gs.apiHistory('4321', '2027-01-04', '2027-01-31'));
+  assert.strictEqual(h.to, '2027-01-09');
+  assert.deepStrictEqual(h.days.map(d => d.cells['room-1']), ['closed', 'repair', 'ok', 'closed', 'miss', 'miss', 'closed']);
+  assert.strictEqual(h.days[0].date, '2027-01-03');
+  assert.strictEqual(h.days[2].cells['surg-1'], 'unused');
+  assert.strictEqual(h.days[1].cells['room-2'], 'miss');
+  assert.deepStrictEqual(h.rows.map(r => r.machine), ['S1', 'L1', 'U1', 'L1', 'U1']);
+  assert.deepStrictEqual([h.rows[4].passed, h.rows[4].total], ['11', '12']);
+  assert.strictEqual(plain(w.gs.apiHistory('4321', '2026-12-28', '2027-01-04')).days[0].cells['room-1'], '');
+  assert.throws(() => w.gs.apiHistory('4321', '2026-01-01', '2027-01-04'), /3 เดือน/);
+  assert.throws(() => w.gs.apiHistory('4321', 'x', '2027-01-04'), /วันที่/);
+});
+
+test('ใบพิมพ์รายวันและรายเดือน', () => {
+  const w = world();
+  submit(w, 'room-1', ['U07']);
+  const id = w.gs.apiDashboard('4321').tickets[0].id;
+  const day = plain(w.gs.apiReport('4321', 'day', '2027-01-04', ''));
+  assert.deepStrictEqual(day.pages.map(p => p.id), ['U1', 'L1']);
+  assert.strictEqual(day.missing.length, 16);
+  assert.deepStrictEqual([day.pages[0].items.length, day.pages[0].items[6].result, day.pages[0].items[6].level], [12, 'ไม่ผ่าน', 'stop']);
+  assert.strictEqual(day.pages[0].tickets.length, 1);
+  w.date = '2027-01-05';
+  w.gs.apiTicket('4321', id, 'done', 'หัวหน้า');
+  assert.strictEqual(w.gs.apiDashboard('4321').closed.length, 1);
+  submit(w, 'room-1');
+  const m = plain(w.gs.apiReport('4321', 'month', '2027-01', 'U1')).pages[0];
+  assert.strictEqual(m.days.length, 31);
+  assert.deepStrictEqual(m.days.slice(0, 6).map(d => d.state), ['', 'closed', 'closed', 'stop', 'ok', '']);
+  assert.deepStrictEqual(m.items[6].marks, { '2027-01-04': 'fail', '2027-01-05': 'ok' });
+  assert.ok(m.tickets[0].closedAt);
+  assert.strictEqual(plain(w.gs.apiReport('4321', 'month', '2027-02', 'U1')).pages[0].days.length, 28);
+});
+
+test('ประวัติ: ต้องมี PIN และชีตรุ่นก่อนยังส่งผลได้', () => {
+  const w = world();
+  for (const f of ['apiHistory', 'apiHistoryDetail', 'apiReport', 'apiSettings', 'apiSave']) assert.throws(() => w.gs[f]('0000', '2027-01-04', '2027-01-04'), /PIN/);
+  delete w.sheets.History;
+  w.sheets.Checks.rows[0].length = 8;
+  assert.strictEqual(itemsAt(w, '2027-01-04', 'U1').length, 0);
+  submit(w, 'room-1');
   assert.strictEqual(w.sheets.History.rows.length, 19);
+  assert.deepStrictEqual(Array.from(w.sheets.Checks.rows[0]).slice(8), ['passed', 'total']);
   assert.strictEqual(w.gs.apiDashboard('4321').key, w.key);
   assert.strictEqual(w.gs.apiCheckData('room-1', w.key).key, undefined);
 });
 
-test('ประวัติ: ไม่ได้ใช้วันนี้บันทึกหนึ่งแถว', () => {
-  const w = world();
-  w.gs.apiSubmit('surg-1', w.key, { by: 'ก', unused: { S1: true } });
-  assert.deepStrictEqual(Array.from(w.gs.apiHistoryDetail('4321', w.date, '08:10', 'surg-1'), r => r.result), ['ไม่ได้ใช้']);
+test('ตั้งค่า: เพิ่มเครื่อง ชนิด และข้อ โดยไม่ใช้รหัสซ้ำ', () => {
+  const w = world(), save = (kind, x) => plain(w.gs.apiSave('4321', kind, x, 'หัวหน้า'));
+  assert.ok(save('machine', { type: 'surg', no: 3 }).machines.some(m => m.id === 'S3'));
+  assert.throws(() => save('machine', { type: 'surg', no: 3 }), /เลขซ้ำ/);
+  assert.throws(() => save('machine', { type: 'surg', no: 0 }));
+  assert.throws(() => save('machine', { type: 'ไม่มี', no: 1 }));
+  save('machine', { id: 'S3', no: 3, name: '=HACK', active: false });
+  assert.ok(save('machine', { type: 'surg', no: 3 }).machines.some(m => m.id === 'S3_2'));
+  assert.strictEqual(w.gs.apiCheckData('surg-3', w.key).machines[0].id, 'S3_2');
+  const t = save('type', { name: 'เครื่อง Rotary', place: 'central', skippable: true }).types.at(-1);
+  assert.throws(() => save('machine', { type: t.type, no: 1 }), /Checklist/);
+  assert.strictEqual(save('item', { type: t.type, name: 'เปิดเครื่อง', level: 'stop' }).types.at(-1).items.length, 1);
+  save('machine', { type: t.type, no: 1 });
+  assert.strictEqual(w.gs.apiCheckData(t.type + '-1', w.key).machines[0].skippable, true);
+  save('item', { type: 'unit', name: 'ข้อใหม่', level: 'repair' });
+  assert.strictEqual(w.sheets.Checklist.rows.at(-1)[1], 'U13');
+  save('item', { type: 'light', id: 'L04', name: 'วัดแสง', pass: 'x', level: 'stop' });
+  assert.strictEqual(w.gs.apiCheckData('room-1', w.key).machines[1].items[3].input, 'number');
+  assert.throws(() => save('item', { type: 'unit', name: 'x', level: 'อื่น' }));
+  assert.throws(() => w.gs.apiSave('4321', 'item', {}, ''), /ผู้บันทึก/);
+  assert.ok(w.sheets.Log.rows.some(r => String(r[1]).includes('หัวหน้า')));
 });

@@ -204,7 +204,7 @@ function svcSubmit(store, loc, payload, now) {
     });
   }
   machinesFor(cfg, loc).forEach(function (m) {
-    var row = { date: now.date, time: now.time, loc: loc, machine: m.id, by: by, result: 'ok', fails: '', light: '' };
+    var row = { date: now.date, time: now.time, loc: loc, machine: m.id, by: by, result: 'ok', fails: '', light: '', passed: '', total: '' };
     rows.push(row);
     if (cfg.types[m.type].skippable && (payload.unused || {})[m.id]) {
       row.result = 'unused';
@@ -256,6 +256,8 @@ function svcSubmit(store, loc, payload, now) {
       });
     });
     row.fails = fails.join('; ');
+    row.total = list[m.type].length;
+    row.passed = row.total - fails.length;
   });
   store.addChecks(rows);
   store.addDetails(details);
@@ -280,21 +282,205 @@ function svcSubmit(store, loc, payload, now) {
   };
 }
 
-/* รายวัน (ระบุวัน) หรือรายเครื่อง (ระบุเครื่อง 30 ครั้งล่าสุด) การส่งหนึ่งครั้ง = หนึ่งรายการ ใหม่สุดอยู่บน */
-function svcHistory(store, date, machine) {
-  var cfg = store.getConfig(), out = [], seen = {};
-  store.getChecks().forEach(function (c) {
-    if (machine ? c.machine !== machine : c.date !== date) return;
-    var key = [c.date, c.time, c.loc, c.by].join('|');
-    if (!seen[key]) out.push(seen[key] = { date: c.date, time: c.time, loc: c.loc, by: c.by, title: placeName(cfg, c.loc, c.machine), machines: [] });
-    seen[key].machines.push({ id: c.machine, name: machineName(cfg, c.machine), result: c.result, fails: c.fails, light: c.light });
-  });
-  out.sort(function (a, b) { return a.date + a.time < b.date + b.time ? 1 : a.date + a.time > b.date + b.time ? -1 : 0; });
-  return machine ? out.slice(0, 30) : out;
+/* ---------- ประวัติและใบพิมพ์ ---------- */
+
+function addDays(date, n) { return new Date(Date.parse(date) + n * 86400000).toISOString().slice(0, 10); }
+
+function isOpen(date, holidays) {
+  var d = new Date(date).getUTCDay();
+  return d > 0 && d < 6 && holidays.indexOf(date) < 0;
 }
 
-function placeName(cfg, loc, machine) {
-  return loc.indexOf('room-') === 0 ? 'ห้อง ' + loc.slice(5) : machineName(cfg, machine);
+function needDate(v) {
+  if (!/^\d{4}-\d\d-\d\d$/.test(v) || isNaN(Date.parse(v))) throw new Error('วันที่ไม่ถูกต้อง');
+  return v;
+}
+
+function placeOf(m) { return m.place === 'room' ? 'ห้อง ' + m.no : 'ส่วนกลาง'; }
+
+/* วันที่เริ่มใช้ระบบ: ก่อนหน้านี้ไม่นับว่า "ไม่ได้เช็ก" */
+function startDate(checks, now) {
+  return checks.reduce(function (min, c) { return c.date && c.date < min ? c.date : min; }, now.date);
+}
+
+function worstResult(rows) {
+  var has = function (r) { return rows.some(function (x) { return x.result === r; }); };
+  return has('stop') ? 'stop' : has('repair') ? 'repair' : rows.every(function (x) { return x.result === 'unused'; }) ? 'unused' : 'ok';
+}
+
+/* days มีอย่างน้อย 7 วันสำหรับตาราง 7 วันล่าสุด, rows เฉพาะช่วงที่เลือก ใหม่สุดอยู่บน */
+function svcHistory(store, from, to, now) {
+  needDate(from); needDate(to);
+  if (to > now.date) to = now.date;
+  if (from > to) from = to;
+  if (addDays(from, 92) < to) throw new Error('เลือกได้ไม่เกิน 3 เดือนต่อครั้ง');
+  var cfg = store.getConfig(), checks = store.getChecks(), holidays = store.getHolidays();
+  var start = startDate(checks, now), latest = {}, days = [];
+  checks.forEach(function (c) { latest[c.date + '|' + c.machine] = c; });
+  var locs = locations(cfg);
+  for (var d = addDays(to, -6) < from ? addDays(to, -6) : from; d <= to; d = addDays(d, 1)) {
+    var day = { date: d, open: isOpen(d, holidays), cells: {} };
+    locs.forEach(function (loc) {
+      var rows = machinesFor(cfg, loc).map(function (m) { return latest[d + '|' + m.id]; }).filter(Boolean);
+      day.cells[loc] = rows.length ? worstResult(rows) : !day.open ? 'closed' : d < start ? '' : 'miss';
+    });
+    days.push(day);
+  }
+  return {
+    from: from, to: to, days: days,
+    locs: locs.map(function (loc) { return { loc: loc, title: locTitle(cfg, loc), central: loc.indexOf('room-') !== 0 }; }),
+    rows: checks.filter(function (c) { return c.date >= from && c.date <= to; }).map(function (c, i) {
+      return {
+        n: i, date: c.date, time: c.time, loc: c.loc, machine: c.machine, name: machineName(cfg, c.machine),
+        place: c.loc.indexOf('room-') === 0 ? 'ห้อง ' + c.loc.slice(5) : 'ส่วนกลาง',
+        by: c.by, result: c.result, fails: c.fails, light: c.light, passed: c.passed, total: c.total
+      };
+    }).sort(function (a, b) { return a.date + a.time < b.date + b.time ? 1 : a.date + a.time > b.date + b.time ? -1 : b.n - a.n; })
+  };
+}
+
+/* ผลรายข้อของการเช็กหนึ่งครั้ง ถ้าส่งซ้ำในนาทีเดียวกันใช้ครั้งหลัง */
+function itemsOf(details, check) {
+  var order = [], byItem = {};
+  details.forEach(function (d) {
+    if (d.date !== check.date || d.time !== check.time || d.machine !== check.machine || d.by !== check.by) return;
+    if (!byItem[d.item]) order.push(d.item);
+    byItem[d.item] = d;
+  });
+  return order.map(function (k) { return byItem[k]; });
+}
+
+/* kind 'day' + 'yyyy-mm-dd' หรือ 'month' + 'yyyy-mm' : ข้อมูลใบพิมพ์ เครื่องละหนึ่งหน้า */
+function svcReport(store, kind, period, machine, now) {
+  var month = kind === 'month';
+  var from = needDate(month ? period + '-01' : period);
+  var to = month ? addDays(addDays(from, 31).slice(0, 8) + '01', -1) : from;
+  var cfg = store.getConfig(), list = store.getChecklist(), checks = store.getChecks(), holidays = store.getHolidays();
+  var tickets = store.getTickets(), details = store.getDetails(from, to), start = startDate(checks, now);
+  var pages = [], missing = [];
+  cfg.machines.forEach(function (m) {
+    if (machine ? m.id !== machine : !m.active) return;
+    var latest = {};
+    checks.forEach(function (c) { if (c.machine === m.id && c.date >= from && c.date <= to) latest[c.date] = c; });
+    if (!Object.keys(latest).length && !(month && machine)) { missing.push(m.name); return; }
+    var page = {
+      id: m.id, name: m.name, type: cfg.types[m.type].name, place: placeOf(m),
+      tickets: tickets.filter(function (t) {
+        return t.machine === m.id && t.openedAt.slice(0, 10) <= to && (t.status !== 'done' || t.closedAt.slice(0, 10) >= from);
+      }).map(function (t) { return { text: t.text, note: t.note, openedAt: t.openedAt, sentAt: t.sentAt, closedAt: t.closedAt }; })
+    };
+    if (month) monthPage(page, m, latest);
+    else {
+      var c = latest[from];
+      page.check = { date: c.date, time: c.time, by: c.by, result: c.result, fails: c.fails, passed: c.passed, total: c.total };
+      page.items = itemsOf(details, c).filter(function (d) { return d.item; }).map(function (d) {
+        var now_ = (list[m.type] || []).filter(function (i) { return i.id === d.item; })[0];
+        return { name: d.itemName, result: d.result, note: d.note, level: now_ ? now_.level : '' };
+      });
+    }
+    pages.push(page);
+  });
+  return { kind: kind, period: period, printed: now.date + ' ' + now.time, pages: pages, missing: missing };
+
+  function monthPage(page, m, latest) {
+    var rows = {}, order = (list[m.type] || []).map(function (i) { rows[i.id] = { name: i.name, marks: {} }; return i.id; });
+    page.days = [];
+    for (var d = from; d <= to; d = addDays(d, 1)) {
+      var c = latest[d], open = isOpen(d, holidays);
+      page.days.push({ date: d, open: open, by: c ? c.by : '', state: c ? c.result : !open ? 'closed' : d < start || d > now.date ? '' : 'miss' });
+      if (c) itemsOf(details, c).forEach(function (x) {
+        if (!x.item) return;
+        if (!rows[x.item]) { rows[x.item] = { name: x.itemName, marks: {} }; order.push(x.item); }
+        rows[x.item].marks[d] = x.result === 'ผ่าน' ? 'ok' : 'fail';
+      });
+    }
+    page.items = order.map(function (k) { return rows[k]; });
+  }
+}
+
+/* ---------- ตั้งค่าจากหน้าเว็บ: เขียนลงแท็บเดิมในชีต ---------- */
+var SETTING_COLS = {
+  Types: ['type', 'name', 'short', 'place', 'skippable', 'active'],
+  Machines: ['id', 'type', 'no', 'name', 'active'],
+  Checklist: ['type', 'id', 'name', 'pass', 'level', 'input']
+};
+
+function svcSettings(store) {
+  var cfg = store.getConfig(), list = store.getChecklist();
+  return {
+    problems: cfg.problems,
+    types: cfg.order.map(function (code) {
+      var t = cfg.types[code];
+      return { type: code, name: t.name, short: t.short, place: t.place, active: t.active, items: list[code] || [] };
+    }),
+    machines: store.getRaw('Machines').filter(function (m) { return m.id; }).map(function (m) {
+      var t = cfg.types[m.type] || { name: m.type, place: '' };
+      return {
+        id: m.id, type: m.type, typeName: t.name, no: m.no, name: m.name, active: !off(m.active),
+        place: t.place === 'room' ? 'ห้อง ' + m.no : 'ส่วนกลาง', label: m.name || t.name + ' ' + m.no
+      };
+    })
+  };
+}
+
+/* รหัสใหม่ใช้ตัวอักษรนำเดียวกับชนิดเดิม และไม่ซ้ำรหัสที่เคยใช้ เพราะประวัติผูกกับรหัส */
+function prefixOf(ids, fallback) {
+  var m = ids.length ? /^[A-Za-z]+/.exec(ids[0]) : null;
+  return m ? m[0] : fallback;
+}
+
+function svcSaveMachine(store, input) {
+  var raw = store.getRaw('Machines'), no = Number(input.no), type = String(input.type);
+  var row = { no: String(no), name: cleanText(input.name, 60), active: input.active === false ? 'no' : 'yes' };
+  var old = input.id && raw.filter(function (m) { return m.id === input.id; })[0];
+  if (input.id && !old) throw new Error('ไม่พบเครื่องนี้ กรุณาโหลดหน้าใหม่');
+  if (old) type = old.type;
+  else {
+    var used = raw.map(function (m) { return m.id; });
+    store.getChecks().forEach(function (c) { used.push(c.machine); });
+    var base = prefixOf(raw.filter(function (m) { return m.type === type; }).map(function (m) { return m.id; }), type.toUpperCase() + '_') + no;
+    row.id = base;
+    for (var i = 2; used.indexOf(row.id) >= 0; i++) row.id = base + '_' + i;
+    row.type = type;
+  }
+  var next = raw.map(function (m) { return m === old ? { id: m.id, type: m.type, no: row.no, name: row.name, active: row.active } : m; });
+  if (!old) next.push(row);
+  var rows = function (name, objects) { return objects.map(function (o) { return SETTING_COLS[name].map(function (k) { return o[k]; }); }); };
+  var types = rows('Types', store.getRaw('Types')), list = store.getChecklist();
+  var before = store.getConfig().problems;
+  var bad = configFrom(types, rows('Machines', next), list).problems.filter(function (p) { return before.indexOf(p) < 0; });
+  if (bad.length) throw new Error(bad[0]);
+  if (old) store.editRow('Machines', { id: old.id }, row);
+  else store.addRow('Machines', row);
+}
+
+function svcSaveItem(store, input) {
+  var raw = store.getRaw('Checklist'), type = String(input.type), name = cleanText(input.name, 100);
+  if (!name) throw new Error('กรุณาใส่ชื่อรายการตรวจ');
+  if (['stop', 'repair', 'tell'].indexOf(input.level) < 0) throw new Error('กรุณาเลือกผลเมื่อไม่ผ่าน');
+  if (!store.getConfig().types[type]) throw new Error('ไม่พบชนิดเครื่องนี้');
+  var row = { name: name, pass: cleanText(input.pass, 200), level: input.level };
+  var mine = raw.filter(function (r) { return r.type === type && r.id; }).map(function (r) { return r.id; });
+  if (input.id) {
+    if (mine.indexOf(input.id) < 0) throw new Error('ไม่พบรายการนี้ กรุณาโหลดหน้าใหม่');
+    return store.editRow('Checklist', { type: type, id: input.id }, row);
+  }
+  var prefix = prefixOf(mine, type.toUpperCase() + '_'), max = 0;
+  mine.concat(store.getTickets().map(function (t) { return t.item; })).forEach(function (id) {
+    if (id.indexOf(prefix) === 0 && /^\d+$/.test(id.slice(prefix.length))) max = Math.max(max, Number(id.slice(prefix.length)));
+  });
+  row.type = type;
+  row.id = prefix + (max < 9 ? '0' : '') + (max + 1);
+  row.input = '';
+  store.addRow('Checklist', row);
+}
+
+function svcSaveType(store, input) {
+  var raw = store.getRaw('Types'), name = cleanText(input.name, 60), n = 1;
+  if (!name) throw new Error('กรุณาใส่ชื่อชนิดเครื่อง');
+  if (raw.some(function (t) { return t.name === name; })) throw new Error('มีชนิด "' + name + '" แล้ว');
+  while (raw.some(function (t) { return t.type === 'type' + n; })) n++;
+  store.addRow('Types', { type: 'type' + n, name: name, short: name, place: input.place === 'room' ? 'room' : 'central', skippable: input.skippable ? 'yes' : 'no', active: 'yes' });
 }
 
 /* แท็บ Staff: role ว่างหรือมีคำว่า "ผู้ช่วย" = ผู้เช็ก, อื่น ๆ (ทันตแพทย์ หัวหน้า) = ผู้ดูรายงาน */
@@ -346,19 +532,21 @@ function svcDashboard(store, now) {
         last: last && { value: Number(last.light), date: last.date }
       };
     }),
-    tickets: tickets.filter(function (t) { return t.status !== 'done'; })
-      .map(function (t) {
-        var o = {};
-        for (var k in t) o[k] = t[k];
-        var mine = cfg.machines.filter(function (m) { return m.id === t.machine; })[0];
-        var gone = !mine || !mine.active;
-        o.place = mine && mine.place === 'room' ? 'ห้อง ' + mine.no : 'ส่วนกลาง';
-        o.days = Math.max(0, Math.round((Date.parse(now.date) - Date.parse(String(t.openedAt).slice(0, 10))) / 86400000)) || 0;
-        o.name = machineName(cfg, t.machine) + (gone ? ' (ไม่อยู่ในรายการใช้งาน)' : '');
-        return o;
-      })
-      .sort(function (a, b) { return rank[a.level] - rank[b.level] || (a.openedAt < b.openedAt ? -1 : 1); })
+    tickets: tickets.filter(function (t) { return t.status !== 'done'; }).map(view)
+      .sort(function (a, b) { return rank[a.level] - rank[b.level] || (a.openedAt < b.openedAt ? -1 : 1); }),
+    closed: tickets.filter(function (t) { return t.status === 'done' && t.closedAt.slice(0, 7) === now.date.slice(0, 7); }).map(view)
+      .sort(function (a, b) { return a.closedAt < b.closedAt ? 1 : -1; })
   };
+
+  function view(t) {
+    var o = {};
+    for (var k in t) o[k] = t[k];
+    var mine = cfg.machines.filter(function (m) { return m.id === t.machine; })[0];
+    o.place = mine ? placeOf(mine) : '';
+    o.days = Math.max(0, Math.round((Date.parse(now.date) - Date.parse(String(t.openedAt).slice(0, 10))) / 86400000)) || 0;
+    o.name = machineName(cfg, t.machine) + (!mine || !mine.active ? ' (ไม่อยู่ในรายการใช้งาน)' : '');
+    return o;
+  }
 }
 
 function svcTicket(store, id, action, by, now) {

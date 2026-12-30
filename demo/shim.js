@@ -6,17 +6,17 @@
     const date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
     return { date, time: `${pad(d.getHours())}:${pad(d.getMinutes())}`, stamp: String(d.getTime()) };
   };
-  const types = DEFAULT_TYPES.slice(), machines = DEFAULT_MACHINES.slice();
-  const checkRows = DEFAULT_CHECKLIST.slice();
+  const copy = rows => rows.map(r => r.slice());
+  let raw = { Types: copy(DEFAULT_TYPES), Machines: copy(DEFAULT_MACHINES), Checklist: copy(DEFAULT_CHECKLIST) };
   let list, cfg;
-  const reload = () => { list = checklistFromRows(checkRows); cfg = configFrom(types, machines, list); };
+  const reload = () => { list = checklistFromRows(raw.Checklist); cfg = configFrom(raw.Types, raw.Machines, list); };
   reload();
   /* จำลองการพิมพ์แถวใหม่ในชีต รายการ Rotary เป็นตัวอย่างสมมติเท่านั้น */
   const addExample = () => {
-    if (types.some(t => t[0] === 'rotary')) return;
-    types.push(['rotary', 'เครื่อง Rotary', 'Rotary', 'central', 'yes', 'yes']);
-    machines.push(['S3', 'surg', '3', '', 'yes'], ['R1', 'rotary', '1', '', 'yes']);
-    checkRows.push(['rotary', 'r1', 'ตัวอย่าง: เปิดเครื่อง', 'เปิดติด ไม่มีรหัสผิดพลาด', 'stop', ''], ['rotary', 'r2', 'ตัวอย่าง: แบตเตอรี่', 'ชาร์จเต็ม', 'repair', '']);
+    if (raw.Types.some(t => t[0] === 'rotary')) return;
+    raw.Types.push(['rotary', 'เครื่อง Rotary', 'Rotary', 'central', 'yes', 'yes']);
+    raw.Machines.push(['S3', 'surg', '3', '', 'yes'], ['R1', 'rotary', '1', '', 'yes']);
+    raw.Checklist.push(['rotary', 'r1', 'ตัวอย่าง: เปิดเครื่อง', 'เปิดติด ไม่มีรหัสผิดพลาด', 'stop', ''], ['rotary', 'r2', 'ตัวอย่าง: แบตเตอรี่', 'ชาร์จเต็ม', 'repair', '']);
     reload();
   };
   const names = who => [...'กขคงจฉชซฌญฎฏ'].map(c => who + 'สมมติ ' + c);
@@ -30,10 +30,10 @@
     const check = (date, loc, s, time) => machinesFor(cfg, loc).forEach(m => {
       const f = date === t && bad[m.id], light = m.type === 'light' ? 960 : '';
       const item = f && list[m.type].find(i => i.id === f[0]);
-      db.checks.push({ date, time, loc, machine: m.id, by: staff[s], result: item ? item.level : 'ok', fails: item ? `${item.name} (${f[1]})` : '', light });
+      db.checks.push({ date, time, loc, machine: m.id, by: staff[s], result: item ? item.level : 'ok', fails: item ? `${item.name} (${f[1]})` : '', light, passed: list[m.type].length - (item ? 1 : 0), total: list[m.type].length });
       list[m.type].forEach(i => db.details.push({ date, time, loc, machine: m.id, machineName: m.name, item: i.id, itemName: i.name, result: i === item ? 'ไม่ผ่าน' : 'ผ่าน', note: i === item ? f[1] : i.input ? light + ' mW/cm²' : '', by: staff[s] }));
     });
-    [2, 1].forEach(n => locations(cfg).forEach((loc, i) => check(back(n), loc, i, '08:' + pad(5 + i * 3))));
+    [9, 8, 7, 6, 5, 4, 3, 2, 1].filter(n => isOpen(back(n), [])).forEach(n => locations(cfg).forEach((loc, i) => check(back(n), loc, i % 12, '08:' + pad(5 + i * 3))));
     [['room-1', 0, '08:05'], ['room-2', 1, '08:11'], ['room-4', 2, '08:02'], ['room-5', 3, '08:20'], ['room-7', 0, '08:14'], ['surg-1', 1, '08:25']]
       .forEach(([loc, s, time]) => check(t, loc, s, time));
     const add = (machine, item, note, status, who) => {
@@ -46,11 +46,11 @@
     return db;
   };
   let db;
-  try { db = JSON.parse(sessionStorage.getItem('demo-db6')); } catch (e) {}
+  try { db = JSON.parse(sessionStorage.getItem('demo-db7')); } catch (e) {}
   if (!db || db.day !== now().date) { db = seed(); db.day = now().date; }
-  if (db.extra) addExample();
-  window.demoAddExample = () => { addExample(); db.extra = true; persist(); };
-  const persist = () => { try { sessionStorage.setItem('demo-db6', JSON.stringify(db)); } catch (e) {} };
+  if (db.raw) { raw = db.raw; reload(); }
+  window.demoAddExample = () => { addExample(); db.raw = raw; persist(); };
+  const persist = () => { try { sessionStorage.setItem('demo-db7', JSON.stringify(db)); } catch (e) {} };
   const store = {
     getConfig: () => cfg,
     getChecklist: () => list,
@@ -58,6 +58,15 @@
     getSettings: () => ({ min: 400, drop: 20 }),
     getBaselines: () => db.bases,
     addBaseline: r => db.bases.push(r),
+    getHolidays: () => [],
+    getDetails: (from, to) => db.details.filter(d => d.date >= from && d.date <= to),
+    getRaw: name => raw[name].map(r => Object.fromEntries(SETTING_COLS[name].map((k, i) => [k, r[i]]))),
+    addRow: (name, row) => { raw[name].push(SETTING_COLS[name].map(k => row[k] ?? '')); db.raw = raw; reload(); },
+    editRow: (name, match, patch) => {
+      const at = store.getRaw(name).findIndex(r => Object.keys(match).every(k => r[k] === match[k]));
+      Object.entries(patch).forEach(([k, v]) => { raw[name][at][SETTING_COLS[name].indexOf(k)] = v; });
+      db.raw = raw; reload();
+    },
     getChecks: () => db.checks,
     getTickets: () => db.tickets.map(t => ({ ...t })),
     addChecks: r => db.checks.push(...r),
@@ -76,8 +85,15 @@
     },
     apiPhoto: (pin, id) => db.tickets.find(t => t.id === id).photo,
     apiDashboard: pin => { if (pin !== '1234') throw new Error('PIN ไม่ถูกต้อง (หน้าทดลองใช้ 1234)'); return svcDashboard(store, now()); },
-    apiHistory: (pin, date, machine) => svcHistory(store, date, machine),
-    apiHistoryDetail: (pin, date, time, loc) => db.details.filter(r => r.date === date && r.time === time && r.loc === loc),
+    apiHistory: (pin, from, to) => svcHistory(store, from, to, now()),
+    apiHistoryDetail: (pin, date, time, machine, by) => itemsOf(db.details, { date, time, machine, by }),
+    apiReport: (pin, kind, period, machine) => svcReport(store, kind, period, machine, now()),
+    apiSettings: () => ({ ...svcSettings(store), line: false, emails: 0, demo: true }),
+    apiSave: (pin, kind, input, by) => {
+      if (!by) throw new Error('กรุณาระบุชื่อผู้บันทึก');
+      ({ machine: svcSaveMachine, item: svcSaveItem, type: svcSaveType })[kind](store, input);
+      return api.apiSettings();
+    },
     apiTicket: (pin, id, action, by) => { svcTicket(store, id, action, by, now()); return svcDashboard(store, now()); },
     apiBaseline: (pin, machine, value, by) => { svcBaseline(store, machine, value, by, now()); return svcDashboard(store, now()); },
     apiQr: () => locations(cfg).map(loc => ({ title: locTitle(cfg, loc), url: 'https://example.invalid/demo?loc=' + loc }))

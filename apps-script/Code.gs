@@ -5,7 +5,7 @@ var TZ = 'Asia/Bangkok';
 var SHEETS = {
   Types: ['type', 'name', 'short', 'place', 'skippable', 'active'],
   Machines: ['id', 'type', 'no', 'name', 'active'],
-  Checks: ['date', 'time', 'loc', 'machine', 'by', 'result', 'fails', 'light'],
+  Checks: ['date', 'time', 'loc', 'machine', 'by', 'result', 'fails', 'light', 'passed', 'total'],
   History: ['date', 'time', 'loc', 'machine', 'machineName', 'item', 'itemName', 'result', 'note', 'by'],
   Baseline: ['machine', 'value', 'date', 'by'],
   Tickets: ['id', 'machine', 'item', 'text', 'level', 'note', 'openedAt', 'openedBy', 'status', 'sentAt', 'closedAt', 'closedBy', 'notified', 'photo'],
@@ -48,18 +48,21 @@ function addDetails_(rows) {
   append_('History', rows);
 }
 
-/* แท็บนี้โตเร็ว จึงหาช่วงแถวของวันจากคอลัมน์แรก แล้วอ่านเฉพาะช่วงนั้น */
-function details_(date, time, loc) {
+/* แท็บนี้โตเร็ว จึงหาช่วงแถวจากคอลัมน์วันที่ แล้วอ่านเฉพาะช่วงนั้น */
+function details_(from, to) {
   var s = SpreadsheetApp.getActive().getSheetByName('History'), head = SHEETS.History;
   if (!s || s.getLastRow() < 2) return [];
-  var days = s.getRange(1, 1, s.getLastRow(), 1).getValues().map(function (r) { return cell_(r[0]); });
-  var first = days.indexOf(date), last = days.lastIndexOf(date);
-  if (first < 1) return [];
-  return s.getRange(first + 1, 1, last - first + 1, head.length).getValues().map(function (row) {
+  var first = 0, last = 0;
+  s.getRange(1, 1, s.getLastRow(), 1).getValues().forEach(function (r, i) {
+    var d = cell_(r[0]);
+    if (i && d >= from && d <= to) { first = first || i + 1; last = i + 1; }
+  });
+  if (!first) return [];
+  return s.getRange(first, 1, last - first + 1, head.length).getValues().map(function (row) {
     var o = {};
     head.forEach(function (h, i) { o[h] = cell_(row[i]); });
     return o;
-  }).filter(function (o) { return o.date === date && o.time === time && o.loc === loc; });
+  }).filter(function (o) { return o.date >= from && o.date <= to; });
 }
 
 function cell_(v) {
@@ -81,6 +84,9 @@ function read_(name) {
 function append_(name, objects) {
   if (!objects.length) return;
   var s = sheet_(name), head = SHEETS[name];
+  /* ชีตที่ติดตั้งก่อนมีคอลัมน์ใหม่ เติมหัวคอลัมน์ที่ขาดให้ */
+  var top = s.getRange(1, 1, 1, head.length);
+  if (top.getValues()[0].some(function (v) { return v === ''; })) top.setNumberFormat('@').setValues([head]);
   var range = s.getRange(s.getLastRow() + 1, 1, objects.length, head.length);
   range.setNumberFormat('@');
   range.setValues(objects.map(function (o) { return head.map(function (h) { return o[h] == null ? '' : String(o[h]); }); }));
@@ -109,18 +115,23 @@ function store_() {
     addChecks: function (rows) { append_('Checks', rows); },
     addDetails: addDetails_,
     addTickets: function (rows) { append_('Tickets', rows); },
-    updateTicket: function (id, patch) {
-      var s = sheet_('Tickets'), head = SHEETS.Tickets;
-      var ids = s.getRange(1, 1, s.getLastRow(), 1).getValues();
-      for (var i = 1; i < ids.length; i++) {
-        if (String(ids[i][0]) !== id) continue;
-        Object.keys(patch).forEach(function (k) {
-          s.getRange(i + 1, head.indexOf(k) + 1).setNumberFormat('@').setValue(patch[k]);
-        });
-        return;
-      }
-    }
+    updateTicket: function (id, patch) { update_('Tickets', { id: id }, patch); },
+    getDetails: details_,
+    getHolidays: function () { return read_('Holidays').map(function (h) { return h.date; }); },
+    getRaw: read_,
+    addRow: function (name, row) { append_(name, [row]); },
+    editRow: update_
   };
+}
+
+/* แก้เฉพาะช่องใน patch ของแถวแรกที่ทุกคอลัมน์ใน match ตรงกัน */
+function update_(name, match, patch) {
+  var s = sheet_(name), head = SHEETS[name];
+  var at = read_(name).findIndex(function (r) { return Object.keys(match).every(function (k) { return r[k] === match[k]; }); });
+  if (at < 0) return;
+  Object.keys(patch).forEach(function (k) {
+    s.getRange(at + 2, head.indexOf(k) + 1).setNumberFormat('@').setValue(patch[k]);
+  });
 }
 
 function locked_(fn) {
@@ -222,14 +233,47 @@ function board_() {
   return d;
 }
 
-function apiHistory(pin, date, machine) {
+function apiHistory(pin, from, to) {
   requirePin_(pin);
-  return svcHistory(store_(), String(date), String(machine || ''));
+  return svcHistory(store_(), String(from), String(to), now_());
 }
 
-function apiHistoryDetail(pin, date, time, loc) {
+function apiHistoryDetail(pin, date, time, machine, by) {
   requirePin_(pin);
-  return details_(String(date), String(time), String(loc));
+  return itemsOf(details_(needDate(String(date)), String(date)), { date: String(date), time: String(time), machine: String(machine), by: String(by) });
+}
+
+function apiReport(pin, kind, period, machine) {
+  requirePin_(pin);
+  return svcReport(store_(), String(kind), String(period), String(machine || ''), now_());
+}
+
+function settings_() {
+  var out = svcSettings(store_());
+  out.line = !!(prop_('LINE_TOKEN') && prop_('GROUP_ID'));
+  out.emails = prop_('EMAILS').split(',').filter(function (x) { return x.trim(); }).length;
+  return out;
+}
+
+function apiSettings(pin) {
+  requirePin_(pin);
+  return settings_();
+}
+
+/* ทุกการแก้ไขบันทึกชื่อผู้แก้ในแท็บ Log */
+function apiSave(pin, kind, input, by) {
+  requirePin_(pin);
+  by = cleanText(by, 60);
+  if (!by) throw new Error('กรุณาระบุชื่อผู้บันทึก');
+  return locked_(function () {
+    if (kind === 'machine') svcSaveMachine(store_(), input);
+    else if (kind === 'item') svcSaveItem(store_(), input);
+    else if (kind === 'type') svcSaveType(store_(), input);
+    else throw new Error('คำสั่งไม่ถูกต้อง');
+    log_('ตั้งค่า: ' + by + ' แก้ ' + kind + ' ' + cleanText(JSON.stringify(input), 400));
+    SpreadsheetApp.flush();
+    return settings_();
+  });
 }
 
 function apiTicket(pin, id, action, by) {

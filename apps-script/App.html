@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
+/* ฟอนต์ใบพิมพ์: ใช้ในเครื่องก่อน ถ้าไม่มีโหลดจากเว็บ */
+@font-face{font-family:'THSN';font-weight:400;src:local('TH Sarabun New'),local('THSarabunNew'),url(https://cdn.jsdelivr.net/npm/font-th-sarabun-new@1.0.0/fonts/THSarabunNew-webfont.woff) format('woff')}
+@font-face{font-family:'THSN';font-weight:700;src:local('TH Sarabun New Bold'),local('THSarabunNew-Bold'),url(https://cdn.jsdelivr.net/npm/font-th-sarabun-new@1.0.0/fonts/THSarabunNew_bold-webfont.woff) format('woff')}
 :root{color-scheme:light;--bg:#F3F6F8;--card:#fff;--ink:#10233F;--mute:#4A5B70;--line:#E6ECF1;--edge:#CBD5DF;--teal:#0E7C86;--teal2:#0A5C63;--ok:#12805C;--okbg:#DDF3EA;--bad:#B3261E;--red:#C2261B;--badbg:#FBE4E1;--fix:#B45309;--fixbg:#FDEBD3}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -104,15 +107,63 @@ body.wide .col{max-width:1200px}
 #nav div{max-width:620px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 #nav button{border:0;background:none;color:var(--mute);font-size:12px;font-weight:500;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px}
 #nav button[aria-current=page]{color:var(--teal2);font-weight:700}
-.days{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px}
 .res{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
 .res.no{color:var(--bad)}.res b{white-space:nowrap}
-@media(max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.kpis b{font-size:28px}.kpis b small{font-size:16px}.split{grid-template-columns:minmax(0,1fr)}.rooms{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.room{padding:12px}.room h3{font-size:17px}.room .pair{font-size:13px;flex-wrap:wrap;gap:0 6px}.room .between{flex-direction:column;gap:4px}.cta{flex:1 1 100%}.menu{grid-template-columns:minmax(0,1fr)}.menu .dup{display:none}}
+.m{display:none!important}
+.topnav{display:flex;gap:4px;flex-wrap:wrap}
+.topnav button{border:0;background:none;color:#D5ECEE;font-size:15px;border-radius:8px;padding:8px 14px}
+.topnav button[aria-current=page]{background:#fff;color:var(--teal2)}
+.title{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-end}
+.title h1{font-size:28px;line-height:1.3}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts .primary{min-height:44px;font-size:15px}
+.fil{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.fil label,.f label{font-size:14px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
+.chips.one button[aria-pressed=true]{background:var(--teal);border-color:var(--teal)}
+.t{width:100%;border-collapse:separate;border-spacing:0;border:1px solid #DCE3E8;border-radius:12px;background:#fff;font-size:15px;overflow:clip}
+.t th,.t td{padding:12px 14px;text-align:left;border-bottom:1px solid #E3EAEE;vertical-align:top;overflow-wrap:anywhere}
+.t thead th{background:#EEF3F5;font-size:14px;color:var(--mute);font-weight:600}
+.t tbody th{font-weight:600}.t tbody tr:last-child>*{border-bottom:0}
+.t small{display:block;font-size:13px;color:var(--mute);font-weight:400}
+.t .link,.box .link{padding:4px 0;min-height:36px;font-weight:600;text-align:left}
+.st{font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;white-space:nowrap;display:inline-block}
+.st.open,.st.miss{color:var(--bad);background:#FCECEA}.st.miss{box-shadow:inset 0 0 0 1px var(--bad)}
+.st.sent{color:var(--teal2);background:#E1F1F2}.st.done{color:#fff;background:var(--ok)}
+.week{display:grid;grid-template-columns:minmax(54px,130px) repeat(7,minmax(0,1fr));gap:6px;font-size:13px;text-align:center;align-items:center}
+.week b{text-align:left}.week i{font-style:normal;border-radius:6px;padding:6px 0;color:#fff;font-weight:600}
+.w-ok{background:var(--ok)}.w-repair{background:var(--fix)}.w-stop{background:var(--bad)}.week .w-miss{background:#FCECEA;color:var(--bad);box-shadow:inset 0 0 0 1px var(--bad)}.week .w-closed,.week .w-unused{background:#E3EAEE;color:var(--mute)}
+.cols{display:grid;grid-template-columns:3fr 2fr;gap:20px;align-items:start}
+.li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #E3EAEE;font-size:15px}
+dialog{border:0;border-radius:16px;padding:20px;width:min(440px,calc(100vw - 32px));color:var(--ink)}
+dialog::backdrop{background:rgba(16,35,63,.5)}
+.f{display:flex;flex-direction:column;gap:12px}.f .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.f label.ck{flex-direction:row;align-items:center;gap:10px;color:var(--ink);font-size:16px}.f .ck input{width:22px;min-height:22px}
+/* ใบพิมพ์ A4: TH Sarabun New ตัวเล็กกว่าฟอนต์อื่นราว 30% จึงใช้ขนาดใหญ่ขึ้น */
+#sheets{overflow-x:auto;display:flex;flex-direction:column;gap:16px}
+.a4{background:#fff;color:var(--ink);font-family:'THSN','TH Sarabun New','TH SarabunPSK','Sarabun',sans-serif;font-size:18px;line-height:1.15;display:flex;flex-direction:column;gap:12px;flex:none}
+.a4.day{width:210mm;min-height:296mm;padding:11mm 13mm}.a4.month{width:297mm;min-height:209mm;padding:8mm 10mm;gap:8px;font-size:16px}
+.a4 .hd{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:2px solid var(--teal2);padding-bottom:6px}
+.a4 h1{font-size:32px;line-height:1.3;color:var(--teal2)}.a4.month h1{font-size:28px}
+.a4 .info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid #6B7785;border-width:1px 0 0 1px}
+.a4 .info div{padding:4px 10px;border:1px solid #B8C1CA;border-width:0 1px 1px 0}.a4 .info b{display:block;font-size:22px;line-height:1.3}
+.a4 .sum{display:flex;justify-content:space-between;align-items:center;border:2px solid;padding:6px 14px}.a4 .sum b{font-size:26px}
+.a4 table{width:100%;border-collapse:collapse;border:1px solid #6B7785}
+.a4 th,.a4 td{padding:4px 8px;text-align:left;border:1px solid #B8C1CA;vertical-align:top}.a4 thead th{background:#E8EEF1}
+.a4.month table{table-layout:fixed}.a4.month th,.a4.month td{padding:1px 0;text-align:center;line-height:1.2}.a4.month tr>:first-child{text-align:left;padding:1px 6px;width:23%;font-weight:400}
+.a4.month .off{background:#E9EDF0;color:#6B7785}.a4.month thead .off{background:#D5DDE2}
+.a4 .sign{margin-top:auto;display:grid;grid-template-columns:1fr 1fr;gap:40px;text-align:center}.a4 .sign div{line-height:1.4;border-top:1px solid #6B7785;padding-top:4px;margin-top:34px}
+.a4 .ft{display:flex;justify-content:space-between;font-size:15px;color:#3E4C5E}
+.a4 .frame{border:1px solid #B8C1CA;padding:6px 12px;line-height:1.4}
+@media(max-width:760px){.pc{display:none!important}.m{display:revert!important}.chips.m,.box.m{display:flex!important}.chips.scroll{flex-wrap:nowrap;overflow-x:auto}.chips.scroll button{white-space:nowrap;flex:none}.short .li:nth-of-type(n+7){display:none}.fil{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cols{grid-template-columns:minmax(0,1fr)}.week{gap:4px;font-size:12px;grid-template-columns:60px repeat(7,minmax(0,1fr))}.week i{padding:4px 0}.acts{width:100%}.acts button{flex:1}
+.t,.t tbody,.t tr,.t th,.t td{display:block;border:0;padding:0}.t thead{display:none}.t{background:none;border-radius:0;overflow:visible}.t tr{background:#fff;border:1px solid #DCE3E8;border-radius:12px;padding:14px;margin-bottom:12px;position:relative}.t tr>*{padding:3px 0}.t tbody th{font-size:16px;padding-right:90px}.t td.tag{position:absolute;top:12px;right:14px}.t td[data-l]::before{content:attr(data-l) ' ';color:var(--mute);font-size:13px}.t small{display:inline;margin-left:6px}.t th small{display:block;margin:0}.t button:not(.link){width:100%}.t tr.sub{margin-top:-20px;border-top:0;border-radius:0 0 12px 12px}
+.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.kpis b{font-size:28px}.kpis b small{font-size:16px}.split{grid-template-columns:minmax(0,1fr)}.rooms{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.room{padding:12px}.room h3{font-size:17px}.room .pair{font-size:13px;flex-wrap:wrap;gap:0 6px}.room .between{flex-direction:column;gap:4px}.cta{flex:1 1 100%}.menu{display:none}}
 .base{display:grid;grid-template-columns:minmax(0,1fr) 110px auto;gap:8px;align-items:center}
 .qr{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
 .label{background:#fff;border:3px solid var(--teal);border-radius:20px;padding:16px;text-align:center;break-inside:avoid;display:flex;flex-direction:column;gap:8px;align-items:center}
 .label h3{font-size:40px;line-height:1.1}.label .code{display:flex;justify-content:center;overflow-wrap:anywhere;font-size:12px}
-@media print{#top,#foot,.tools,.demobar{display:none!important}body{background:#fff}}
+@media screen and (min-width:761px){#nav{display:none}}
+@media print{#top,#foot,.tools,.demobar{display:none!important}body{background:#fff}main{padding:0}body.paper .col{max-width:none;gap:0;display:block}
+#sheets{display:block;overflow:visible}.a4{zoom:1!important;break-after:page;print-color-adjust:exact;-webkit-print-color-adjust:exact}.a4:last-child{break-after:auto}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
@@ -132,11 +183,12 @@ const WORD = { stop: 'ห้ามใช้', repair: 'แจ้งซ่อม'
 const LEVEL = { stop: 'ห้ามใช้', repair: 'แจ้งซ่อม', tell: 'แจ้งทันตแพทย์ก่อนใช้' };
 const keep = (s, k, v) => { try { if (v === undefined) return window[s].getItem(k); window[s].setItem(k, v); } catch (e) {} return null; };
 const day = (d, o) => new Date(d + 'T12:00:00').toLocaleDateString('th-TH', o || { weekday: 'short', day: 'numeric', month: 'short' });
+const initial = n => (/[ก-ฮA-Za-z]/.exec(n) || [n.charAt(0)])[0];
 const call = window.demoBackend || function (name, ...args) {
   return new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej)[name](...args));
 };
 const top_ = (cls, html) => { $('#top').className = cls; $('#top').innerHTML = `<div class="col">${html}</div>`; };
-const page = (html, foot, wide) => { document.body.classList.toggle('wide', !!wide); $('#app').innerHTML = html; $('#foot').innerHTML = foot || ''; };
+const page = (html, foot, wide) => { document.body.classList.toggle('wide', !!wide); document.body.classList.remove('paper'); $('#app').innerHTML = html; $('#foot').innerHTML = foot || ''; };
 const fail = e => { page(`<div class="err">${esc(e.message || e)}</div><button id="retry">ลองใหม่</button>`); $('#retry').onclick = () => show(BOOT); };
 
 /* ---------- 1. หน้าเช็กของผู้ช่วย ---------- */
@@ -204,7 +256,7 @@ function renderCheck() {
     ${pick ? `<div class="who"><div class="grow"><label class="small" for="who">ชื่อผู้เช็ก</label>
         <select id="who"><option value="">เลือกชื่อ</option>${data.staff.map(n => `<option ${n === form.by ? 'selected' : ''}>${esc(n)}</option>`).join('')}<option value="*" ${other ? 'selected' : ''}>ชื่ออื่น (พิมพ์เอง)</option></select>
         <input id="other" placeholder="พิมพ์ชื่อ" aria-label="พิมพ์ชื่อ" value="${other ? esc(form.by) : ''}" ${other ? '' : 'hidden'}></div></div>`
-      : `<div class="who"><div class="av">${esc(form.by.charAt(0))}</div><div class="grow"><b>${esc(form.by)}</b><div class="small">มือถือเครื่องนี้จำชื่อไว้แล้ว</div></div><button type="button" id="change">เปลี่ยน</button></div>`}
+      : `<div class="who"><div class="av">${esc(initial(form.by))}</div><div class="grow"><b>${esc(form.by)}</b><div class="small">มือถือเครื่องนี้จำชื่อไว้แล้ว</div></div><button type="button" id="change">เปลี่ยน</button></div>`}
     <div><div class="row small"><span id="done">ตอบแล้ว ${done} จาก ${items} ข้อ</span><span id="bad">ไม่ผ่าน ${bad} ข้อ</span></div>
       <div class="bar"><div id="fill" style="width:${items ? done / items * 100 : 100}%"></div></div></div>`);
   page(data.machines.map(machineHtml).join(''),
@@ -334,7 +386,7 @@ function renderDone(r) {
 }
 
 /* ---------- 3–4. หน้าของทันตแพทย์และหัวหน้าฝ่าย ---------- */
-let tab = 'home', hist = { date: '', machine: '', open: '' }, filter = 'all', dash, manager = keep('localStorage', 'manager') || '';
+let tab = 'home', filter = 'all', dash, manager = keep('localStorage', 'manager') || '';
 function renderLogin(msg) {
   top_('navy', '<span class="small">สำหรับทันตแพทย์และหัวหน้าฝ่าย</span><h1>ระบบเช็กอุปกรณ์ทันตกรรม</h1>');
   page(`<form id="login" class="card"><label for="pin">รหัส PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="off">
@@ -355,23 +407,39 @@ const ICON = {
   history: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   tooth: '<path d="M12 5.5c-1.6-1.6-4.5-2-6.2-.4C4 6.8 4.3 9.6 5 12c.6 2 1 4.5 1.6 6.6.3 1.1 1.8 1.2 2.2.1L10 15.5c.4-1 1.6-1 2 0l1.2 3.2c.4 1.1 1.9 1 2.2-.1.6-2.1 1-4.6 1.6-6.6.7-2.4 1-5.2-.8-6.9-1.7-1.6-4.6-1.2-6.2.4z"/>'
 };
-const nav = () => `<nav id="nav" aria-label="เมนูหลัก"><div>${[['home', 'หน้าหลัก'], ['check', 'เช็กห้อง'], ['repair', 'งานซ่อม'], ['history', 'ประวัติ']]
-  .map(([k, t]) => `<button type="button" data-go="${k}" ${tab === k ? 'aria-current="page"' : ''}>${svg(ICON[k])}${t}</button>`).join('')}</div></nav>`;
+ICON.settings = '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>';
+ICON.print = '<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>';
+const PAGES = [['home', 'หน้าหลัก', 'หน้าหลัก'], ['repair', 'งานซ่อม', 'สรุปงานซ่อม'], ['history', 'ประวัติ', 'ประวัติการเช็ก'], ['settings', 'ตั้งค่า', 'ตั้งค่าอุปกรณ์']];
+const here = k => ({ check: 'home', report: 'history' }[tab] || tab) === k ? 'aria-current="page"' : '';
+const nav = () => `<nav id="nav" aria-label="เมนูหลัก"><div>${PAGES.map(([k, t]) => `<button type="button" data-go="${k}" ${here(k)}>${svg(ICON[k])}${t}</button>`).join('')}</div></nav>`;
+const BRAND = 'ระบบเช็กอุปกรณ์ทันตกรรม';
+const menu = () => `<nav class="topnav pc" aria-label="เมนูหลัก">${PAGES.map(([k, , t]) => `<button type="button" data-go="${k}" ${here(k)}>${t}</button>`).join('')}</nav>`;
+/* แถบบนเหมือนกันทุกหน้า: จอใหญ่เป็นเมนูบน มือถือเป็นชื่อหน้า */
+const shell = (title, sub, acts) => {
+  top_('home', `<div class="homehead"><div><div class="small m">${BRAND}</div><b class="pc" style="font-size:19px">${BRAND}</b><h1 class="m" style="font-size:22px">${esc(title)}</h1><div class="small m">${esc(sub)}</div></div>${menu()}</div>`);
+  return `<div class="title tools"><div class="pc"><h1>${esc(title)}</h1><div class="muted">${esc(sub)}</div></div>${acts ? `<div class="acts">${acts}</div>` : ''}</div>`;
+};
+const bindGo = () => $$('button[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+const long = d => day(d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const short = d => day(d, { day: 'numeric', month: 'short' });
+const month = p => day(p + '-01', { month: 'long', year: 'numeric' });
 /* หน้าหลักโหลดข้อมูลใหม่ทุกครั้ง หน้าอื่นใช้ชุดที่โหลดไว้ */
 function go(to) {
   tab = to;
   scrollTo(0, 0);
-  if (to === 'home' || !dash) { top_('home', '<h1>หน้าหลัก</h1>'); page('กำลังโหลด…', nav()); loadDash(); } else renderDash(dash);
+  if (to === 'home' || !dash) { top_('home', '<h1>หน้าหลัก</h1>'); page('กำลังโหลด…', nav()); bindGo(); loadDash(); } else renderDash(dash);
 }
 const openCheck = loc => show({ page: 'check', loc, k: dash.key });
-const who = () => `<div class="card"><label for="me">ชื่อผู้บันทึก</label>${dash.viewers.length
-  ? `<select id="me"><option value="">เลือกชื่อ</option>${dash.viewers.map(n => `<option ${n === manager ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`
-  : `<input id="me" maxlength="60" value="${esc(manager)}">`}<div id="err" role="alert"></div></div>`;
+const whoField = id => dash.viewers.length
+  ? `<select id="${id}"><option value="">เลือกชื่อ</option>${dash.viewers.map(n => `<option ${n === manager ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`
+  : `<input id="${id}" maxlength="60" value="${esc(manager)}">`;
+const who = () => `<div class="card"><label for="me">ชื่อผู้บันทึก</label>${whoField('me')}<div id="err" role="alert"></div></div>`;
+const kpi = (label, n, unit, cls) => `<div class="box"><span class="muted">${label}</span><b class="${n ? cls : ''}">${n} <small>${unit}</small></b></div>`;
 
 function renderDash(d) {
   dash = d;
-  ({ home: renderHome, check: renderPick, repair: renderRepair, history: renderHistory, settings: renderSettings })[tab](d);
-  $$('button[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+  ({ home: renderHome, check: renderPick, repair: renderRepair, history: renderHistory, report: renderReport, settings: renderSettings })[tab](d);
+  bindGo();
   $$('button[data-check]').forEach(b => b.onclick = () => openCheck(b.dataset.check));
   if ($('#me')) $('#me').oninput = e => { manager = e.target.value; keep('localStorage', 'manager', manager); };
 }
@@ -387,25 +455,27 @@ function send(b, name, ...args) {
   call(name, pin, ...args).then(renderDash, e => { b.disabled = false; $('#err').innerHTML = `<div class="err">${esc(e.message || e)}</div>`; $('#err').scrollIntoView({ block: 'center' }); });
 }
 
+const STEP = { open: 'พบปัญหา', sent: 'ส่งซ่อม', done: 'ซ่อมเสร็จ' };
 function renderRepair(d) {
-  const machines = new Set(d.tickets.map(t => t.machine));
   const level = l => new Set(d.tickets.filter(t => t.level === l).map(t => t.machine));
   const stop = level('stop'), fix = [...level('repair')].filter(m => !stop.has(m));
-  const sent = d.tickets.filter(t => t.status === 'sent').length;
-  top_('navy', `<span class="small">สำหรับทันตแพทย์และหัวหน้าฝ่าย · ${day(d.date)}</span>
-    <h1>${machines.size ? `เครื่องที่ต้องส่งซ่อม ${machines.size} เครื่อง` : 'ไม่มีเครื่องต้องส่งซ่อม'}</h1>
-    <div class="counts"><div class="c1"><b>${stop.size}</b>ห้ามใช้</div><div class="c2"><b>${fix.length}</b>ใช้ได้ แจ้งซ่อม</div><div><b>${sent}</b>เรื่องส่งซ่อมแล้ว</div></div>`);
-  const list = d.tickets.filter(t => filter === 'all' || t.status === filter);
-  const chip = (k, label, n) => `<button type="button" data-f="${k}" aria-pressed="${filter === k}">${label} ${n}</button>`;
-  page(`<div class="chips">${chip('all', 'ทั้งหมด', d.tickets.length)}${chip('open', 'รอส่งซ่อม', d.tickets.length - sent)}${chip('sent', 'ส่งซ่อมแล้ว', sent)}</div>
+  const all = [...d.tickets, ...d.closed], n = k => all.filter(t => t.status === k).length;
+  const chip = (k, label, c) => `<button type="button" data-f="${k}" aria-pressed="${filter === k}">${label} (${c})</button>`;
+  const list = all.filter(t => filter === 'all' || t.status === filter);
+  page(`${shell('สรุปงานซ่อม', `ข้อมูล ณ ${short(d.date)} ${d.time} น.`)}
+    <div class="chips one scroll">${chip('all', 'ทั้งหมด', all.length)}${chip('open', 'พบปัญหา', n('open'))}${chip('sent', 'ส่งซ่อม', n('sent'))}${chip('done', 'ซ่อมเสร็จ', n('done'))}</div>
+    <section class="kpis" aria-label="ตัวเลขสรุป">${kpi('ห้ามใช้ตอนนี้', stop.size, 'เครื่อง', 't-stop')}${kpi('ใช้ได้ แต่แจ้งซ่อม', fix.length, 'เครื่อง', 't-repair')}${kpi('อยู่ระหว่างส่งซ่อม', n('sent'), 'งาน', '')}${kpi('ซ่อมเสร็จเดือนนี้', n('done'), 'งาน', 't-ok')}</section>
     ${d.tickets.length ? who() : '<div id="err"></div>'}
-    ${list.map(t => `<div class="card"><div class="between"><div><div class="muted">${esc(t.place)}</div><b style="font-size:18px">${esc(t.name)}</b></div><span class="badge ${t.level}">${WORD[t.level]}</span></div>
-      <div>${esc(t.text)}${t.note ? ': ' + esc(t.note) : ''}</div>
-      <div class="muted">${t.days ? `พบ ${day(t.openedAt.slice(0, 10))} · รอมา ${t.days} วัน` : `พบวันนี้ ${esc(t.openedAt.slice(11))}`} · ${esc(t.openedBy)}${t.status === 'sent' ? `<br>ส่งช่างแล้ว ${esc(t.sentAt)}` : ''}</div>
-      ${t.photo ? `<button type="button" class="link" data-photo="${esc(t.id)}">ดูรูปที่แนบ</button>` : ''}
-      <div class="steps"><span class="s on">พบปัญหา</span>›<span class="s ${t.status === 'sent' ? 'on' : ''}">ส่งซ่อม</span>›<span class="s">ซ่อมเสร็จ</span></div>
-      <button type="button" class="act" data-id="${esc(t.id)}" data-a="${t.status === 'sent' ? 'done' : 'sent'}">${t.status === 'sent' ? 'บันทึกว่าซ่อมเสร็จ' : 'บันทึกว่าส่งซ่อมแล้ว'}</button>
-      ${t.status === 'sent' ? '' : `<button type="button" class="link" data-id="${esc(t.id)}" data-a="done">ซ่อมเสร็จเลย ไม่ต้องส่งช่าง</button>`}</div>`).join('')}`, nav());
+    ${list.length ? `<table class="t"><thead><tr><th style="width:17%">เครื่อง</th><th style="width:25%">อาการที่พบ</th><th style="width:11%">ผล</th><th style="width:15%">ขั้นงานซ่อม</th><th style="width:14%">แจ้งเมื่อ / ผู้แจ้ง</th><th>จัดการ</th></tr></thead><tbody>
+    ${list.map(t => `<tr><th scope="row">${esc(t.name)}<small>${esc(t.place)} · ${esc(t.machine)}</small></th>
+      <td>${esc(t.text)}${t.note ? ': ' + esc(t.note) : ''}${t.photo ? `<br><button type="button" class="link" data-photo="${esc(t.id)}">ดูรูปที่แนบ</button>` : ''}</td>
+      <td class="tag"><span class="solid s-${t.level}">${WORD[t.level]}</span></td>
+      <td><span class="st ${t.status}">${STEP[t.status]}</span>${t.status === 'done' ? `<small>${short(t.closedAt.slice(0, 10))} · ${esc(t.closedBy)}</small>` : t.status === 'sent' ? `<small>ส่ง ${short(t.sentAt.slice(0, 10))} · ${esc(t.sentAt.slice(17))}</small>` : t.days ? `<small>รอมา ${t.days} วัน</small>` : ''}</td>
+      <td data-l="แจ้ง">${short(t.openedAt.slice(0, 10))} ${esc(t.openedAt.slice(11))}<small>${esc(t.openedBy)}</small></td>
+      <td>${t.status === 'done' ? '' : `<button type="button" class="act" data-id="${esc(t.id)}" data-a="${t.status === 'sent' ? 'done' : 'sent'}">เลื่อนเป็น ${t.status === 'sent' ? 'ซ่อมเสร็จ' : 'ส่งซ่อม'}</button>`}
+        ${t.status === 'open' ? `<button type="button" class="link" data-id="${esc(t.id)}" data-a="done">ซ่อมเสร็จเลย</button>` : ''}</td></tr>`).join('')}</tbody></table>` : '<div class="card">ไม่มีรายการ</div>'}
+    <section class="box"><h2>ขั้นตอนงานซ่อม</h2><div class="steps" style="font-size:15px"><span class="st open">1. พบปัญหา</span>›<span class="st sent">2. ส่งซ่อม</span>›<span class="st done">3. ซ่อมเสร็จ</span></div>
+      <span class="muted">การเลื่อนขั้นไม่ส่ง LINE เพื่อประหยัดโควตา พิมพ์ "สรุป" ในกลุ่ม LINE เพื่อดูสถานะล่าสุดได้ฟรี</span></section>`, nav(), true);
   $$('button[data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; renderDash(dash); });
   $$('button[data-photo]').forEach(b => b.onclick = () => {
     b.disabled = true;
@@ -416,7 +486,7 @@ function renderRepair(d) {
   $$('button[data-a]').forEach(b => b.onclick = () => {
     const name = me();
     if (!name) return;
-    if (b.dataset.a === 'done' && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'กดอีกครั้งเพื่อปิดเรื่อง'; return; }
+    if (b.dataset.a === 'done' && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'กดอีกครั้งเพื่อยืนยัน'; return; }
     send(b, 'apiTicket', b.dataset.id, b.dataset.a, name);
   });
 }
@@ -432,9 +502,8 @@ function renderHome(d) {
   const stop = names('stop'), fix = names('repair').filter(n => !stop.includes(n));
   const few = list => esc(list.slice(0, 3).join(' · ') + (list.length > 3 ? ` และอีก ${list.length - 3}` : ''));
   const act = l => l.checked ? `<button type="button" data-result="${l.loc}">ดูผลการเช็ก</button>` : `<button type="button" data-check="${l.loc}">เช็กเลย</button>`;
-  top_('home', `<div class="homehead"><div class="brand"><div class="logo">${svg(ICON.tooth, 26)}</div><div><h1>ระบบเช็กอุปกรณ์ทันตกรรม</h1><div class="small">ฝ่ายทันตกรรม · โรงพยาบาลแม่สาย</div></div></div>
-    <div class="small">${day(d.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · อัปเดต ${esc(d.time)} น.</div>
-    <button type="button" class="cta" data-go="check">${svg(ICON.check)}เช็กห้อง</button></div>`);
+  top_('home', `<div class="homehead"><div class="brand"><div class="logo">${svg(ICON.tooth, 26)}</div><div><h1>${BRAND}</h1><div class="small">ฝ่ายทันตกรรม · โรงพยาบาลแม่สาย</div></div></div>${menu()}</div>
+    <div class="homehead"><div class="small">${long(d.date)} · อัปเดต ${esc(d.time)} น.</div><button type="button" class="cta" data-go="check">${svg(ICON.check)}เช็กห้อง</button></div>`);
   page(`${d.problems.length ? `<div class="warn"><b>ต้องแก้ในชีต</b>${d.problems.map(p => `<div>${esc(p)}</div>`).join('')}</div>` : ''}
     <section class="kpis" aria-label="สรุปวันนี้">
       <div class="box"><span class="muted">เช็กแล้ววันนี้</span><b>${done}<small class="muted"> / ${rooms.length} ห้อง</small></b><div class="track"><div style="width:${rooms.length ? done / rooms.length * 100 : 0}%"></div></div></div>
@@ -453,7 +522,7 @@ function renderHome(d) {
           <span class="solid s-${w === 'ok' || w === 'none' ? (l.checked ? w : 'miss') : w}">${w === 'ok' || w === 'none' ? (l.checked ? STATE[w] : 'ยังไม่เช็ก') : STATE[w]}</span>${act(l)}</div>`;
       }).join('')}</section>` : ''}
       <section class="box"><div class="between"><h2>เครื่องที่ต้องส่งซ่อม</h2><button type="button" class="link" data-go="repair">ดูทั้งหมด</button></div>
-        ${d.tickets.slice(0, 5).map(t => `<div class="rowline"><div><b>${esc(t.name)}${t.level === 'stop' ? ' (ห้ามใช้)' : ''}</b><div class="muted">${esc(t.text)}${t.note ? ': ' + esc(t.note) : ''} · แจ้ง ${day(t.openedAt.slice(0, 10), { day: 'numeric', month: 'short' })}</div></div>
+        ${d.tickets.slice(0, 5).map(t => `<div class="rowline"><div><b>${esc(t.name)}${t.level === 'stop' ? ' (ห้ามใช้)' : ''}</b><div class="muted">${esc(t.text)}${t.note ? ': ' + esc(t.note) : ''} · แจ้ง ${short(t.openedAt.slice(0, 10))}</div></div>
           <div class="steps"><span class="s on">พบปัญหา</span><span class="s ${t.status === 'sent' ? 'on' : ''}">ส่งซ่อม</span><span class="s">ซ่อมเสร็จ</span></div></div>`).join('') || '<div class="muted">ไม่มีเครื่องต้องส่งซ่อม</div>'}</section>
     </div>
     <section class="menu" aria-label="เมนูลัด">
@@ -463,70 +532,215 @@ function renderHome(d) {
       <button type="button" data-go="settings">ตั้งค่าอุปกรณ์<small>ค่าตั้งต้นแสง ป้าย QR และ Checklist</small></button>
     </section>
     <p class="muted">เรื่อง "ห้ามใช้" แจ้งเข้ากลุ่ม LINE ทันที เรื่องแจ้งซ่อมรวมแจ้งวันละครั้ง และใช้อีเมลเป็นทางสำรอง</p>`, nav(), true);
-  $$('button[data-result]').forEach(b => b.onclick = () => { hist = { date: d.date, machine: '', open: b.dataset.result }; go('history'); });
+  $$('button[data-result]').forEach(b => b.onclick = () => { Object.assign(H, { from: d.date, to: d.date, place: b.dataset.result, result: '', open: true }); go('history'); });
 }
 
 function renderPick(d) {
-  top_('teal', `<span class="small">${day(d.date)}</span><h1>เช็กห้อง</h1><div class="small">ผู้ช่วยสแกน QR ที่ห้องด้วยกล้องมือถือได้เลย หรือเลือกจากรายการนี้</div>`);
-  page(d.locations.map(l => `<div class="card"><div class="between"><div><b style="font-size:18px">${esc(l.title)}</b><div class="muted">${l.checked ? `เช็กแล้ว ${esc(l.checked.time)} น. โดย ${esc(l.checked.by)}` : 'ยังไม่ได้เช็กวันนี้'}</div></div>
+  const head = shell('เช็กห้อง', 'สแกน QR ที่ห้องด้วยกล้องมือถือ หรือเลือกจากรายการนี้');
+  page(head + d.locations.map(l => `<div class="card"><div class="between"><div><b style="font-size:18px">${esc(l.title)}</b><div class="muted">${l.checked ? `เช็กแล้ว ${esc(l.checked.time)} น. โดย ${esc(l.checked.by)}` : 'ยังไม่ได้เช็กวันนี้'}</div></div>
     <button type="button" class="${l.checked ? '' : 'primary'}" data-check="${l.loc}">${l.checked ? 'เช็กอีกครั้ง' : 'เริ่มเช็ก'}</button></div></div>`).join(''), nav());
 }
 
 /* ---------- ประวัติการเช็ก ---------- */
-const RESULT = { ok: ['ok', 'ผ่านทุกข้อ'], repair: ['repair', 'แจ้งซ่อม'], stop: ['stop', 'ห้ามใช้'], unused: ['none', 'ไม่ได้ใช้'] };
+const RESULT = { ok: ['ok', 'พร้อมใช้', 'ผ่าน', 'ผ'], repair: ['repair', 'แจ้งซ่อม', 'ซ่อม', 'ซ'], stop: ['stop', 'ห้ามใช้', 'ห้ามใช้', 'ห'], unused: ['none', 'ไม่ได้ใช้', 'ไม่ใช้', 'น'], miss: ['miss', 'ไม่ได้เช็ก', 'ไม่เช็ก', '!'], closed: ['none', 'ปิด', 'ปิด', '–'] };
 const shift = (d, n) => { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+const H = { from: '', to: '', place: '', result: '', more: 30, open: false };
 let ask = 0;
 function renderHistory(d) {
-  hist.date ||= d.date;
-  const mine = ++ask, open = hist.open;
-  hist.open = '';
-  top_('teal', `<h1>ประวัติการเช็ก</h1><div class="small">${hist.machine ? '30 ครั้งล่าสุดของเครื่องที่เลือก' : day(hist.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div>`);
-  page(`<div class="card"><label for="hm">ดูแบบ</label><select id="hm"><option value="">รายวัน ทุกห้อง</option>${d.machines.map(m => `<option value="${esc(m.id)}" ${m.id === hist.machine ? 'selected' : ''}>รายเครื่อง: ${esc(m.name)}</option>`).join('')}</select>
-    ${hist.machine ? '' : `<div class="days"><button type="button" id="prev" aria-label="วันก่อนหน้า">‹</button><input type="date" id="hd" aria-label="วันที่" max="${d.date}" value="${hist.date}"><button type="button" id="next" aria-label="วันถัดไป" ${hist.date >= d.date ? 'disabled' : ''}>›</button></div>`}</div>
-    <div id="list" class="col" style="width:100%">กำลังโหลด…</div>`, nav());
-  const move = date => { if (date && date <= d.date) { hist.date = date; renderDash(dash); } };
-  $('#hm').onchange = e => { hist.machine = e.target.value; renderDash(dash); };
-  if ($('#hd')) { $('#hd').onchange = e => move(e.target.value); $('#prev').onclick = () => move(shift(hist.date, -1)); $('#next').onclick = () => move(shift(hist.date, 1)); }
-  const live = () => mine === ask && $('#list');
-  call('apiHistory', pin, hist.date, hist.machine).then(list => {
-    if (!live()) return;
-    $('#list').innerHTML = list.map((e, n) => `<div class="card"><div class="between"><div><b style="font-size:18px">${esc(e.title)}</b><div class="muted">${hist.machine ? day(e.date) + ' · ' : ''}${esc(e.time)} น. · ${esc(e.by)}</div></div></div>
-      ${e.machines.map(m => { const [c, t] = m.result === 'ok' && m.fails ? ['tell', 'แจ้งทันตแพทย์'] : RESULT[m.result] || ['none', m.result]; return `<div class="between"><span>${esc(m.name)}${m.light !== '' ? ` <span class="muted">${esc(m.light)} mW/cm²</span>` : ''}</span><span class="badge ${c}">${esc(t)}</span></div>`; }).join('')}
-      <button type="button" data-n="${n}" aria-expanded="false">ดูผลการเช็ก</button><div class="out" hidden></div></div>`).join('') || '<div class="card">ไม่มีการเช็กในวันนี้</div>';
-    $$('button[data-n]').forEach(b => b.onclick = () => toggle(b, list[b.dataset.n]));
-    const at = list.findIndex(e => e.loc === open);
-    if (open && at >= 0) { const b = document.querySelector(`button[data-n="${at}"]`); b.click(); b.closest('.card').scrollIntoView({ block: 'start' }); }
-  }, e => { if (live()) $('#list').innerHTML = `<div class="err">${esc(e.message || e)}</div>`; });
+  const today = d.date, last = shift(today.slice(0, 8) + '01', -1);
+  if (!H.from) { H.from = shift(today, -6); H.to = today; }
+  const presets = [['7 วันล่าสุด', shift(today, -6), today], ['วันนี้', today, today], ['เดือนนี้', today.slice(0, 8) + '01', today], ['เดือนที่แล้ว', last.slice(0, 8) + '01', last]];
+  const at = presets.findIndex(p => p[1] === H.from && p[2] === H.to);
+  const opt = (v, t) => `<option value="${esc(v)}" ${v === H.place ? 'selected' : ''}>${esc(t)}</option>`;
+  const results = ['ok', 'repair', 'stop', 'unused', 'miss'];
+  page(`${shell('ประวัติการเช็ก', 'ย้อนดูรายวัน รายห้อง และรายเครื่อง', `<button type="button" class="primary" data-go="report">${svg(ICON.print, 18)} พิมพ์รายงาน</button>`)}
+    <div class="box fil">
+      <label class="m">ช่วงวันที่<select id="hp">${at < 0 ? '<option value="">กำหนดเอง</option>' : ''}${presets.map((p, i) => `<option value="${i}" ${i === at ? 'selected' : ''}>${p[0]}</option>`).join('')}</select></label>
+      <label class="pc">ตั้งแต่วันที่<input type="date" id="hf" max="${today}" value="${H.from}"></label><label class="pc">ถึงวันที่<input type="date" id="ht" max="${today}" value="${H.to}"></label>
+      <label>ห้อง / เครื่อง<select id="hl">${opt('', 'ทุกห้อง')}${d.locations.filter(l => !l.central).map(l => opt(l.loc, l.title)).join('')}${opt('central', 'ส่วนกลาง')}<optgroup label="รายเครื่อง">${d.machines.map(m => opt('m:' + m.id, m.name)).join('')}</optgroup></select></label>
+      <label class="pc">ผลการเช็ก<select id="hr"><option value="">ทุกผล</option>${results.map(k => `<option value="${k}" ${k === H.result ? 'selected' : ''}>${RESULT[k][1]}</option>`).join('')}</select></label></div>
+    <div class="chips one scroll m">${['', ...results].map(k => `<button type="button" data-r="${k}" aria-pressed="${k === H.result}">${k ? RESULT[k][1] : 'ทุกผล'}</button>`).join('')}</div>
+    <div id="list" class="col" style="width:100%">กำลังโหลด…</div>`, nav(), true);
+  const set = patch => { Object.assign(H, { more: 30, open: false }, patch); renderDash(dash); };
+  $('#hp').onchange = e => { const p = presets[e.target.value]; if (p) set({ from: p[1], to: p[2] }); };
+  $('#hf').onchange = e => { const v = e.target.value; if (v) set({ from: v, to: v > H.to ? v : H.to }); };
+  $('#ht').onchange = e => { const v = e.target.value; if (v) set({ to: v, from: v < H.from ? v : H.from }); };
+  $('#hl').onchange = e => set({ place: e.target.value });
+  $('#hr').onchange = e => set({ result: e.target.value });
+  $$('button[data-r]').forEach(b => b.onclick = () => set({ result: b.dataset.r }));
+  const mine = ++ask, live = () => mine === ask && $('#list');
+  call('apiHistory', pin, H.from, H.to).then(h => { if (live()) historyList(h); }, e => { if (live()) $('#list').innerHTML = `<div class="err">${esc(e.message || e)}</div>`; });
+}
+
+function historyList(h) {
+  const id = H.place.startsWith('m:') ? H.place.slice(2) : '';
+  const inPlace = (loc, machine) => !H.place || (id ? machine === id : H.place === 'central' ? !loc.startsWith('room-') : loc === H.place);
+  const title = Object.fromEntries(h.locs.map(l => [l.loc, l]));
+  const miss = id ? [] : h.days.filter(x => x.date >= h.from).flatMap(x => Object.keys(x.cells).filter(k => x.cells[k] === 'miss' && inPlace(k)).map(k => (
+    { date: x.date, time: '', name: title[k].central ? title[k].title : 'ทุกเครื่องในห้อง', place: title[k].central ? 'ส่วนกลาง' : title[k].title, result: 'miss' })));
+  const rows = [...h.rows.filter(x => inPlace(x.loc, x.machine)), ...miss].filter(x => !H.result || x.result === H.result)
+    .sort((a, b) => (b.date + (b.time || '00')).localeCompare(a.date + (a.time || '00')));
+  const week = h.days.slice(-7);
+  $('#list').innerHTML = `<section class="box" style="gap:12px"><h2>7 วันถึง ${short(h.to)} รายห้อง</h2>
+      <div class="week"><span></span>${week.map(x => `<span class="muted" style="font-size:12px">${day(x.date, { weekday: 'narrow' })} ${Number(x.date.slice(8))}</span>`).join('')}
+      ${h.locs.map(l => `<b>${esc(l.title)}</b>${week.map(x => { const c = x.cells[l.loc]; return c ? `<i class="w-${c}"><span class="pc">${RESULT[c][2]}</span><span class="m">${RESULT[c][3]}</span></i>` : '<span class="muted">·</span>'; }).join('')}`).join('')}</div>
+      <span class="muted m" style="font-size:12px">ผ พร้อมใช้ · ซ แจ้งซ่อม · ห ห้ามใช้ · น ไม่ได้ใช้ · ! ไม่ได้เช็ก · – ปิด</span></section>
+    ${rows.length ? `<table class="t"><thead><tr><th style="width:13%">วันที่ / เวลา</th><th style="width:16%">เครื่อง</th><th style="width:11%">ที่ตั้ง</th><th style="width:11%">ผล</th><th style="width:11%">ผ่าน / ทั้งหมด</th><th>ข้อที่ไม่ผ่าน</th><th style="width:11%">ผู้เช็ก</th><th style="width:12%"></th></tr></thead><tbody>
+    ${rows.slice(0, H.more).map((x, i) => `<tr><td>${short(x.date)} ${esc(x.time)}</td><th scope="row">${esc(x.name)}</th><td>${esc(x.place)}</td>
+      <td class="tag"><span class="${x.result === 'miss' ? 'st miss' : 'solid s-' + (RESULT[x.result] || ['none'])[0]}">${(RESULT[x.result] || ['', x.result])[1]}</span></td>
+      ${x.result === 'miss' ? '<td class="pc">-</td><td class="pc">-</td><td class="pc">-</td><td class="pc"></td>' : `<td data-l="ผ่าน">${x.total ? `${esc(x.passed)} / ${esc(x.total)}` : '-'}</td><td class="${x.fails ? '' : 'pc'}" data-l="ไม่ผ่าน:">${esc(x.fails) || '-'}</td><td data-l="ผู้เช็ก">${esc(x.by)}</td><td><button type="button" data-n="${i}" aria-expanded="false">ดูผล</button></td>`}</tr>`).join('')}</tbody></table>
+      <div class="muted">แสดง ${Math.min(H.more, rows.length)} จาก ${rows.length} รายการ</div>${rows.length > H.more ? '<button type="button" id="more">ดูเพิ่ม</button>' : ''}` : '<div class="card">ไม่มีรายการในช่วงนี้</div>'}`;
+  if ($('#more')) $('#more').onclick = () => { H.more += 30; historyList(h); };
+  $$('button[data-n]').forEach(b => b.onclick = () => toggle(b, rows[b.dataset.n]));
+  if (H.open) { H.open = false; $$('button[data-n]').forEach(b => b.click()); }
 }
 
 function toggle(b, e) {
-  const out = b.nextElementSibling;
-  const set = on => { out.hidden = !on; b.setAttribute('aria-expanded', on); b.textContent = on ? 'ซ่อนผลการเช็ก' : 'ดูผลการเช็ก'; };
-  if (!out.hidden) return set(false);
-  if (out.innerHTML) return set(true);
+  const tr = b.closest('tr'), sub = tr.nextElementSibling;
+  if (sub && sub.className === 'sub') { sub.remove(); b.textContent = 'ดูผล'; b.setAttribute('aria-expanded', false); return; }
   b.disabled = true; b.textContent = 'กำลังโหลด…';
-  call('apiHistoryDetail', pin, e.date, e.time, e.loc).then(rows => {
-    out.innerHTML = e.machines.map(m => {
-      const items = rows.filter(r => r.machine === m.id && r.by === e.by);
-      return `<div class="sec"><b>${esc(m.name)}</b></div>` + (items.length
-        ? items.map(r => `<div class="res ${r.result === 'ไม่ผ่าน' ? 'no' : ''}"><span>${esc(r.itemName || 'ไม่มีเคสวันนี้')}${r.note ? `<br><small>${esc(r.note)}</small>` : ''}</span><b class="${r.result === 'ผ่าน' ? 't-ok' : ''}">${esc(r.result)}</b></div>`).join('')
-        : `<div class="muted">${m.fails ? 'ไม่ผ่าน: ' + esc(m.fails) + '<br>' : ''}ผลครั้งนี้บันทึกก่อนมีระบบเก็บรายข้อ</div>`);
-    }).join('');
-    b.disabled = false; set(true);
-  }, err => { b.disabled = false; b.textContent = (err.message || err) + ' (กดเพื่อลองใหม่)'; });
+  call('apiHistoryDetail', pin, e.date, e.time, e.machine, e.by).then(items => {
+    b.disabled = false; b.textContent = 'ซ่อนผล'; b.setAttribute('aria-expanded', true);
+    tr.insertAdjacentHTML('afterend', `<tr class="sub"><td colspan="8">${items.map(r => `<div class="res ${r.result === 'ไม่ผ่าน' ? 'no' : ''}"><span>${esc(r.itemName || 'ไม่มีเคสวันนี้')}${r.note ? `<br><small>${esc(r.note)}</small>` : ''}</span><b class="${r.result === 'ผ่าน' ? 't-ok' : ''}">${esc(r.result)}</b></div>`).join('')
+      || '<div class="muted">ผลครั้งนี้บันทึกก่อนมีระบบเก็บรายข้อ</div>'}<button type="button" class="link">พิมพ์ใบผลของ ${short(e.date)}</button></td></tr>`);
+    tr.nextElementSibling.querySelector('.link').onclick = () => { Object.assign(R, { kind: 'day', day: e.date, machine: e.machine }); go('report'); };
+  }, err => { b.disabled = false; b.textContent = (err.message || err) + ' (ลองใหม่)'; });
 }
 
+/* ---------- ใบพิมพ์ ---------- */
+const R = { kind: 'day', day: '', month: '', machine: '' };
+function renderReport(d) {
+  R.day ||= d.date; R.month ||= d.date.slice(0, 7);
+  const months = [...Array(13)].reduce(a => [...a, shift(a.at(-1) + '-01', -1).slice(0, 7)], [d.date.slice(0, 7)]);
+  page(`${shell('พิมพ์รายงาน', 'เครื่องละหนึ่งหน้า A4', `<button type="button" data-go="history">กลับ</button><button type="button" class="primary" id="print" disabled>${svg(ICON.print, 18)} พิมพ์</button>`)}
+    <div class="box fil tools"><label>แบบ<select id="rk"><option value="day">ใบผลรายวัน (แนวตั้ง)</option><option value="month" ${R.kind === 'month' ? 'selected' : ''}>ใบสรุปรายเดือน (แนวนอน)</option></select></label>
+      ${R.kind === 'day' ? `<label>วันที่<input type="date" id="rp" max="${d.date}" value="${R.day}"></label>` : `<label>เดือน<select id="rp">${months.map(m => `<option value="${m}" ${m === R.month ? 'selected' : ''}>${month(m)}</option>`).join('')}</select></label>`}
+      <label>เครื่อง<select id="rm"><option value="">ทุกเครื่องที่มีผลเช็ก</option>${d.machines.map(m => `<option value="${esc(m.id)}" ${m.id === R.machine ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label></div>
+    <div id="note" class="tools"></div><div id="sheets">กำลังโหลด…</div>`, nav(), true);
+  document.body.classList.add('paper');
+  $('#rk').onchange = e => { R.kind = e.target.value; renderDash(dash); };
+  $('#rp').onchange = e => { if (e.target.value) { R[R.kind] = e.target.value; renderDash(dash); } };
+  $('#rm').onchange = e => { R.machine = e.target.value; renderDash(dash); };
+  const mine = ++ask, live = () => mine === ask && $('#sheets');
+  call('apiReport', pin, R.kind, R[R.kind], R.machine).then(x => {
+    if (!live()) return;
+    if (!$('#paper')) document.head.insertAdjacentHTML('beforeend', '<style id="paper"></style>');
+    $('#paper').textContent = `@page{size:A4 ${x.kind === 'day' ? 'portrait' : 'landscape'};margin:0}`;
+    $('#note').innerHTML = `<div class="muted">${x.pages.length} หน้า · ในหน้าต่างพิมพ์ให้เลือกกระดาษ A4 ${x.kind === 'day' ? 'แนวตั้ง' : 'แนวนอน'}${x.missing.length ? ` · ไม่มีผลเช็ก: ${esc(x.missing.join(', '))}` : ''}</div>`;
+    $('#sheets').innerHTML = x.pages.map(p => x.kind === 'day' ? dayPage(p, x) : monthPage(p, x)).join('') || '<div class="card">ไม่มีผลเช็กให้พิมพ์</div>';
+    const one = $('.a4');
+    if (one) { const k = Math.min(1, $('#sheets').clientWidth / one.offsetWidth); $$('.a4').forEach(a => { a.style.zoom = k; }); $('#print').disabled = false; }
+    $('#print').onclick = () => (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => window.print());
+  }, e => { if (live()) $('#sheets').innerHTML = `<div class="err">${esc(e.message || e)}</div>`; });
+}
+
+const COLOR = { ok: 'var(--ok)', repair: '#8A3F05', stop: 'var(--bad)', unused: 'var(--mute)' };
+const DOTS = '........./........./.........';
+const full = d => day(d, { day: 'numeric', month: 'short', year: 'numeric' });
+const paperHead = (title, right) => `<div class="hd"><div>ฝ่ายทันตกรรม โรงพยาบาลแม่สาย<h1>${title}</h1></div><div style="text-align:right">${right}</div></div>`;
+const paperFoot = (p, x, tail) => `<div class="ft"><span>พิมพ์จาก${BRAND} ${full(x.printed.slice(0, 10))} ${esc(x.printed.slice(11))} น.</span><span>${esc(p.id)} · ${tail}</span></div>`;
+
+function dayPage(p, x) {
+  const c = p.check, w = RESULT[c.result] || ['', c.result];
+  return `<article class="a4 day">${paperHead('ใบผลการเช็กอุปกรณ์รายเครื่อง', '')}
+    <div class="info"><div>รหัสเครื่อง<b>${esc(p.id)}</b></div><div>เครื่อง<b>${esc(p.name)}</b></div><div>ที่ตั้ง<b>${esc(p.place)}</b></div>
+      <div>วันที่เช็ก<b>${full(c.date)}</b></div><div>เวลา<b>${esc(c.time)} น.</b></div><div>ผู้เช็ก<b>${esc(c.by)}</b></div></div>
+    <div class="sum" style="border-color:${COLOR[c.result] || 'var(--ink)'}"><span>ผลการเช็ก <b style="color:${COLOR[c.result] || ''}">${esc(w[1])}</b></span>${c.total ? `<span>ผ่าน <b>${esc(c.passed)} / ${esc(c.total)}</b> ข้อ</span>` : ''}</div>
+    ${p.items.length ? `<table><thead><tr><th style="width:6%">ข้อ</th><th style="width:40%">รายการตรวจ</th><th style="width:11%">ผล</th><th style="width:16%">ถ้าไม่ผ่าน</th><th>หมายเหตุ</th></tr></thead><tbody>
+      ${p.items.map((i, n) => `<tr><td>${n + 1}</td><td>${esc(i.name)}</td><td><b style="color:${i.result === 'ผ่าน' ? 'var(--ok)' : 'var(--bad)'}">${esc(i.result)}</b></td><td>${i.level ? LEVEL[i.level] : '-'}</td><td>${esc(i.note)}</td></tr>`).join('')}</tbody></table>`
+      : c.result === 'unused' ? '<div class="frame">ไม่มีเคสวันนี้ จึงไม่ได้ใช้เครื่อง</div>' : `<div class="frame">ผลครั้งนี้บันทึกก่อนมีระบบเก็บรายข้อ${c.fails ? '<br>ไม่ผ่าน: ' + esc(c.fails) : ''}</div>`}
+    <div class="frame"><b>บันทึกงานซ่อม</b>${p.tickets.map(t => `<div>${esc(t.text)}${t.note ? ': ' + esc(t.note) : ''}<br>พบปัญหา ${full(t.openedAt.slice(0, 10))} · ส่งซ่อม ${t.sentAt ? full(t.sentAt.slice(0, 10)) : DOTS} · ซ่อมเสร็จ ${t.closedAt ? full(t.closedAt.slice(0, 10)) : DOTS}</div>`).join('') || '<div>ไม่มีงานซ่อมค้าง</div>'}</div>
+    <div class="sign"><div>ผู้ตรวจสอบ<br>วันที่ ${DOTS}</div><div>หัวหน้าฝ่ายทันตกรรม<br>วันที่ ${DOTS}</div></div>${paperFoot(p, x, full(c.date))}</article>`;
+}
+
+function monthPage(p, x) {
+  const names = [...new Set(p.days.map(d => d.by).filter(Boolean))], seen = {}, key = {};
+  names.forEach(n => { const i = initial(n); seen[i] = (seen[i] || 0) + 1; key[n] = i + (seen[i] > 1 ? seen[i] : ''); });
+  const count = k => p.days.filter(d => d.state === k), list = k => count(k).map(d => Number(d.date.slice(8))).join(', ');
+  const cell = (d, html, color) => `<td class="${d.open ? '' : 'off'}" style="${color ? 'color:' + color : ''}">${html}</td>`;
+  const checked = p.days.filter(d => RESULT[d.state] && !['closed', 'miss'].includes(d.state)).length;
+  return `<article class="a4 month">${paperHead('ใบสรุปผลการเช็กอุปกรณ์รายเดือน', `เครื่อง <b>${esc(p.id)} ${esc(p.name)}</b> &nbsp; ที่ตั้ง <b>${esc(p.place)}</b> &nbsp; เดือน <b>${month(x.period)}</b>`)}
+    <table><thead><tr><th>รายการตรวจ</th>${p.days.map(d => `<th class="${d.open ? '' : 'off'}">${Number(d.date.slice(8))}</th>`).join('')}</tr></thead><tbody>
+      ${p.items.map((i, n) => `<tr><th>${n + 1}. ${esc(i.name)}</th>${p.days.map(d => { const v = i.marks[d.date]; return v ? cell(d, v === 'ok' ? '✓' : '<b>✗</b>', v === 'ok' ? COLOR.ok : COLOR.stop) : cell(d, d.state === 'closed' ? '–' : ''); }).join('')}</tr>`).join('')}
+      <tr><th><b>ผลประจำวัน</b></th>${p.days.map(d => cell(d, d.state ? `<b>${RESULT[d.state][3]}</b>` : '', COLOR[d.state] || (d.state === 'miss' ? COLOR.stop : ''))).join('')}</tr>
+      <tr><th><b>ผู้เช็ก</b></th>${p.days.map(d => cell(d, d.by ? esc(key[d.by]) : d.state === 'closed' ? '–' : '')).join('')}</tr></tbody></table>
+    <div style="line-height:1.2">✓ ผ่าน · ✗ ไม่ผ่าน · – ไม่เปิดทำการ · ผ พร้อมใช้ · ซ แจ้งซ่อม · ห ห้ามใช้ · น ไม่ได้ใช้ · ! ไม่ได้เช็ก${names.length ? ` · ผู้เช็ก: ${names.map(n => `${esc(key[n])} = ${esc(n)}`).join(', ')}` : ''}</div>
+    <div style="display:grid;grid-template-columns:2fr 1fr;gap:16px;align-items:end"><div class="frame" style="line-height:1.25"><b>สรุปเดือนนี้</b><div>เช็กแล้ว ${checked} วัน · พร้อมใช้ ${count('ok').length} วัน${['repair', 'stop', 'unused', 'miss'].map(k => count(k).length ? ` · ${RESULT[k][1]} ${count(k).length} วัน (วันที่ ${list(k)})` : '').join('')}</div>
+      ${p.tickets.map(t => `<div>งานซ่อม ${esc(t.text)}: พบ ${short(t.openedAt.slice(0, 10))} · ส่งซ่อม ${t.sentAt ? short(t.sentAt.slice(0, 10)) : DOTS} · ซ่อมเสร็จ ${t.closedAt ? short(t.closedAt.slice(0, 10)) : DOTS}</div>`).join('')}</div>
+      <div class="sign" style="gap:16px"><div>ผู้ตรวจสอบ</div><div>หัวหน้าฝ่าย</div></div></div>
+    <div style="margin-top:auto">${paperFoot(p, x, month(x.period))}</div></article>`;
+}
+
+/* ---------- ตั้งค่า ---------- */
+let conf, kind = '';
 function renderSettings(d) {
-  top_('teal', '<h1>ตั้งค่าอุปกรณ์</h1>');
-  page(`<div class="card"><b>Checklist รายชื่อ และเครื่อง</b><span class="muted">แก้ใน Google Sheet แท็บ Checklist, Staff, Machines และ Types มีผลเมื่อโหลดหน้าใหม่</span><button type="button" id="showqr">พิมพ์ QR ติดห้อง</button></div>
-    ${d.lights.length ? `<div class="head"><h2>ค่าตั้งต้นความเข้มแสง</h2></div><p class="muted">วัดตอนเครื่องปกติดีหรือหลังซ่อม แล้วบันทึก (mW/cm²)</p>${who()}
-    ${d.lights.map(l => `<div class="card"><div class="base"><div><b>${esc(l.name)}</b><div class="muted">${l.last ? `วัดล่าสุด ${l.last.value} (${day(l.last.date)})` : 'ยังไม่มีค่าวัด'}</div></div>
-      <input type="number" inputmode="numeric" min="1" id="base-${l.id}" aria-label="ค่าตั้งต้น ${esc(l.name)}" value="${l.baseline || ''}"><button type="button" data-base="${l.id}">บันทึก</button></div></div>`).join('')}` : ''}`, nav());
+  const mine = ++ask, live = () => mine === ask && $('#conf');
+  page(`${shell('ตั้งค่าอุปกรณ์', 'เพิ่มเครื่อง ชนิดเครื่อง และแก้ checklist ได้เองโดยไม่ต้องแก้โค้ด', '<button type="button" id="showqr">พิมพ์ QR ทุกห้อง</button><button type="button" class="primary" id="addm" disabled>+ เพิ่มเครื่อง</button>')}
+    <div id="conf">กำลังโหลด…</div>
+    ${d.lights.length ? `<section class="sec"><h2>ค่าตั้งต้นความเข้มแสง</h2><p class="muted">วัดตอนเครื่องปกติดีหรือหลังซ่อม แล้วบันทึก (mW/cm²)</p>${who()}
+    <div class="rooms" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))">${d.lights.map(l => `<div class="card"><div class="base"><div><b>${esc(l.name)}</b><div class="muted">${l.last ? `วัดล่าสุด ${l.last.value} (${short(l.last.date)})` : 'ยังไม่มีค่าวัด'}</div></div>
+      <input type="number" inputmode="numeric" min="1" id="base-${l.id}" aria-label="ค่าตั้งต้น ${esc(l.name)}" value="${l.baseline || ''}"><button type="button" data-base="${l.id}">บันทึก</button></div></div>`).join('')}</div></section>` : ''}`, nav(), true);
   $('#showqr').onclick = () => call('apiQr', pin).then(renderQr, fail);
   $$('button[data-base]').forEach(b => b.onclick = () => {
     const name = me();
     if (name) send(b, 'apiBaseline', b.dataset.base, document.getElementById('base-' + b.dataset.base).value, name);
   });
+  call('apiSettings', pin).then(c => { if (live()) confList(c); }, e => { if (live()) $('#conf').innerHTML = `<div class="err">${esc(e.message || e)}</div>`; });
+}
+
+function confList(c) {
+  conf = c;
+  const t = c.types.find(x => x.type === kind) || c.types[0];
+  kind = t ? t.type : '';
+  $('#conf').innerHTML = `${c.problems.length ? `<div class="warn" style="margin-bottom:12px"><b>ต้องแก้</b>${c.problems.map(p => `<div>${esc(p)}</div>`).join('')}</div>` : ''}
+    <div class="cols"><section class="box short"><h2>รายชื่อเครื่อง (${c.machines.length})</h2>
+      ${c.machines.map((m, i) => `<div class="li"><div><b>${esc(m.id)}</b> · ${esc(m.label)}<div class="muted">${esc(m.typeName)} · ${esc(m.place)}</div></div><div style="display:flex;gap:12px;align-items:center"><b class="${m.active ? 't-ok' : 't-none'}" style="font-size:13px;white-space:nowrap">${m.active ? 'ใช้งาน' : 'ปิดไว้'}</b><button type="button" class="link" data-em="${i}" aria-label="แก้ไข ${esc(m.id)}">แก้ไข</button></div></div>`).join('')}
+      ${c.machines.length > 6 ? '<button type="button" class="m" id="allm">ดูทั้งหมด</button>' : ''}<span class="muted">เครื่องที่ปิดไว้จะไม่ขึ้นในหน้าเช็กของผู้ช่วย</span></section>
+    <section class="box" style="gap:10px"><h2>Checklist ตามชนิดเครื่อง</h2>
+      <div class="chips one">${c.types.map(x => `<button type="button" data-k="${x.type}" aria-pressed="${x.type === kind}">${esc(x.short)} (${x.items.length})</button>`).join('')}<button type="button" id="addt" style="border-style:dashed">+ ชนิดใหม่</button></div>
+      <div>${t ? t.items.map((i, n) => `<div class="li"><div>${n + 1}. ${esc(i.name)}<div class="muted">${esc(i.pass)}</div><span class="${i.level === 'stop' ? 't-stop' : i.level === 'repair' ? 't-repair' : ''}" style="font-size:13px;font-weight:600">ไม่ผ่าน = ${LEVEL[i.level]}</span></div><button type="button" class="link" data-ei="${n}" aria-label="แก้ไข ${esc(i.name)}">แก้ไข</button></div>`).join('') || '<div class="muted">ยังไม่มีข้อ เพิ่มอย่างน้อย 1 ข้อก่อนเพิ่มเครื่อง</div>' : ''}</div>
+      ${t ? '<button type="button" id="addi">+ เพิ่มข้อ</button>' : ''}<span class="muted">ลบข้อหรือเรียงลำดับใหม่ได้ในแท็บ Checklist ของ Google Sheet</span></section></div>
+    <section class="box" style="margin-top:16px"><h2>การแจ้งเตือน</h2><span class="muted">${c.demo ? 'หน้าทดลองไม่ส่งข้อความ' : `กลุ่ม LINE: ${c.line ? 'เชื่อมต่อแล้ว' : 'ยังไม่ได้เชื่อมต่อ'} · อีเมลสำรอง: ${c.emails ? c.emails + ' ที่อยู่' : 'ยังไม่ได้ตั้ง'}`} · สรุปประจำวันราว 09:15 น. วันทำการ · ผู้ดูแลแก้ได้ในคุณสมบัติของสคริปต์ (Apps Script)</span></section>`;
+  $$('button[data-k]').forEach(b => b.onclick = () => { kind = b.dataset.k; confList(conf); });
+  $$('button[data-em]').forEach(b => b.onclick = () => editMachine(c.machines[b.dataset.em]));
+  $$('button[data-ei]').forEach(b => b.onclick = () => editItem(t, t.items[b.dataset.ei]));
+  if ($('#allm')) $('#allm').onclick = e => { $('.short').classList.remove('short'); e.target.remove(); };
+  $('#addm').disabled = false;
+  $('#addm').onclick = () => editMachine();
+  $('#addt').onclick = () => form_('type', 'เพิ่มชนิดเครื่อง', `<label>ชื่อชนิด<input name="name" maxlength="60" required></label>
+    <label>ที่ตั้ง<select name="place"><option value="central">ส่วนกลาง</option><option value="room">ประจำห้อง</option></select></label><label class="ck"><input type="checkbox" name="skippable">มีปุ่ม "ไม่ได้ใช้วันนี้"</label>`, x => x, n => { kind = n.types.at(-1).type; });
+  if (t) $('#addi').onclick = () => editItem(t);
+}
+
+const editMachine = m => form_('machine', m ? `แก้ไข ${m.id}` : 'เพิ่มเครื่อง', `${m ? '' : `<label>ชนิด<select name="type">${conf.types.map(t => `<option value="${t.type}">${esc(t.name)}</option>`).join('')}</select></label>`}
+  <label>เลขห้อง หรือเลขเครื่อง (ถ้าเป็นส่วนกลาง)<input name="no" type="number" min="1" step="1" required value="${m ? esc(m.no) : ''}"></label>
+  <label>ชื่อเรียกเอง (เว้นว่างได้)<input name="name" maxlength="60" value="${m ? esc(m.name) : ''}"></label>
+  <label class="ck"><input type="checkbox" name="active" ${!m || m.active ? 'checked' : ''}>ใช้งาน</label>`, x => ({ ...x, id: m ? m.id : '' }));
+const editItem = (t, i) => form_('item', `${i ? 'แก้ไขข้อ' : 'เพิ่มข้อ'} · ${t.name}`, `<label>รายการตรวจ<input name="name" maxlength="100" required value="${i ? esc(i.name) : ''}"></label>
+  <label>ผ่านเมื่อ<textarea name="pass" maxlength="200">${i ? esc(i.pass) : ''}</textarea></label>
+  <label>ถ้าไม่ผ่าน<select name="level">${Object.entries(LEVEL).map(([k, v]) => `<option value="${k}" ${i && i.level === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>`, x => ({ ...x, type: t.type, id: i ? i.id : '' }));
+
+/* หน้าต่างแก้ไขใช้ร่วมกันทุกแบบ */
+function form_(what, title, fields, shape, after) {
+  const box = document.createElement('dialog');
+  box.innerHTML = `<form class="f"><h2 style="font-size:20px">${esc(title)}</h2>${fields}<label>ชื่อผู้บันทึก${whoField('by')}</label><div class="out" role="alert"></div>
+    <div class="row2"><button type="button" class="no">ยกเลิก</button><button class="primary">บันทึก</button></div></form>`;
+  document.body.append(box);
+  box.onclose = () => box.remove();
+  box.querySelector('.no').onclick = () => box.close();
+  box.querySelector('form').onsubmit = e => {
+    e.preventDefault();
+    const x = {}, ok = box.querySelector('.primary'), by = box.querySelector('#by').value.trim();
+    box.querySelectorAll('[name]').forEach(n => { x[n.name] = n.type === 'checkbox' ? n.checked : n.value; });
+    ok.disabled = true;
+    call('apiSave', pin, what, shape(x), by).then(c => {
+      manager = by; keep('localStorage', 'manager', by);
+      if (after) after(c);
+      box.close();
+      if ($('#conf')) confList(c);
+    }, err => { ok.disabled = false; box.querySelector('.out').innerHTML = `<div class="err">${esc(err.message || err)}</div>`; });
+  };
+  box.showModal();
 }
 
 /* ---------- 5. ป้าย QR ---------- */
