@@ -73,7 +73,7 @@ function world(opts = {}) {
 function answers(w, loc, fails = [], notes = {}) {
   const data = w.gs.apiCheckData(loc, w.key);
   const a = {};
-  for (const m of data.machines) a[m.id] = Object.fromEntries(Array.from(m.items, i => [i.id, fails.includes(i.id) ? 'fail' : 'ok']));
+  for (const m of data.machines) a[m.id] = Object.fromEntries(Array.from(m.items, i => [i.id, i.input === 'number' ? (fails.includes(i.id) ? '300' : '1000') : (fails.includes(i.id) ? 'fail' : 'ok')]));
   return { by: 'ผู้ช่วย', answers: a, notes };
 }
 const submit = (w, loc, fails, notes) => w.gs.apiSubmit(loc, w.key, answers(w, loc, fails, notes));
@@ -122,12 +122,12 @@ test('ปกติ: ไม่มีข้อความออก', () => {
 
 test('ห้ามใช้ ส่ง LINE ทันทีครั้งเดียว เช็กซ้ำไม่ส่งซ้ำ และเช็กว่าปกติไม่ปิดเรื่อง', () => {
   const w = world();
-  const r = submit(w, 'room-2', ['u4', 'u7', 'l5']);
+  const r = submit(w, 'room-2', ['u8', 'u12', 'l7']);
   assert.strictEqual(r.machines[0].status, 'stop');
   assert.strictEqual(r.machines[1].status, 'repair');
   assert.strictEqual(w.sent.line.length, 1);
   assert.match(w.sent.line[0].body.messages[0].text, /ห้ามใช้/);
-  submit(w, 'room-2', ['u4']);
+  submit(w, 'room-2', ['u8']);
   const after = submit(w, 'room-2');
   assert.strictEqual(w.sent.line.length, 1);
   assert.strictEqual(after.machines[0].status, 'stop');
@@ -173,7 +173,7 @@ test('โควตาที่กันไว้: สรุปประจำว
   submit(w, 'room-1', ['u9']);
   w.gs.dailyJob();
   assert.deepStrictEqual([w.sent.line.length, w.sent.mail.length], [0, 1]);
-  submit(w, 'room-5', ['l2']);
+  submit(w, 'room-5', ['l3']);
   assert.strictEqual(w.sent.line.length, 1);
 });
 
@@ -187,7 +187,7 @@ test('ส่งไม่ได้ทั้งสองทาง เรื่อ�
 
 test('ส่งซ่อมแล้วยังห้ามใช้ จนกว่าจะกดซ่อมเสร็จ', () => {
   const w = world();
-  const id = submit(w, 'room-6', ['l1']).added[0].id;
+  const id = submit(w, 'room-6', ['l3']).added[0].id;
   let d = w.gs.apiTicket('4321', id, 'sent', 'หัวหน้า');
   assert.strictEqual(d.tickets[0].status, 'sent');
   assert.strictEqual(d.locations[5].machines[1].status, 'stop');
@@ -209,4 +209,40 @@ test('webhook: กุญแจผิดถูกเมิน, จำกลุ่
   assert.strictEqual(w.sent.line.length, 1);
   post([say('G1', 'สรุป')]);
   assert.match(w.sent.line[1].url, /reply$/);
+});
+
+test('ความเข้มแสง: ต่ำกว่า 400 หรือลดจากค่าตั้งต้นเกิน 20% = ห้ามใช้', () => {
+  const w = world();
+  const run = (loc, value) => {
+    const p = answers(w, loc);
+    p.answers['L' + loc.slice(-1)].l5 = value;
+    return w.gs.apiSubmit(loc, w.key, p).machines[1].status;
+  };
+  assert.strictEqual(run('room-1', '400'), 'ok');
+  assert.strictEqual(run('room-2', '399'), 'stop');
+  w.gs.apiBaseline('4321', 'L3', '1000', 'หัวหน้า');
+  w.gs.apiBaseline('4321', 'L4', '1000', 'หัวหน้า');
+  assert.strictEqual(run('room-3', '800'), 'ok');
+  assert.strictEqual(run('room-4', '799'), 'stop');
+  assert.throws(() => run('room-5', ''), /ตัวเลข/);
+  assert.throws(() => w.gs.apiBaseline('0000', 'L1', '900', 'x'));
+  assert.throws(() => w.gs.apiBaseline('4321', 'U1', '900', 'x'));
+  assert.strictEqual(w.gs.apiDashboard('4321').lights[2].baseline, 1000);
+});
+
+test('อัตราทดไม่ตรง: บอกให้แจ้งทันตแพทย์ ไม่เปิดเรื่องซ่อม', () => {
+  const w = world();
+  const r = submit(w, 'surg-1', ['s6']);
+  assert.strictEqual(r.notices.length, 1);
+  assert.strictEqual(r.machines[0].status, 'ok');
+  assert.strictEqual(r.added.length + w.sent.line.length, 0);
+});
+
+test('เครื่องผ่าฟันคุดกด "ไม่ได้ใช้วันนี้" นับว่าเช็กแล้ว แต่ห้องธรรมดาข้ามไม่ได้', () => {
+  const w = world();
+  const r = w.gs.apiSubmit('surg-2', w.key, { by: 'ผู้ช่วย', unused: { S2: true } });
+  assert.strictEqual(r.machines[0].unused, true);
+  const loc = w.gs.apiDashboard('4321').locations[9];
+  assert.ok(loc.checked && loc.machines[0].unused);
+  assert.throws(() => w.gs.apiSubmit('room-1', w.key, { by: 'ผู้ช่วย', unused: { U1: true, L1: true } }), /ยังเช็กไม่ครบ/);
 });

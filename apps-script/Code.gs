@@ -3,9 +3,10 @@
 
 var TZ = 'Asia/Bangkok';
 var SHEETS = {
-  Checks: ['date', 'time', 'loc', 'machine', 'by', 'result', 'fails'],
+  Checks: ['date', 'time', 'loc', 'machine', 'by', 'result', 'fails', 'light'],
+  Baseline: ['machine', 'value', 'date', 'by'],
   Tickets: ['id', 'machine', 'item', 'text', 'level', 'note', 'openedAt', 'openedBy', 'status', 'sentAt', 'closedAt', 'closedBy', 'notified'],
-  Checklist: ['type', 'id', 'text', 'level'],
+  Checklist: ['type', 'id', 'name', 'pass', 'level', 'input'],
   Staff: ['name'],
   Holidays: ['date'],
   Log: ['time', 'message']
@@ -57,9 +58,12 @@ function append_(name, objects) {
 function store_() {
   return {
     getChecklist: function () {
-      return checklistFromRows(read_('Checklist').map(function (r) { return [r.type, r.id, r.text, r.level]; }));
+      return checklistFromRows(read_('Checklist').map(function (r) { return [r.type, r.id, r.name, r.pass, r.level, r.input]; }));
     },
     getStaff: function () { return read_('Staff').map(function (r) { return r.name; }).filter(String); },
+    getSettings: function () { return { min: Number(prop_('LIGHT_MIN') || 400), drop: Number(prop_('LIGHT_DROP') || 20) }; },
+    getBaselines: function () { return read_('Baseline'); },
+    addBaseline: function (row) { append_('Baseline', [row]); },
     getChecks: function () { return read_('Checks'); },
     getTickets: function () { return read_('Tickets'); },
     addChecks: function (rows) { append_('Checks', rows); },
@@ -142,6 +146,15 @@ function apiTicket(pin, id, action, by) {
   requirePin_(pin);
   return locked_(function () {
     svcTicket(store_(), String(id), String(action), by, now_());
+    SpreadsheetApp.flush();
+    return svcDashboard(store_(), now_());
+  });
+}
+
+function apiBaseline(pin, machine, value, by) {
+  requirePin_(pin);
+  return locked_(function () {
+    svcBaseline(store_(), String(machine), value, by, now_());
     SpreadsheetApp.flush();
     return svcDashboard(store_(), now_());
   });

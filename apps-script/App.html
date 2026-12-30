@@ -22,7 +22,10 @@ label{display:block;font-weight:600;margin-bottom:6px}
 .banner{border-radius:14px;padding:12px 14px;margin:12px 0;background:var(--soft)}
 .stop{background:var(--stopbg);color:var(--stop)}.repair{background:var(--fixbg);color:var(--fix)}.ok{background:var(--okbg);color:var(--ok)}
 .item{border-bottom:1px solid var(--line);padding:14px 0}
-.item p{margin:0 0 8px}
+.item p{margin:0 0 8px}.item p span.muted{display:block}
+.unused{width:100%}.unused[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.base{display:grid;grid-template-columns:minmax(0,1fr) 110px auto;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}
+.tell{background:var(--soft);color:var(--brand)}
 .tag{display:inline-block;border-radius:6px;padding:0 8px;font-size:13px;font-weight:600}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
 .two button[aria-pressed=true][data-v=ok]{background:var(--ok);border-color:var(--ok);color:#fff}
@@ -72,8 +75,32 @@ const fail = e => { $('#app').innerHTML = `<div class="err">${esc(e.message || e
 let data, form;
 const draftKey = () => 'draft:' + data.loc + ':' + data.date;
 const save = () => keep('sessionStorage', draftKey(), JSON.stringify(form));
-const total = () => data.machines.reduce((n, m) => n + m.items.length, 0);
-const done = () => data.machines.reduce((n, m) => n + m.items.filter(i => (form.answers[m.id] || {})[i.id]).length, 0);
+const used = () => data.machines.filter(m => !form.unused[m.id]);
+const answered = (m, i) => String((form.answers[m.id] || {})[i.id] ?? '').trim() !== '';
+const left = () => used().reduce((n, m) => n + m.items.filter(i => !answered(m, i)).length, 0);
+const LEVEL = { stop: 'ห้ามใช้', repair: 'แจ้งซ่อม', tell: 'แจ้งทันตแพทย์ก่อนใช้' };
+
+function itemHtml(m, i) {
+  const v = (form.answers[m.id] || {})[i.id];
+  const id = `${m.id}-${esc(i.id)}`;
+  const note = show => `<input class="note" data-nm="${m.id}" data-ni="${esc(i.id)}" maxlength="200" placeholder="อาการ (ไม่บังคับ)" aria-label="อาการ ${esc(i.name)}" value="${esc((form.notes[m.id] || {})[i.id])}" ${show ? '' : 'hidden'}>`;
+  const head = `<p><b>${esc(i.name)}</b> <span class="tag ${i.level}">ไม่ผ่าน = ${LEVEL[i.level]}</span><span class="muted">${esc(i.pass)}</span></p>`;
+  if (i.input === 'number') return `<div class="item" id="it-${id}">${head}
+    <input type="number" inputmode="numeric" min="0" id="num-${id}" data-m="${m.id}" data-i="${esc(i.id)}" data-floor="${m.floor}" aria-label="${esc(i.name)}" value="${esc(v)}">
+    <div class="muted">ต้องไม่ต่ำกว่า ${m.floor} ${m.baseline ? `(ค่าตั้งต้นเครื่องนี้ ${m.baseline})` : '(ยังไม่มีค่าตั้งต้นของเครื่องนี้)'}</div>
+    <div class="verdict" role="status"></div>${note(true)}</div>`;
+  return `<div class="item" id="it-${id}">${head}
+    <div class="two"><button type="button" data-m="${m.id}" data-i="${esc(i.id)}" data-v="ok" aria-pressed="${v === 'ok'}">ผ่าน</button><button type="button" data-m="${m.id}" data-i="${esc(i.id)}" data-v="fail" aria-pressed="${v === 'fail'}">ไม่ผ่าน</button></div>
+    ${note(v === 'fail')}</div>`;
+}
+
+function verdict(n) {
+  const box = n.parentNode.querySelector('.verdict');
+  if (n.value === '') { box.className = 'verdict'; box.textContent = ''; return; }
+  const ok = Number(n.value) >= Number(n.dataset.floor);
+  box.className = 'verdict banner ' + (ok ? 'ok' : 'stop');
+  box.textContent = ok ? 'ผ่าน' : 'ไม่ผ่าน = ห้ามใช้';
+}
 
 function renderCheck() {
   head(data.title, thaiDate(data.date));
@@ -89,12 +116,8 @@ function renderCheck() {
       <h2>${esc(m.name)}</h2>
       ${m.status !== 'ok' ? `<div class="banner ${m.status}"><b>${WORD[m.status]}</b> (แจ้งไว้แล้ว รอซ่อม)<br>${m.open.map(t => esc(t.text)).join('<br>')}</div>` : ''}
       ${m.last ? `<div class="banner">เช็กแล้ววันนี้ ${esc(m.last.time)} น. โดย ${esc(m.last.by)} ส่งซ้ำได้ถ้าพบปัญหาเพิ่ม</div>` : ''}
-      ${m.items.map(i => {
-        const v = (form.answers[m.id] || {})[i.id];
-        return `<div class="item" id="it-${m.id}-${esc(i.id)}"><p>${esc(i.text)} <span class="tag ${i.level}">เสีย = ${i.level === 'stop' ? 'ห้ามใช้' : 'แจ้งซ่อม'}</span></p>
-        <div class="two"><button type="button" data-m="${m.id}" data-i="${esc(i.id)}" data-v="ok" aria-pressed="${v === 'ok'}">ปกติ</button><button type="button" data-m="${m.id}" data-i="${esc(i.id)}" data-v="fail" aria-pressed="${v === 'fail'}">มีปัญหา</button></div>
-        <input class="note" data-nm="${m.id}" data-ni="${esc(i.id)}" maxlength="200" placeholder="อาการ (ไม่บังคับ)" aria-label="อาการ ${esc(i.text)}" value="${esc((form.notes[m.id] || {})[i.id])}" ${v === 'fail' ? '' : 'hidden'}></div>`;
-      }).join('')}`).join('')}
+      ${m.type === 'surg' ? `<button type="button" class="unused" data-u="${m.id}" aria-pressed="${!!form.unused[m.id]}">ไม่ได้ใช้วันนี้ (ไม่มีเคสผ่าตัด)</button>` : ''}
+      <div id="items-${m.id}" ${form.unused[m.id] ? 'hidden' : ''}>${m.items.map(i => itemHtml(m, i)).join('')}</div>`).join('')}
     <div class="send"><div id="err" role="alert"></div><button id="send" class="main"></button></div>`;
   progress();
 
@@ -116,19 +139,30 @@ function renderCheck() {
     (form.notes[n.dataset.nm] ||= {})[n.dataset.ni] = n.value;
     save();
   });
+  $('#app').querySelectorAll('input[data-floor]').forEach(n => {
+    verdict(n);
+    n.oninput = () => { (form.answers[n.dataset.m] ||= {})[n.dataset.i] = n.value; verdict(n); save(); progress(); };
+  });
+  $('#app').querySelectorAll('button[data-u]').forEach(b => b.onclick = () => {
+    const id = b.dataset.u;
+    form.unused[id] = !form.unused[id];
+    b.setAttribute('aria-pressed', form.unused[id]);
+    document.getElementById('items-' + id).hidden = form.unused[id];
+    save(); progress();
+  });
   $('#send').onclick = submit;
 }
 
 function progress() {
-  const left = total() - done();
-  $('#send').textContent = left ? `ยังเหลือ ${left} ข้อ` : 'ส่งผลการเช็ก';
+  const n = left();
+  $('#send').textContent = n ? `ยังเหลือ ${n} ข้อ` : 'ส่งผลการเช็ก';
 }
 
 function submit() {
   const err = t => { $('#err').innerHTML = `<div class="err">${esc(t)}</div>`; };
   if (!form.by.trim()) { err('กรุณาเลือกชื่อผู้เช็ก'); $('#who').focus(); return; }
-  for (const m of data.machines) for (const i of m.items) {
-    if (!(form.answers[m.id] || {})[i.id]) {
+  for (const m of used()) for (const i of m.items) {
+    if (!answered(m, i)) {
       err('ยังมีข้อที่ไม่ได้เลือก');
       document.getElementById(`it-${m.id}-${i.id}`).scrollIntoView({ block: 'center' });
       return;
@@ -146,8 +180,9 @@ function submit() {
 function renderDone(r) {
   head('บันทึกแล้ว', `${r.title} เวลา ${r.time} น.`);
   $('#app').innerHTML = r.machines.map(m => `
-    <div class="banner ${m.status}"><h3>${esc(m.name)}</h3><p class="big" style="font-size:30px;margin:4px 0">${WORD[m.status]}</p>
+    <div class="banner ${m.status}"><h3>${esc(m.name)}</h3><p class="big" style="font-size:30px;margin:4px 0">${m.unused && m.status === 'ok' ? 'ไม่ได้ใช้วันนี้' : WORD[m.status]}</p>
     ${m.open.map(t => `• ${esc(t.text)}`).join('<br>')}</div>`).join('')
+    + (r.notices.length ? `<div class="banner repair"><b>แจ้งทันตแพทย์ก่อนใช้</b><br>${r.notices.map(esc).join('<br>')}</div>` : '')
     + (r.machines.some(m => m.status === 'stop') ? '<p><b>ติดป้าย "ห้ามใช้" ที่เครื่อง และบอกทันตแพทย์ในห้องทันที</b></p>' : '')
     + '<p class="muted">เสร็จแล้ว ปิดหน้านี้ได้เลย</p>';
   scrollTo(0, 0);
@@ -182,6 +217,7 @@ function renderDash(d) {
       ${l.machines.map(m => {
         const label = { unit: 'ยูนิต', light: 'ฉายแสง', surg: 'เครื่องผ่า' }[m.type];
         if (m.status !== 'ok') return `<span class="${m.status}">${label}: ${m.status === 'stop' ? 'ห้ามใช้' : 'แจ้งซ่อม'}</span>`;
+        if (m.unused) return `<span class="none">${label}: ไม่ได้ใช้</span>`;
         return l.checked ? `<span class="ok">${label}: ปกติ</span>` : `<span class="none">${label}: รอเช็ก</span>`;
       }).join('')}</div>`).join('')}</div>
     <h2>เรื่องที่ต้องส่งซ่อม</h2>
@@ -191,9 +227,22 @@ function renderDash(d) {
       <h3>${esc(t.name)}</h3><div>${esc(t.text)}${t.note ? ` — ${esc(t.note)}` : ''}</div>
       <div class="muted">พบ ${esc(t.openedAt)} โดย ${esc(t.openedBy)}${t.status === 'sent' ? `<br>ส่งซ่อมแล้ว ${esc(t.sentAt)}` : ''}</div>
       <div class="two">${t.status === 'open' ? `<button data-id="${esc(t.id)}" data-a="sent">ส่งซ่อมแล้ว</button>` : ''}<button data-id="${esc(t.id)}" data-a="done">ซ่อมเสร็จ</button></div></div>`).join('') || '<p class="banner ok">ไม่มีเรื่องค้าง</p>'}
+    <h2>ค่าตั้งต้นความเข้มแสง</h2>
+    <p class="muted">วัดตอนเครื่องปกติดีหรือหลังซ่อม แล้วบันทึก (mW/cm²) ใช้ชื่อผู้บันทึกจากช่องด้านบน</p>
+    ${d.lights.map(l => `<div class="base"><div><b>${esc(l.name)}</b><div class="muted">${l.last ? `วัดล่าสุด ${l.last.value} (${esc(l.last.date)})` : 'ยังไม่มีค่าวัด'}</div></div>
+      <input type="number" inputmode="numeric" min="1" id="base-${l.id}" aria-label="ค่าตั้งต้น ${esc(l.name)}" value="${l.baseline || ''}"><button data-base="${l.id}">บันทึก</button></div>`).join('')}
     <p class="tools"><button id="reload">โหลดใหม่</button><button id="showqr">พิมพ์ QR ติดห้อง</button></p>`;
   $('#reload').onclick = loadDash;
   $('#showqr').onclick = () => call('apiQr', pin).then(renderQr, fail);
+  $('#app').querySelectorAll('button[data-base]').forEach(b => b.onclick = () => {
+    const me = $('#me').value.trim();
+    const err = t => { $('#err').innerHTML = `<div class="err">${esc(t)}</div>`; $('#err').scrollIntoView({ block: 'center' }); };
+    if (!me) return err('กรุณาใส่ชื่อผู้บันทึกก่อน');
+    keep('localStorage', 'manager', me);
+    b.disabled = true;
+    call('apiBaseline', pin, b.dataset.base, document.getElementById('base-' + b.dataset.base).value, me)
+      .then(renderDash, e => { b.disabled = false; err(e.message || String(e)); });
+  });
   $('#app').querySelectorAll('button[data-a]').forEach(b => b.onclick = () => {
     const me = $('#me').value.trim();
     const err = t => { $('#err').innerHTML = `<div class="err">${esc(t)}</div>`; $('#me').focus(); };
@@ -228,7 +277,7 @@ function show(boot) {
     data = d;
     let old = null;
     try { old = JSON.parse(keep('sessionStorage', draftKey())); } catch (e) {}
-    form = old || { by: '', answers: {}, notes: {} };
+    form = Object.assign({ by: '', answers: {}, notes: {}, unused: {} }, old);
     renderCheck();
   }, fail);
 }

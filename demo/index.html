@@ -25,7 +25,10 @@ label{display:block;font-weight:600;margin-bottom:6px}
 .banner{border-radius:14px;padding:12px 14px;margin:12px 0;background:var(--soft)}
 .stop{background:var(--stopbg);color:var(--stop)}.repair{background:var(--fixbg);color:var(--fix)}.ok{background:var(--okbg);color:var(--ok)}
 .item{border-bottom:1px solid var(--line);padding:14px 0}
-.item p{margin:0 0 8px}
+.item p{margin:0 0 8px}.item p span.muted{display:block}
+.unused{width:100%}.unused[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.base{display:grid;grid-template-columns:minmax(0,1fr) 110px auto;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}
+.tell{background:var(--soft);color:var(--brand)}
 .tag{display:inline-block;border-radius:6px;padding:0 8px;font-size:13px;font-weight:600}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
 .two button[aria-pressed=true][data-v=ok]{background:var(--ok);border-color:var(--ok);color:#fff}
@@ -75,41 +78,71 @@ var ROOMS = 8;
 var SURGICAL = 2;
 var TYPE_NAME = { unit: 'ยูนิตทันตกรรม', light: 'เครื่องฉายแสง', surg: 'เครื่องผ่าฟันคุด' };
 
-/* [ชนิด, รหัส, ข้อความ, ระดับเมื่อไม่ผ่าน: stop = ห้ามใช้, repair = ใช้ได้แต่แจ้งซ่อม] */
+/* [ชนิด, รหัส, รายการ, ผ่านเมื่อ, ระดับเมื่อไม่ผ่าน, ชนิดช่องกรอก]
+   ระดับ: stop = ห้ามใช้, repair = แจ้งซ่อม, tell = แจ้งทันตแพทย์ก่อนใช้ (ไม่เปิดเรื่องซ่อม) */
 var DEFAULT_CHECKLIST = [
-  ['unit', 'u1', 'สายไฟและสวิตช์ปกติ ไม่มีกลิ่นไหม้ ไม่มีน้ำรั่วใกล้ไฟ', 'stop'],
-  ['unit', 'u2', 'เก้าอี้ปรับขึ้นลงและเอนได้ กดหยุดได้', 'stop'],
-  ['unit', 'u3', 'หัวกรอหมุนปกติ มีน้ำหล่อเย็นออก', 'stop'],
-  ['unit', 'u4', 'ที่ดูดน้ำลายและดูดแรงสูงดูดได้ดี', 'stop'],
-  ['unit', 'u5', 'Triple syringe มีลมและน้ำ', 'stop'],
-  ['unit', 'u6', 'น้ำใช้ใส ไม่มีกลิ่น ไม่มีตะกอน', 'stop'],
-  ['unit', 'u7', 'โคมไฟส่องปากติด ปรับตำแหน่งได้', 'repair'],
-  ['unit', 'u8', 'อ่างบ้วนปากและน้ำเติมแก้วทำงาน', 'repair'],
-  ['unit', 'u9', 'เบาะและพนักพิงศีรษะไม่ฉีกขาด', 'repair'],
-  ['light', 'l1', 'เปิดติด แสงออกสม่ำเสมอ (ถ้ามีเครื่องวัดแสง ค่าผ่านเกณฑ์)', 'stop'],
-  ['light', 'l2', 'แท่งนำแสงหรือเลนส์ไม่แตกร้าว', 'stop'],
-  ['light', 'l3', 'ตัวเครื่อง แบตเตอรี่ สายชาร์จ ไม่บวม ไม่ร้อนผิดปกติ', 'stop'],
-  ['light', 'l4', 'ปลายแท่งนำแสงสะอาด ไม่มีเรซินเกาะ', 'repair'],
-  ['light', 'l5', 'แผ่นกรองแสงกันตาอยู่ครบ', 'repair'],
-  ['light', 'l6', 'ปุ่มกดและเสียงจับเวลาทำงาน แบตเก็บไฟได้', 'repair'],
-  ['surg', 's1', 'เปิดติด ไม่มีรหัสผิดพลาดบนหน้าจอ', 'stop'],
-  ['surg', 's2', 'สายไฟ มอเตอร์ และสายมอเตอร์ไม่ชำรุด', 'stop'],
-  ['surg', 's3', 'Handpiece หมุนเรียบ ไม่สั่น ไม่ร้อน ล็อกหัวกรอแน่น', 'stop'],
-  ['surg', 's4', 'ปั๊มน้ำเกลือหล่อเย็นทำงาน', 'stop'],
-  ['surg', 's5', 'Foot control สั่งหมุนและหยุดได้', 'stop'],
-  ['surg', 's6', 'ชุดปราศจากเชื้อพร้อมใช้ แถบบ่งชี้ผ่าน ไม่หมดอายุ', 'stop'],
-  ['surg', 's7', 'หน้าจอและปุ่มปรับค่าใช้ได้ครบ', 'repair'],
-  ['surg', 's8', 'รถเข็น ที่แขวน และอุปกรณ์เสริมอยู่ครบ', 'repair']
+  ['unit', 'u1', 'เปิดสวิตช์หลัก', 'แผงควบคุมติด ไม่มีไฟหรือเสียงเตือน', 'stop', ''],
+  ['unit', 'u2', 'แรงดันลมและน้ำ', 'เข็มเกจอยู่ในช่วงปกติ ไม่มีเสียงลมรั่ว', 'stop', ''],
+  ['unit', 'u3', 'ขวดน้ำของยูนิต', 'เติมน้ำสะอาดตามที่ฝ่ายกำหนด ขันแน่น ไม่รั่ว', 'repair', ''],
+  ['unit', 'u4', 'ไล่น้ำในสาย', 'เปิดน้ำหัวกรอ 3-way syringe และที่เติมน้ำบ้วนปาก นาน 2 นาที', 'repair', ''],
+  ['unit', 'u5', '3-way syringe', 'ลม น้ำ และสเปรย์ออกปกติ ไม่มีน้ำปนในลม', 'repair', ''],
+  ['unit', 'u6', 'หัวกรอเร็วและช้า: น้ำสเปรย์', 'น้ำสเปรย์ออก', 'stop', ''],
+  ['unit', 'u7', 'หัวกรอเร็วและช้า: การหมุนและไฟ', 'หมุนเรียบ ไม่มีเสียงผิดปกติ ไฟที่หัวติด (ถ้ามี)', 'repair', ''],
+  ['unit', 'u8', 'ที่ดูดน้ำลายและที่ดูดแรง', 'แรงดูดดีทั้งสองสาย', 'stop', ''],
+  ['unit', 'u9', 'ตัวกรองดูดและกระโถน', 'สะอาด ไม่อุดตัน น้ำไหลลงดี', 'repair', ''],
+  ['unit', 'u10', 'เก้าอี้และแป้นเท้า: การหยุด', 'หยุดทันทีเมื่อปล่อยปุ่ม', 'stop', ''],
+  ['unit', 'u11', 'เก้าอี้และแป้นเท้า: การปรับ', 'ขึ้นลง เอนหลัง กลับตำแหน่งเดิมได้', 'repair', ''],
+  ['unit', 'u12', 'ไฟส่องปาก', 'ติด ปรับความสว่างและตำแหน่งได้', 'repair', ''],
+  ['unit', 'u13', 'รอยรั่วใกล้ไฟฟ้า', 'ไม่มีน้ำหรือลมรั่วใกล้สายไฟและอุปกรณ์ไฟฟ้า', 'stop', ''],
+  ['unit', 'u14', 'รอยรั่วซึมจุดอื่น', 'ไม่มีน้ำหรือลมรั่วใต้ยูนิตและตามข้อต่อ', 'repair', ''],
+  ['unit', 'u15', 'ความสะอาด', 'เช็ดฆ่าเชื้อพื้นผิวและติดแผ่นกันเปื้อนแล้ว', 'repair', ''],
+  ['light', 'l1', 'แบตเตอรี่และแท่นชาร์จ', 'ชาร์จเต็ม ไฟแท่นชาร์จติด', 'repair', ''],
+  ['light', 'l2', 'ปุ่มและตัวตั้งเวลา', 'ฉายได้ทุกโหมด ตั้งเวลาตรง มีเสียงสัญญาณครบ', 'repair', ''],
+  ['light', 'l3', 'ปลายแท่งนำแสง: รอยแตก', 'ไม่แตก', 'stop', ''],
+  ['light', 'l4', 'ปลายแท่งนำแสง: บิ่นหรือคราบ', 'ไม่บิ่น ไม่มีคราบเรซินติด', 'repair', ''],
+  ['light', 'l5', 'ความเข้มแสง (radiometer)', 'กรอกค่าที่วัดได้ หน่วย mW/cm²', 'stop', 'number'],
+  ['light', 'l6', 'ปลอกพลาสติกคลุม', 'ใส่ปลอกใหม่ เช็ดฆ่าเชื้อตัวเครื่องแล้ว', 'repair', ''],
+  ['light', 'l7', 'แผ่นกรองแสงหรือแว่นสีส้ม', 'อยู่ครบ ไม่แตก', 'repair', ''],
+  ['surg', 's1', 'เปิดเครื่อง', 'จอติด ไม่มีรหัสข้อผิดพลาด (error)', 'stop', ''],
+  ['surg', 's2', 'แป้นเท้า', 'เดินหน้า ถอยหลัง เปลี่ยนโปรแกรม และเปิดปิดปั๊มน้ำได้ครบ', 'stop', ''],
+  ['surg', 's3', 'สายมอเตอร์และปลั๊ก', 'ไม่มีรอยแตกหรือฉีก ข้อต่อแน่น', 'stop', ''],
+  ['surg', 's4', 'มอเตอร์', 'เดินตัวเปล่า 10 วินาที หมุนเรียบ ไม่สั่น ไม่มีเสียงผิด ไม่ร้อน', 'stop', ''],
+  ['surg', 's5', 'หัวกรอผ่าตัด', 'นึ่งแล้ว ซองไม่ขาด แถบบ่งชี้เปลี่ยนสี ยังไม่หมดอายุ', 'stop', ''],
+  ['surg', 's6', 'อัตราทดของหัว', 'ค่าบนเครื่องตรงกับหัวกรอที่จะใช้', 'tell', ''],
+  ['surg', 's7', 'สายน้ำเกลือ', 'ใส่ชุดใหม่ ไม่ซ้ำคนไข้ ปลายสายไม่หักพับ', 'stop', ''],
+  ['surg', 's8', 'ปั๊มน้ำเกลือ', 'น้ำเกลือไหลออกปลายหัว ปรับระดับได้ ไม่รั่ว', 'stop', ''],
+  ['surg', 's9', 'น้ำเกลือสำรอง (ไม่ผ่าน = เบิกเพิ่ม)', 'มีขวดสำรองพอ ยังไม่หมดอายุ', 'repair', ''],
+  ['surg', 's10', 'ความสะอาด', 'เช็ดฆ่าเชื้อตัวเครื่องและแป้นเท้า คลุมพลาสติกแล้ว', 'repair', '']
 ];
 
 function checklistFromRows(rows) {
   var out = { unit: [], light: [], surg: [] };
   rows.forEach(function (r) {
     if (out[r[0]] && r[1] && r[2]) {
-      out[r[0]].push({ id: String(r[1]), text: String(r[2]), level: r[3] === 'repair' ? 'repair' : 'stop' });
+      out[r[0]].push({
+        id: String(r[1]), name: String(r[2]), pass: String(r[3] || ''),
+        level: r[4] === 'repair' || r[4] === 'tell' ? r[4] : 'stop',
+        input: r[5] === 'number' ? 'number' : ''
+      });
     }
   });
   return out;
+}
+
+/* ค่าความเข้มแสงต่ำสุดที่ผ่าน: ไม่ต่ำกว่าเกณฑ์กลาง และไม่ลดจากค่าตั้งต้นของเครื่องเกินที่กำหนด */
+function lightFloor(baseline, cfg) {
+  return Math.max(cfg.min, baseline ? Math.ceil(baseline * (100 - cfg.drop) / 100) : 0);
+}
+
+function baselineOf(store, machine) {
+  var v = 0;
+  store.getBaselines().forEach(function (b) { if (b.machine === machine) v = Number(b.value) || 0; });
+  return v;
+}
+
+function readingOf(v) {
+  var n = Number(v);
+  return String(v == null ? '' : v).trim() !== '' && n >= 0 && n < 20000 ? n : null;
 }
 
 function locations() {
@@ -167,6 +200,8 @@ function svcCheckData(store, loc, now) {
         id: m.id, type: m.type, name: machineName(m.id), items: list[m.type],
         status: machineStatus(m.id, tickets),
         open: tickets.filter(function (t) { return t.machine === m.id && t.status !== 'done'; }),
+        baseline: m.type === 'light' ? baselineOf(store, m.id) : 0,
+        floor: m.type === 'light' ? lightFloor(baselineOf(store, m.id), store.getSettings()) : 0,
         last: last && { time: last.time, by: last.by }
       };
     })
@@ -177,31 +212,51 @@ function svcSubmit(store, loc, payload, now) {
   var by = cleanText(payload && payload.by, 60);
   if (!by) throw new Error('กรุณาระบุชื่อผู้เช็ก');
   var list = store.getChecklist(), tickets = store.getTickets();
-  var rows = [], added = [];
+  var rows = [], added = [], notices = [];
   machinesFor(loc).forEach(function (m) {
+    var row = { date: now.date, time: now.time, loc: loc, machine: m.id, by: by, result: 'ok', fails: '', light: '' };
+    rows.push(row);
+    if (m.type === 'surg' && (payload.unused || {})[m.id]) {
+      row.result = 'unused';
+      return;
+    }
     var ans = (payload.answers || {})[m.id] || {};
     var notes = (payload.notes || {})[m.id] || {};
-    var fails = [], result = 'ok';
+    var fails = [];
     list[m.type].forEach(function (item) {
-      if (ans[item.id] !== 'ok' && ans[item.id] !== 'fail') {
-        throw new Error('ยังเช็กไม่ครบ: ' + machineName(m.id) + ' - ' + item.text);
+      var note = cleanText(notes[item.id], 200), failed;
+      if (item.input === 'number') {
+        var value = readingOf(ans[item.id]);
+        if (value === null) throw new Error('กรุณากรอกตัวเลข: ' + machineName(m.id) + ' - ' + item.name);
+        var floor = lightFloor(baselineOf(store, m.id), store.getSettings());
+        row.light = value;
+        failed = value < floor;
+        if (failed) note = cleanText('วัดได้ ' + value + ' ต้องไม่ต่ำกว่า ' + floor + ' ' + note, 200);
+      } else {
+        if (ans[item.id] !== 'ok' && ans[item.id] !== 'fail') {
+          throw new Error('ยังเช็กไม่ครบ: ' + machineName(m.id) + ' - ' + item.name);
+        }
+        failed = ans[item.id] === 'fail';
       }
-      if (ans[item.id] === 'ok') return;
-      var note = cleanText(notes[item.id], 200);
-      fails.push(item.text + (note ? ' (' + note + ')' : ''));
-      if (item.level === 'stop') result = 'stop';
-      else if (result === 'ok') result = 'repair';
+      if (!failed) return;
+      fails.push(item.name + (note ? ' (' + note + ')' : ''));
+      if (item.level === 'tell') {
+        notices.push(machineName(m.id) + ': ' + item.name);
+        return;
+      }
+      if (item.level === 'stop') row.result = 'stop';
+      else if (row.result === 'ok') row.result = 'repair';
       var already = tickets.some(function (t) {
         return t.machine === m.id && t.item === item.id && t.status !== 'done';
       });
       if (already) return;
       added.push({
-        id: now.stamp + '-' + m.id + '-' + item.id, machine: m.id, item: item.id, text: item.text,
+        id: now.stamp + '-' + m.id + '-' + item.id, machine: m.id, item: item.id, text: item.name,
         level: item.level, note: note, openedAt: now.date + ' ' + now.time, openedBy: by,
         status: 'open', sentAt: '', closedAt: '', closedBy: '', notified: ''
       });
     });
-    rows.push({ date: now.date, time: now.time, loc: loc, machine: m.id, by: by, result: result, fails: fails.join('; ') });
+    row.fails = fails.join('; ');
   });
   store.addChecks(rows);
   if (added.length) store.addTickets(added);
@@ -212,11 +267,13 @@ function svcSubmit(store, loc, payload, now) {
     machines: rows.map(function (r) {
       return {
         name: machineName(r.machine),
+        unused: r.result === 'unused',
         status: machineStatus(r.machine, all),
         open: all.filter(function (t) { return t.machine === r.machine && t.status !== 'done'; })
       };
     }),
-    added: added
+    added: added,
+    notices: notices
   };
 }
 
@@ -231,8 +288,18 @@ function svcDashboard(store, now) {
       return {
         loc: loc, title: locTitle(loc), checked: last && { time: last.time, by: last.by },
         machines: machinesFor(loc).map(function (m) {
-          return { id: m.id, type: m.type, status: machineStatus(m.id, tickets) };
+          var row = null;
+          checks.forEach(function (c) { if (c.machine === m.id && c.date === now.date) row = c; });
+          return { id: m.id, type: m.type, status: machineStatus(m.id, tickets), unused: !!row && row.result === 'unused' };
         })
+      };
+    }),
+    lights: locations().filter(function (l) { return l.indexOf('room-') === 0; }).map(function (l) {
+      var id = machinesFor(l)[1].id, last = null;
+      checks.forEach(function (c) { if (c.machine === id && c.light !== '' && c.light != null) last = c; });
+      return {
+        id: id, name: machineName(id), baseline: baselineOf(store, id),
+        last: last && { value: Number(last.light), date: last.date }
       };
     }),
     tickets: tickets.filter(function (t) { return t.status !== 'done'; })
@@ -254,6 +321,15 @@ function svcTicket(store, id, action, by, now) {
   if (action === 'sent') store.updateTicket(id, { status: 'sent', sentAt: now.date + ' ' + now.time + ' ' + by });
   else if (action === 'done') store.updateTicket(id, { status: 'done', closedAt: now.date + ' ' + now.time, closedBy: by });
   else throw new Error('คำสั่งไม่ถูกต้อง');
+}
+
+function svcBaseline(store, machine, value, by, now) {
+  by = cleanText(by, 60);
+  if (!by) throw new Error('กรุณาระบุชื่อผู้บันทึก');
+  if (!/^L[1-8]$/.test(machine)) throw new Error('ไม่พบเครื่องฉายแสงนี้');
+  var n = readingOf(value);
+  if (!n) throw new Error('กรุณากรอกค่าความเข้มแสงเป็นตัวเลข');
+  store.addBaseline({ machine: machine, value: n, date: now.date, by: by });
 }
 
 /* ---------- การแจ้งเตือน ---------- */
@@ -300,25 +376,28 @@ function uncheckedToday(checks, date) {
   const staff = ['ผู้ช่วยสมมติ ก', 'ผู้ช่วยสมมติ ข', 'ผู้ช่วยสมมติ ค', 'ผู้ช่วยสมมติ ง'];
   const seed = () => {
     const t = now().date;
-    const db = { checks: [], tickets: [] };
+    const db = { checks: [], tickets: [], bases: [1, 2, 3, 4, 5, 6, 7, 8].map(n => ({ machine: 'L' + n, value: 1000, date: t, by: 'หัวหน้าสมมติ' })) };
     [['room-1', 0, '08:05'], ['room-2', 1, '08:11'], ['room-4', 2, '08:02'], ['room-5', 3, '08:20'], ['room-7', 0, '08:14'], ['surg-1', 1, '08:25']]
-      .forEach(([loc, s, time]) => machinesFor(loc).forEach(m => db.checks.push({ date: t, time, loc, machine: m.id, by: staff[s], result: 'ok', fails: '' })));
+      .forEach(([loc, s, time]) => machinesFor(loc).forEach(m => db.checks.push({ date: t, time, loc, machine: m.id, by: staff[s], result: 'ok', fails: '', light: m.type === 'light' ? 960 : '' })));
     const add = (machine, item, note, status, who) => {
       const i = list[{ U: 'unit', L: 'light', S: 'surg' }[machine[0]]].find(x => x.id === item);
-      db.tickets.push({ id: 'seed-' + machine + item, machine, item, text: i.text, level: i.level, note, openedAt: t + ' 08:15', openedBy: who, status, sentAt: status === 'sent' ? t + ' 08:40 หัวหน้าสมมติ' : '', closedAt: '', closedBy: '', notified: '' });
+      db.tickets.push({ id: 'seed-' + machine + item, machine, item, text: i.name, level: i.level, note, openedAt: t + ' 08:15', openedBy: who, status, sentAt: status === 'sent' ? t + ' 08:40 หัวหน้าสมมติ' : '', closedAt: '', closedBy: '', notified: '' });
     };
-    add('U2', 'u4', 'ดูดแรงสูงเบามาก', 'open', staff[1]);
-    add('L5', 'l2', 'ปลายแท่งบิ่น', 'sent', staff[3]);
-    add('U7', 'u7', 'โคมไฟติด ๆ ดับ ๆ', 'open', staff[0]);
+    add('U2', 'u8', 'ดูดแรงสูงเบามาก', 'open', staff[1]);
+    add('L5', 'l3', 'ปลายแท่งร้าว', 'sent', staff[3]);
+    add('U7', 'u12', 'โคมไฟติด ๆ ดับ ๆ', 'open', staff[0]);
     return db;
   };
   let db;
-  try { db = JSON.parse(sessionStorage.getItem('demo-db')); } catch (e) {}
+  try { db = JSON.parse(sessionStorage.getItem('demo-db2')); } catch (e) {}
   if (!db || db.day !== now().date) { db = seed(); db.day = now().date; }
-  const persist = () => { try { sessionStorage.setItem('demo-db', JSON.stringify(db)); } catch (e) {} };
+  const persist = () => { try { sessionStorage.setItem('demo-db2', JSON.stringify(db)); } catch (e) {} };
   const store = {
     getChecklist: () => list,
     getStaff: () => staff,
+    getSettings: () => ({ min: 400, drop: 20 }),
+    getBaselines: () => db.bases,
+    addBaseline: r => db.bases.push(r),
     getChecks: () => db.checks,
     getTickets: () => db.tickets.map(t => ({ ...t })),
     addChecks: r => db.checks.push(...r),
@@ -330,6 +409,7 @@ function uncheckedToday(checks, date) {
     apiSubmit: (loc, k, payload) => svcSubmit(store, loc, payload, now()),
     apiDashboard: pin => { if (pin !== '1234') throw new Error('PIN ไม่ถูกต้อง (หน้าทดลองใช้ 1234)'); return svcDashboard(store, now()); },
     apiTicket: (pin, id, action, by) => { svcTicket(store, id, action, by, now()); return svcDashboard(store, now()); },
+    apiBaseline: (pin, machine, value, by) => { svcBaseline(store, machine, value, by, now()); return svcDashboard(store, now()); },
     apiQr: () => locations().map(loc => ({ title: locTitle(loc), url: 'https://example.invalid/demo?loc=' + loc }))
   };
   window.demoBackend = (name, ...args) => new Promise((res, rej) => setTimeout(() => {
@@ -355,8 +435,32 @@ const fail = e => { $('#app').innerHTML = `<div class="err">${esc(e.message || e
 let data, form;
 const draftKey = () => 'draft:' + data.loc + ':' + data.date;
 const save = () => keep('sessionStorage', draftKey(), JSON.stringify(form));
-const total = () => data.machines.reduce((n, m) => n + m.items.length, 0);
-const done = () => data.machines.reduce((n, m) => n + m.items.filter(i => (form.answers[m.id] || {})[i.id]).length, 0);
+const used = () => data.machines.filter(m => !form.unused[m.id]);
+const answered = (m, i) => String((form.answers[m.id] || {})[i.id] ?? '').trim() !== '';
+const left = () => used().reduce((n, m) => n + m.items.filter(i => !answered(m, i)).length, 0);
+const LEVEL = { stop: 'ห้ามใช้', repair: 'แจ้งซ่อม', tell: 'แจ้งทันตแพทย์ก่อนใช้' };
+
+function itemHtml(m, i) {
+  const v = (form.answers[m.id] || {})[i.id];
+  const id = `${m.id}-${esc(i.id)}`;
+  const note = show => `<input class="note" data-nm="${m.id}" data-ni="${esc(i.id)}" maxlength="200" placeholder="อาการ (ไม่บังคับ)" aria-label="อาการ ${esc(i.name)}" value="${esc((form.notes[m.id] || {})[i.id])}" ${show ? '' : 'hidden'}>`;
+  const head = `<p><b>${esc(i.name)}</b> <span class="tag ${i.level}">ไม่ผ่าน = ${LEVEL[i.level]}</span><span class="muted">${esc(i.pass)}</span></p>`;
+  if (i.input === 'number') return `<div class="item" id="it-${id}">${head}
+    <input type="number" inputmode="numeric" min="0" id="num-${id}" data-m="${m.id}" data-i="${esc(i.id)}" data-floor="${m.floor}" aria-label="${esc(i.name)}" value="${esc(v)}">
+    <div class="muted">ต้องไม่ต่ำกว่า ${m.floor} ${m.baseline ? `(ค่าตั้งต้นเครื่องนี้ ${m.baseline})` : '(ยังไม่มีค่าตั้งต้นของเครื่องนี้)'}</div>
+    <div class="verdict" role="status"></div>${note(true)}</div>`;
+  return `<div class="item" id="it-${id}">${head}
+    <div class="two"><button type="button" data-m="${m.id}" data-i="${esc(i.id)}" data-v="ok" aria-pressed="${v === 'ok'}">ผ่าน</button><button type="button" data-m="${m.id}" data-i="${esc(i.id)}" data-v="fail" aria-pressed="${v === 'fail'}">ไม่ผ่าน</button></div>
+    ${note(v === 'fail')}</div>`;
+}
+
+function verdict(n) {
+  const box = n.parentNode.querySelector('.verdict');
+  if (n.value === '') { box.className = 'verdict'; box.textContent = ''; return; }
+  const ok = Number(n.value) >= Number(n.dataset.floor);
+  box.className = 'verdict banner ' + (ok ? 'ok' : 'stop');
+  box.textContent = ok ? 'ผ่าน' : 'ไม่ผ่าน = ห้ามใช้';
+}
 
 function renderCheck() {
   head(data.title, thaiDate(data.date));
@@ -372,12 +476,8 @@ function renderCheck() {
       <h2>${esc(m.name)}</h2>
       ${m.status !== 'ok' ? `<div class="banner ${m.status}"><b>${WORD[m.status]}</b> (แจ้งไว้แล้ว รอซ่อม)<br>${m.open.map(t => esc(t.text)).join('<br>')}</div>` : ''}
       ${m.last ? `<div class="banner">เช็กแล้ววันนี้ ${esc(m.last.time)} น. โดย ${esc(m.last.by)} ส่งซ้ำได้ถ้าพบปัญหาเพิ่ม</div>` : ''}
-      ${m.items.map(i => {
-        const v = (form.answers[m.id] || {})[i.id];
-        return `<div class="item" id="it-${m.id}-${esc(i.id)}"><p>${esc(i.text)} <span class="tag ${i.level}">เสีย = ${i.level === 'stop' ? 'ห้ามใช้' : 'แจ้งซ่อม'}</span></p>
-        <div class="two"><button type="button" data-m="${m.id}" data-i="${esc(i.id)}" data-v="ok" aria-pressed="${v === 'ok'}">ปกติ</button><button type="button" data-m="${m.id}" data-i="${esc(i.id)}" data-v="fail" aria-pressed="${v === 'fail'}">มีปัญหา</button></div>
-        <input class="note" data-nm="${m.id}" data-ni="${esc(i.id)}" maxlength="200" placeholder="อาการ (ไม่บังคับ)" aria-label="อาการ ${esc(i.text)}" value="${esc((form.notes[m.id] || {})[i.id])}" ${v === 'fail' ? '' : 'hidden'}></div>`;
-      }).join('')}`).join('')}
+      ${m.type === 'surg' ? `<button type="button" class="unused" data-u="${m.id}" aria-pressed="${!!form.unused[m.id]}">ไม่ได้ใช้วันนี้ (ไม่มีเคสผ่าตัด)</button>` : ''}
+      <div id="items-${m.id}" ${form.unused[m.id] ? 'hidden' : ''}>${m.items.map(i => itemHtml(m, i)).join('')}</div>`).join('')}
     <div class="send"><div id="err" role="alert"></div><button id="send" class="main"></button></div>`;
   progress();
 
@@ -399,19 +499,30 @@ function renderCheck() {
     (form.notes[n.dataset.nm] ||= {})[n.dataset.ni] = n.value;
     save();
   });
+  $('#app').querySelectorAll('input[data-floor]').forEach(n => {
+    verdict(n);
+    n.oninput = () => { (form.answers[n.dataset.m] ||= {})[n.dataset.i] = n.value; verdict(n); save(); progress(); };
+  });
+  $('#app').querySelectorAll('button[data-u]').forEach(b => b.onclick = () => {
+    const id = b.dataset.u;
+    form.unused[id] = !form.unused[id];
+    b.setAttribute('aria-pressed', form.unused[id]);
+    document.getElementById('items-' + id).hidden = form.unused[id];
+    save(); progress();
+  });
   $('#send').onclick = submit;
 }
 
 function progress() {
-  const left = total() - done();
-  $('#send').textContent = left ? `ยังเหลือ ${left} ข้อ` : 'ส่งผลการเช็ก';
+  const n = left();
+  $('#send').textContent = n ? `ยังเหลือ ${n} ข้อ` : 'ส่งผลการเช็ก';
 }
 
 function submit() {
   const err = t => { $('#err').innerHTML = `<div class="err">${esc(t)}</div>`; };
   if (!form.by.trim()) { err('กรุณาเลือกชื่อผู้เช็ก'); $('#who').focus(); return; }
-  for (const m of data.machines) for (const i of m.items) {
-    if (!(form.answers[m.id] || {})[i.id]) {
+  for (const m of used()) for (const i of m.items) {
+    if (!answered(m, i)) {
       err('ยังมีข้อที่ไม่ได้เลือก');
       document.getElementById(`it-${m.id}-${i.id}`).scrollIntoView({ block: 'center' });
       return;
@@ -429,8 +540,9 @@ function submit() {
 function renderDone(r) {
   head('บันทึกแล้ว', `${r.title} เวลา ${r.time} น.`);
   $('#app').innerHTML = r.machines.map(m => `
-    <div class="banner ${m.status}"><h3>${esc(m.name)}</h3><p class="big" style="font-size:30px;margin:4px 0">${WORD[m.status]}</p>
+    <div class="banner ${m.status}"><h3>${esc(m.name)}</h3><p class="big" style="font-size:30px;margin:4px 0">${m.unused && m.status === 'ok' ? 'ไม่ได้ใช้วันนี้' : WORD[m.status]}</p>
     ${m.open.map(t => `• ${esc(t.text)}`).join('<br>')}</div>`).join('')
+    + (r.notices.length ? `<div class="banner repair"><b>แจ้งทันตแพทย์ก่อนใช้</b><br>${r.notices.map(esc).join('<br>')}</div>` : '')
     + (r.machines.some(m => m.status === 'stop') ? '<p><b>ติดป้าย "ห้ามใช้" ที่เครื่อง และบอกทันตแพทย์ในห้องทันที</b></p>' : '')
     + '<p class="muted">เสร็จแล้ว ปิดหน้านี้ได้เลย</p>';
   scrollTo(0, 0);
@@ -465,6 +577,7 @@ function renderDash(d) {
       ${l.machines.map(m => {
         const label = { unit: 'ยูนิต', light: 'ฉายแสง', surg: 'เครื่องผ่า' }[m.type];
         if (m.status !== 'ok') return `<span class="${m.status}">${label}: ${m.status === 'stop' ? 'ห้ามใช้' : 'แจ้งซ่อม'}</span>`;
+        if (m.unused) return `<span class="none">${label}: ไม่ได้ใช้</span>`;
         return l.checked ? `<span class="ok">${label}: ปกติ</span>` : `<span class="none">${label}: รอเช็ก</span>`;
       }).join('')}</div>`).join('')}</div>
     <h2>เรื่องที่ต้องส่งซ่อม</h2>
@@ -474,9 +587,22 @@ function renderDash(d) {
       <h3>${esc(t.name)}</h3><div>${esc(t.text)}${t.note ? ` — ${esc(t.note)}` : ''}</div>
       <div class="muted">พบ ${esc(t.openedAt)} โดย ${esc(t.openedBy)}${t.status === 'sent' ? `<br>ส่งซ่อมแล้ว ${esc(t.sentAt)}` : ''}</div>
       <div class="two">${t.status === 'open' ? `<button data-id="${esc(t.id)}" data-a="sent">ส่งซ่อมแล้ว</button>` : ''}<button data-id="${esc(t.id)}" data-a="done">ซ่อมเสร็จ</button></div></div>`).join('') || '<p class="banner ok">ไม่มีเรื่องค้าง</p>'}
+    <h2>ค่าตั้งต้นความเข้มแสง</h2>
+    <p class="muted">วัดตอนเครื่องปกติดีหรือหลังซ่อม แล้วบันทึก (mW/cm²) ใช้ชื่อผู้บันทึกจากช่องด้านบน</p>
+    ${d.lights.map(l => `<div class="base"><div><b>${esc(l.name)}</b><div class="muted">${l.last ? `วัดล่าสุด ${l.last.value} (${esc(l.last.date)})` : 'ยังไม่มีค่าวัด'}</div></div>
+      <input type="number" inputmode="numeric" min="1" id="base-${l.id}" aria-label="ค่าตั้งต้น ${esc(l.name)}" value="${l.baseline || ''}"><button data-base="${l.id}">บันทึก</button></div>`).join('')}
     <p class="tools"><button id="reload">โหลดใหม่</button><button id="showqr">พิมพ์ QR ติดห้อง</button></p>`;
   $('#reload').onclick = loadDash;
   $('#showqr').onclick = () => call('apiQr', pin).then(renderQr, fail);
+  $('#app').querySelectorAll('button[data-base]').forEach(b => b.onclick = () => {
+    const me = $('#me').value.trim();
+    const err = t => { $('#err').innerHTML = `<div class="err">${esc(t)}</div>`; $('#err').scrollIntoView({ block: 'center' }); };
+    if (!me) return err('กรุณาใส่ชื่อผู้บันทึกก่อน');
+    keep('localStorage', 'manager', me);
+    b.disabled = true;
+    call('apiBaseline', pin, b.dataset.base, document.getElementById('base-' + b.dataset.base).value, me)
+      .then(renderDash, e => { b.disabled = false; err(e.message || String(e)); });
+  });
   $('#app').querySelectorAll('button[data-a]').forEach(b => b.onclick = () => {
     const me = $('#me').value.trim();
     const err = t => { $('#err').innerHTML = `<div class="err">${esc(t)}</div>`; $('#me').focus(); };
@@ -511,7 +637,7 @@ function show(boot) {
     data = d;
     let old = null;
     try { old = JSON.parse(keep('sessionStorage', draftKey())); } catch (e) {}
-    form = old || { by: '', answers: {}, notes: {} };
+    form = Object.assign({ by: '', answers: {}, notes: {}, unused: {} }, old);
     renderCheck();
   }, fail);
 }

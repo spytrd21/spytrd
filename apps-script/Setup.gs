@@ -20,7 +20,7 @@ function setup() {
     s.getRange(1, 1, s.getMaxRows(), SHEETS[name].length).setNumberFormat('@');
     s.getRange(1, 1, 1, SHEETS[name].length).setValues([SHEETS[name]]).setFontWeight('bold');
     s.setFrozenRows(1);
-    if (name === 'Checklist') s.getRange(2, 1, DEFAULT_CHECKLIST.length, 4).setValues(DEFAULT_CHECKLIST);
+    if (name === 'Checklist') s.getRange(2, 1, DEFAULT_CHECKLIST.length, SHEETS.Checklist.length).setValues(DEFAULT_CHECKLIST);
   });
   if (!prop_('CHECK_KEY')) setProp_('CHECK_KEY', Utilities.getUuid().replace(/-/g, '').slice(0, 16));
   if (!prop_('WEBHOOK_KEY')) setProp_('WEBHOOK_KEY', Utilities.getUuid().replace(/-/g, ''));
