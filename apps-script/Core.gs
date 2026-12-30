@@ -1,8 +1,20 @@
 /* ตรรกะหลัก ไม่เรียกบริการของ Google ใช้ร่วมกันทั้งระบบจริง หน้าทดลอง และชุดทดสอบ */
 
-var ROOMS = 8;
-var SURGICAL = 2;
-var TYPE_NAME = { unit: 'ยูนิตทันตกรรม', light: 'เครื่องฉายแสง', surg: 'เครื่องผ่าฟันคุด' };
+/* ค่าเริ่มต้นที่ setup เขียนลงชีต หลังจากนั้นแก้ในชีตได้เลย
+   Types: [ชนิด, ชื่อ, ชื่อสั้น, room = ประจำห้อง / central = ส่วนกลาง, กด "ไม่ได้ใช้วันนี้" ได้, ใช้งาน] */
+var DEFAULT_TYPES = [
+  ['unit', 'ยูนิตทันตกรรม', 'ยูนิต', 'room', 'no', 'yes'],
+  ['light', 'เครื่องฉายแสง', 'ฉายแสง', 'room', 'no', 'yes'],
+  ['surg', 'เครื่องผ่าฟันคุด', 'เครื่องผ่า', 'central', 'yes', 'yes']
+];
+
+/* Machines: [รหัสเครื่อง, ชนิด, เลขห้องหรือเลขเครื่อง, ชื่อเรียกเอง (ว่างได้), ใช้งาน] */
+var DEFAULT_MACHINES = (function () {
+  var out = [];
+  for (var i = 1; i <= 8; i++) out.push(['U' + i, 'unit', String(i), '', 'yes'], ['L' + i, 'light', String(i), '', 'yes']);
+  out.push(['S1', 'surg', '1', '', 'yes'], ['S2', 'surg', '2', '', 'yes']);
+  return out;
+})();
 
 /* [ชนิด, รหัส, รายการ, ผ่านเมื่อ, ระดับเมื่อไม่ผ่าน, ชนิดช่องกรอก]
    ระดับ: stop = ห้ามใช้, repair = แจ้งซ่อม, tell = แจ้งทันตแพทย์ก่อนใช้ (ไม่เปิดเรื่องซ่อม) */
@@ -42,15 +54,17 @@ var DEFAULT_CHECKLIST = [
 ];
 
 function checklistFromRows(rows) {
-  var out = { unit: [], light: [], surg: [] };
+  var out = {};
   rows.forEach(function (r) {
-    if (out[r[0]] && r[1] && r[2]) {
-      out[r[0]].push({
-        id: String(r[1]), name: String(r[2]), pass: String(r[3] || ''),
-        level: r[4] === 'repair' || r[4] === 'tell' ? r[4] : 'stop',
-        input: r[5] === 'number' ? 'number' : ''
-      });
-    }
+    var type = trim(r[0]);
+    if (!type || !trim(r[1]) || !trim(r[2])) return;
+    var level = trim(r[4]).toLowerCase();
+    (out[type] = out[type] || []).push({
+      id: trim(r[1]), name: trim(r[2]), pass: trim(r[3]),
+      level: level === 'repair' || level === 'tell' ? level : 'stop',
+      /* ช่องตัวเลขมีกติกาเฉพาะความเข้มแสง ชนิดอื่นจึงเป็นปุ่มผ่าน/ไม่ผ่าน */
+      input: type === 'light' && trim(r[5]).toLowerCase() === 'number' ? 'number' : ''
+    });
   });
   return out;
 }
@@ -71,30 +85,77 @@ function readingOf(v) {
   return String(v == null ? '' : v).trim() !== '' && n >= 0 && n < 20000 ? n : null;
 }
 
-function locations() {
-  var out = [];
-  for (var i = 1; i <= ROOMS; i++) out.push('room-' + i);
-  for (var j = 1; j <= SURGICAL; j++) out.push('surg-' + j);
+function trim(v) { return String(v == null ? '' : v).trim(); }
+function off(v) { return ['no', 'n', 'false', '0', 'เลิกใช้', 'ไม่'].indexOf(trim(v).toLowerCase()) >= 0; }
+function on(v) { return ['yes', 'y', 'true', '1', 'ใช่'].indexOf(trim(v).toLowerCase()) >= 0; }
+
+/* แปลงแถวจากชีตเป็นรายการอุปกรณ์ แถวที่ใช้ไม่ได้จะถูกรายงานใน problems ไม่หายไปเงียบ ๆ */
+function configFrom(typeRows, machineRows, checklist) {
+  var cfg = { types: {}, order: [], machines: [], problems: [] };
+  typeRows.forEach(function (r) {
+    var code = trim(r[0]), place = trim(r[3]).toLowerCase();
+    if (!code) return;
+    if (!/^[A-Za-z0-9_]+$/.test(code) || code === 'room') return cfg.problems.push('Types: รหัสชนิด "' + code + '" ใช้ไม่ได้ ใช้ตัวอังกฤษ ตัวเลข หรือ _ และห้ามใช้คำว่า room');
+    if (cfg.types[code]) return cfg.problems.push('Types: มีชนิด "' + code + '" ซ้ำ');
+    if (place === 'ประจำห้อง') place = 'room';
+    if (place === 'ส่วนกลาง') place = 'central';
+    if (place !== 'room' && place !== 'central') return cfg.problems.push('Types: ชนิด "' + code + '" ช่อง place ต้องเป็น room หรือ central');
+    cfg.types[code] = { name: trim(r[1]) || code, short: trim(r[2]) || trim(r[1]) || code, place: place, skippable: on(r[4]), active: !off(r[5]) };
+    cfg.order.push(code);
+  });
+  var ids = {}, spots = {};
+  machineRows.forEach(function (r) {
+    var id = trim(r[0]), code = trim(r[1]), no = Number(trim(r[2])), type = cfg.types[code];
+    if (!id) return;
+    if (!/^[A-Za-z0-9_]+$/.test(id)) return cfg.problems.push('Machines: รหัสเครื่อง "' + id + '" ใช้ได้เฉพาะตัวอังกฤษ ตัวเลข หรือ _');
+    if (ids[id]) return cfg.problems.push('Machines: รหัสเครื่อง "' + id + '" ซ้ำ แถวหลังถูกข้าม');
+    ids[id] = true;
+    if (!type) return cfg.problems.push('Machines: เครื่อง "' + id + '" ระบุชนิด "' + code + '" ที่ไม่มีในแท็บ Types');
+    if (!(no >= 1 && no % 1 === 0)) return cfg.problems.push('Machines: เครื่อง "' + id + '" ช่อง no ต้องเป็นเลข 1 ขึ้นไป');
+    var active = !off(r[4]) && type.active;
+    if (active && type.place === 'central') {
+      if (spots[code + '-' + no]) return cfg.problems.push('Machines: เครื่อง "' + id + '" ใช้เลขซ้ำกับเครื่องชนิดเดียวกัน');
+      spots[code + '-' + no] = true;
+    }
+    if (active && !(checklist[code] || []).length) {
+      cfg.problems.push('เครื่อง "' + id + '" ยังไม่แสดง เพราะชนิด "' + code + '" ยังไม่มีรายการในแท็บ Checklist');
+      active = false;
+    }
+    cfg.machines.push({
+      id: id, type: code, no: no, place: type.place, active: active,
+      name: trim(r[3]) || type.name + (type.place === 'room' ? ' ห้อง ' : ' ') + no
+    });
+  });
+  cfg.machines.sort(function (a, b) { return cfg.order.indexOf(a.type) - cfg.order.indexOf(b.type) || a.no - b.no; });
+  return cfg;
+}
+
+function locOf(m) { return m.place === 'room' ? 'room-' + m.no : m.type + '-' + m.no; }
+
+/* จุดเช็ก (หนึ่งจุด = หนึ่ง QR): ห้องที่มีเครื่องใช้งาน แล้วตามด้วยเครื่องส่วนกลางทีละเครื่อง */
+function locations(cfg) {
+  var rooms = [], central = [];
+  cfg.machines.forEach(function (m) {
+    if (!m.active) return;
+    if (m.place !== 'room') central.push(locOf(m));
+    else if (rooms.indexOf(m.no) < 0) rooms.push(m.no);
+  });
+  return rooms.sort(function (a, b) { return a - b; }).map(function (n) { return 'room-' + n; }).concat(central);
+}
+
+function machinesFor(cfg, loc) {
+  var out = cfg.machines.filter(function (m) { return m.active && locOf(m) === loc; });
+  if (!out.length) throw new Error('ไม่พบห้องหรือเครื่องนี้ หรือเลิกใช้แล้ว กรุณาสแกน QR ใหม่');
   return out;
 }
 
-function locTitle(loc) {
-  var p = loc.split('-');
-  return p[0] === 'room' ? 'ห้อง ' + p[1] : 'เครื่องผ่าฟันคุด ' + p[1];
+function machineName(cfg, id) {
+  var m = cfg.machines.filter(function (x) { return x.id === id; })[0];
+  return m ? m.name : 'เครื่อง ' + id;
 }
 
-function machinesFor(loc) {
-  if (locations().indexOf(loc) < 0) throw new Error('ไม่พบห้องหรือเครื่องนี้ กรุณาสแกน QR ใหม่');
-  var p = loc.split('-');
-  if (p[0] === 'room') return [{ id: 'U' + p[1], type: 'unit' }, { id: 'L' + p[1], type: 'light' }];
-  return [{ id: 'S' + p[1], type: 'surg' }];
-}
-
-function machineName(id) {
-  var n = id.slice(1);
-  if (id.charAt(0) === 'U') return 'ยูนิต ห้อง ' + n;
-  if (id.charAt(0) === 'L') return 'เครื่องฉายแสง ห้อง ' + n;
-  return 'เครื่องผ่าฟันคุด ' + n;
+function locTitle(cfg, loc) {
+  return loc.indexOf('room-') === 0 ? 'ห้อง ' + loc.slice(5) : machinesFor(cfg, loc)[0].name;
 }
 
 /* สถานะของเครื่องมาจากเรื่องที่ยังไม่ปิด การเช็กรอบใหม่ว่า "ปกติ" ไม่ปิดเรื่องเดิม */
@@ -113,17 +174,17 @@ function cleanText(v, max) {
 }
 
 function svcCheckData(store, loc, now) {
-  var list = store.getChecklist(), tickets = store.getTickets(), checks = store.getChecks();
+  var cfg = store.getConfig(), list = store.getChecklist(), tickets = store.getTickets(), checks = store.getChecks();
   return {
     loc: loc,
-    title: locTitle(loc),
+    title: locTitle(cfg, loc),
     date: now.date,
     staff: store.getStaff(),
-    machines: machinesFor(loc).map(function (m) {
+    machines: machinesFor(cfg, loc).map(function (m) {
       var last = null;
       checks.forEach(function (c) { if (c.machine === m.id && c.date === now.date) last = c; });
       return {
-        id: m.id, type: m.type, name: machineName(m.id), items: list[m.type],
+        id: m.id, type: m.type, name: m.name, items: list[m.type], skippable: cfg.types[m.type].skippable,
         status: machineStatus(m.id, tickets),
         open: tickets.filter(function (t) { return t.machine === m.id && t.status !== 'done'; }),
         baseline: m.type === 'light' ? baselineOf(store, m.id) : 0,
@@ -137,12 +198,12 @@ function svcCheckData(store, loc, now) {
 function svcSubmit(store, loc, payload, now) {
   var by = cleanText(payload && payload.by, 60);
   if (!by) throw new Error('กรุณาระบุชื่อผู้เช็ก');
-  var list = store.getChecklist(), tickets = store.getTickets();
+  var cfg = store.getConfig(), list = store.getChecklist(), tickets = store.getTickets();
   var rows = [], added = [], notices = [];
-  machinesFor(loc).forEach(function (m) {
+  machinesFor(cfg, loc).forEach(function (m) {
     var row = { date: now.date, time: now.time, loc: loc, machine: m.id, by: by, result: 'ok', fails: '', light: '' };
     rows.push(row);
-    if (m.type === 'surg' && (payload.unused || {})[m.id]) {
+    if (cfg.types[m.type].skippable && (payload.unused || {})[m.id]) {
       row.result = 'unused';
       return;
     }
@@ -153,21 +214,21 @@ function svcSubmit(store, loc, payload, now) {
       var note = cleanText(notes[item.id], 200), failed;
       if (item.input === 'number') {
         var value = readingOf(ans[item.id]);
-        if (value === null) throw new Error('กรุณากรอกตัวเลข: ' + machineName(m.id) + ' - ' + item.name);
+        if (value === null) throw new Error('กรุณากรอกตัวเลข: ' + m.name + ' - ' + item.name);
         var floor = lightFloor(baselineOf(store, m.id), store.getSettings());
         row.light = value;
         failed = value < floor;
         if (failed) note = cleanText('วัดได้ ' + value + ' ต้องไม่ต่ำกว่า ' + floor + ' ' + note, 200);
       } else {
         if (ans[item.id] !== 'ok' && ans[item.id] !== 'fail') {
-          throw new Error('ยังเช็กไม่ครบ: ' + machineName(m.id) + ' - ' + item.name);
+          throw new Error('ยังเช็กไม่ครบ: ' + m.name + ' - ' + item.name);
         }
         failed = ans[item.id] === 'fail';
       }
       if (!failed) return;
       fails.push(item.name + (note ? ' (' + note + ')' : ''));
       if (item.level === 'tell') {
-        notices.push(machineName(m.id) + ': ' + item.name);
+        notices.push(m.name + ': ' + item.name);
         return;
       }
       if (item.level === 'stop') row.result = 'stop';
@@ -188,11 +249,11 @@ function svcSubmit(store, loc, payload, now) {
   if (added.length) store.addTickets(added);
   var all = store.getTickets();
   return {
-    title: locTitle(loc),
+    title: locTitle(cfg, loc),
     time: now.time,
     machines: rows.map(function (r) {
       return {
-        name: machineName(r.machine),
+        name: machineName(cfg, r.machine),
         unused: r.result === 'unused',
         status: machineStatus(r.machine, all),
         open: all.filter(function (t) { return t.machine === r.machine && t.status !== 'done'; })
@@ -204,27 +265,28 @@ function svcSubmit(store, loc, payload, now) {
 }
 
 function svcDashboard(store, now) {
-  var tickets = store.getTickets(), checks = store.getChecks();
+  var cfg = store.getConfig(), tickets = store.getTickets(), checks = store.getChecks();
   var rank = { stop: 0, repair: 1 };
   return {
     date: now.date,
-    locations: locations().map(function (loc) {
+    problems: cfg.problems,
+    locations: locations(cfg).map(function (loc) {
       var last = null;
       checks.forEach(function (c) { if (c.loc === loc && c.date === now.date) last = c; });
       return {
-        loc: loc, title: locTitle(loc), checked: last && { time: last.time, by: last.by },
-        machines: machinesFor(loc).map(function (m) {
+        loc: loc, title: locTitle(cfg, loc), checked: last && { time: last.time, by: last.by },
+        machines: machinesFor(cfg, loc).map(function (m) {
           var row = null;
           checks.forEach(function (c) { if (c.machine === m.id && c.date === now.date) row = c; });
-          return { id: m.id, type: m.type, status: machineStatus(m.id, tickets), unused: !!row && row.result === 'unused' };
+          return { id: m.id, label: cfg.types[m.type].short, status: machineStatus(m.id, tickets), unused: !!row && row.result === 'unused' };
         })
       };
     }),
-    lights: locations().filter(function (l) { return l.indexOf('room-') === 0; }).map(function (l) {
-      var id = machinesFor(l)[1].id, last = null;
-      checks.forEach(function (c) { if (c.machine === id && c.light !== '' && c.light != null) last = c; });
+    lights: cfg.machines.filter(function (m) { return m.active && m.type === 'light'; }).map(function (m) {
+      var last = null;
+      checks.forEach(function (c) { if (c.machine === m.id && c.light !== '' && c.light != null) last = c; });
       return {
-        id: id, name: machineName(id), baseline: baselineOf(store, id),
+        id: m.id, name: m.name, baseline: baselineOf(store, m.id),
         last: last && { value: Number(last.light), date: last.date }
       };
     }),
@@ -232,7 +294,8 @@ function svcDashboard(store, now) {
       .map(function (t) {
         var o = {};
         for (var k in t) o[k] = t[k];
-        o.name = machineName(t.machine);
+        var gone = !cfg.machines.some(function (m) { return m.id === t.machine && m.active; });
+        o.name = machineName(cfg, t.machine) + (gone ? ' (ไม่อยู่ในรายการใช้งาน)' : '');
         return o;
       })
       .sort(function (a, b) { return rank[a.level] - rank[b.level] || (a.openedAt < b.openedAt ? -1 : 1); })
@@ -252,7 +315,7 @@ function svcTicket(store, id, action, by, now) {
 function svcBaseline(store, machine, value, by, now) {
   by = cleanText(by, 60);
   if (!by) throw new Error('กรุณาระบุชื่อผู้บันทึก');
-  if (!/^L[1-8]$/.test(machine)) throw new Error('ไม่พบเครื่องฉายแสงนี้');
+  if (!store.getConfig().machines.some(function (m) { return m.id === machine && m.active && m.type === 'light'; })) throw new Error('ไม่พบเครื่องฉายแสงนี้');
   var n = readingOf(value);
   if (!n) throw new Error('กรุณากรอกค่าความเข้มแสงเป็นตัวเลข');
   store.addBaseline({ machine: machine, value: n, date: now.date, by: by });
@@ -268,25 +331,26 @@ function chooseChannel(kind, remaining, recipients, reserve) {
   return remaining >= need ? 'line' : 'email';
 }
 
-function ticketLine(t) {
-  return '• ' + machineName(t.machine) + ': ' + t.text + (t.note ? ' (' + t.note + ')' : '');
+function ticketLine(cfg, t) {
+  return '• ' + machineName(cfg, t.machine) + ': ' + t.text + (t.note ? ' (' + t.note + ')' : '');
 }
 
-function buildMessage(heading, tickets, unchecked, url) {
+function buildMessage(cfg, heading, tickets, unchecked, url) {
+  var row = function (t) { return ticketLine(cfg, t); };
   var lines = [heading];
   var stop = tickets.filter(function (t) { return t.level === 'stop'; });
   var repair = tickets.filter(function (t) { return t.level === 'repair'; });
-  if (stop.length) lines.push('', '⛔ ห้ามใช้', stop.map(ticketLine).join('\n'));
-  if (repair.length) lines.push('', '🔧 ใช้ได้ แต่แจ้งซ่อม', repair.map(ticketLine).join('\n'));
+  if (stop.length) lines.push('', '⛔ ห้ามใช้', stop.map(row).join('\n'));
+  if (repair.length) lines.push('', '🔧 ใช้ได้ แต่แจ้งซ่อม', repair.map(row).join('\n'));
   if (!tickets.length) lines.push('', 'ไม่มีเรื่องค้างซ่อม');
-  if (unchecked.length) lines.push('', 'ยังไม่เช็ก: ' + unchecked.map(locTitle).join(', '));
+  if (unchecked.length) lines.push('', 'ยังไม่เช็ก: ' + unchecked.map(function (l) { return locTitle(cfg, l); }).join(', '));
   if (url) lines.push('', 'ดูสรุป: ' + url);
   var text = lines.join('\n');
   return text.length > 4900 ? text.slice(0, 4900) + '…' : text;
 }
 
-function uncheckedToday(checks, date) {
-  return locations().filter(function (loc) {
+function uncheckedToday(cfg, checks, date) {
+  return locations(cfg).filter(function (loc) {
     return !checks.some(function (c) { return c.loc === loc && c.date === date; });
   });
 }

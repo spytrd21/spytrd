@@ -246,3 +246,58 @@ test('เครื่องผ่าฟันคุดกด "ไม่ได้
   assert.ok(loc.checked && loc.machines[0].unused);
   assert.throws(() => w.gs.apiSubmit('room-1', w.key, { by: 'ผู้ช่วย', unused: { U1: true, L1: true } }), /ยังเช็กไม่ครบ/);
 });
+
+const addRows = (w, tab, ...rows) => w.sheets[tab].rows.push(...rows);
+const setCell = (w, tab, id, col, value) => {
+  const rows = w.sheets[tab].rows;
+  rows.find(r => r[0] === id)[rows[0].indexOf(col)] = value;
+};
+const locs = w => Array.from(w.gs.apiDashboard('4321').locations, l => l.loc);
+
+test('setup เขียนค่าเริ่มต้น: ห้อง 1-8 และเครื่องผ่าฟันคุด 2 เครื่อง', () => {
+  const w = world();
+  assert.deepStrictEqual(locs(w), [1, 2, 3, 4, 5, 6, 7, 8].map(n => 'room-' + n).concat('surg-1', 'surg-2'));
+  assert.strictEqual(w.gs.apiDashboard('4321').problems.length, 0);
+});
+
+test('เพิ่มเครื่อง ห้อง และชนิดใหม่จากชีตโดยไม่แก้โค้ด', () => {
+  const w = world();
+  addRows(w, 'Types', ['rotary', 'เครื่อง Rotary', 'Rotary', 'central', 'yes', 'yes']);
+  addRows(w, 'Checklist', ['rotary', 'r1', 'เปิดเครื่อง', 'ติด', 'stop', '']);
+  addRows(w, 'Machines', ['S3', 'surg', '3', '', 'yes'], ['R1', 'rotary', '1', '', 'yes'], ['U9', 'unit', '9', '', 'yes'], ['L9', 'light', '9', '', 'yes']);
+  assert.deepStrictEqual(locs(w).slice(8), ['room-9', 'surg-1', 'surg-2', 'surg-3', 'rotary-1']);
+  assert.strictEqual(w.gs.apiQr('4321').length, 13);
+  const r = submit(w, 'rotary-1', ['r1']);
+  assert.strictEqual(r.machines[0].status, 'stop');
+  assert.match(w.sent.line[0].body.messages[0].text, /เครื่อง Rotary 1/);
+  w.gs.apiBaseline('4321', 'L9', '900', 'หัวหน้า');
+});
+
+test('ชนิดใหม่ที่ยังไม่มี checklist ไม่ถูกเช็กผ่าน และมีคำเตือน', () => {
+  const w = world();
+  addRows(w, 'Types', ['rotary', 'เครื่อง Rotary', '', 'central', 'no', 'yes']);
+  addRows(w, 'Machines', ['R1', 'rotary', '1', '', 'yes']);
+  assert.ok(!locs(w).includes('rotary-1'));
+  assert.match(w.gs.apiDashboard('4321').problems.join(), /ยังไม่มีรายการ/);
+  assert.throws(() => w.gs.apiSubmit('rotary-1', w.key, { by: 'x' }));
+});
+
+test('เลิกใช้: หายจากจุดเช็ก แต่เรื่องซ่อมค้างยังเห็นและปิดได้', () => {
+  const w = world();
+  const id = submit(w, 'surg-2', ['s4']).added[0].id;
+  setCell(w, 'Machines', 'S2', 'active', 'no');
+  assert.ok(!locs(w).includes('surg-2'));
+  assert.throws(() => w.gs.apiCheckData('surg-2', w.key));
+  assert.match(w.gs.apiDashboard('4321').tickets[0].name, /ไม่อยู่ในรายการใช้งาน/);
+  assert.strictEqual(w.gs.apiTicket('4321', id, 'done', 'หัวหน้า').tickets.length, 0);
+  setCell(w, 'Types', 'light', 'active', 'no');
+  assert.deepStrictEqual(Array.from(w.gs.apiCheckData('room-1', w.key).machines, m => m.id), ['U1']);
+});
+
+test('แถวผิดในชีตถูกรายงาน ไม่ทำให้ระบบล่ม', () => {
+  const w = world();
+  addRows(w, 'Machines', ['U1', 'unit', '1', '', 'yes'], ['X1', 'nope', '1', '', 'yes'], ['U10', 'unit', 'สิบ', '', 'yes'], ['S9', 'surg', '1', '', 'yes']);
+  addRows(w, 'Types', ['room', 'x', 'x', 'room', '', ''], ['y', 'y', 'y', 'ที่อื่น', '', '']);
+  assert.strictEqual(w.gs.apiDashboard('4321').problems.length, 6);
+  assert.strictEqual(locs(w).length, 10);
+});

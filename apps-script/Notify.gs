@@ -50,7 +50,7 @@ function markNotified_(tickets) {
 /* คืน 'line', 'email' หรือ '' (ส่งไม่ได้ เรื่องยังค้างไว้ให้รอบสรุปส่งอีกครั้ง) */
 function notify_(kind, heading, tickets, unchecked) {
   var url = prop_('WEBAPP_URL');
-  var text = buildMessage(heading, tickets, unchecked, url);
+  var text = buildMessage(config_(), heading, tickets, unchecked, url);
   var q = lineQuota_();
   var channel = chooseChannel(kind, q.remaining, q.recipients, Number(prop_('URGENT_RESERVE') || 5));
   if (channel === 'line') {
@@ -72,12 +72,13 @@ function dailyJob(e) {
   var now = now_();
   if (now.weekday > 5 || read_('Holidays').some(function (h) { return h.date === now.date; })) return;
   var pending = read_('Tickets').filter(function (t) { return t.status !== 'done' && !t.notified; });
-  var unchecked = uncheckedToday(read_('Checks'), now.date);
+  var cfg = config_();
+  var unchecked = uncheckedToday(cfg, read_('Checks'), now.date);
   if (pending.length) {
     notify_('daily', '🦷 สรุปเช็กอุปกรณ์ ' + now.date, pending, unchecked);
   } else if (unchecked.length) {
     /* ห้องที่ยังไม่เช็กอย่างเดียว ส่งอีเมล ไม่ใช้โควตา LINE */
-    email_('ยังไม่เช็กอุปกรณ์ ' + now.date, buildMessage('🦷 ยังเช็กไม่ครบ ' + now.date, [], unchecked, prop_('WEBAPP_URL')));
+    email_('ยังไม่เช็กอุปกรณ์ ' + now.date, buildMessage(cfg, '🦷 ยังเช็กไม่ครบ ' + now.date, [], unchecked, prop_('WEBAPP_URL')));
   }
 }
 
@@ -100,7 +101,8 @@ function doPost(e) {
     if (groupId !== prop_('GROUP_ID') || !isText || ev.message.text.trim() !== 'สรุป') return;
     var now = now_();
     var open = read_('Tickets').filter(function (t) { return t.status !== 'done'; });
-    var text = buildMessage('🦷 สถานะอุปกรณ์ ' + now.date + ' ' + now.time, open, uncheckedToday(read_('Checks'), now.date), prop_('WEBAPP_URL'));
+    var cfg = config_();
+    var text = buildMessage(cfg, '🦷 สถานะอุปกรณ์ ' + now.date + ' ' + now.time, open, uncheckedToday(cfg, read_('Checks'), now.date), prop_('WEBAPP_URL'));
     linePost_('reply', { replyToken: ev.replyToken, messages: [{ type: 'text', text: text }] });
   });
   return ok;

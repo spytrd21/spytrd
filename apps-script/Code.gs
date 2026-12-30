@@ -3,6 +3,8 @@
 
 var TZ = 'Asia/Bangkok';
 var SHEETS = {
+  Types: ['type', 'name', 'short', 'place', 'skippable', 'active'],
+  Machines: ['id', 'type', 'no', 'name', 'active'],
   Checks: ['date', 'time', 'loc', 'machine', 'by', 'result', 'fails', 'light'],
   Baseline: ['machine', 'value', 'date', 'by'],
   Tickets: ['id', 'machine', 'item', 'text', 'level', 'note', 'openedAt', 'openedBy', 'status', 'sentAt', 'closedAt', 'closedBy', 'notified'],
@@ -55,10 +57,19 @@ function append_(name, objects) {
   range.setValues(objects.map(function (o) { return head.map(function (h) { return o[h] == null ? '' : String(o[h]); }); }));
 }
 
+function rows_(name) {
+  return read_(name).map(function (o) { return SHEETS[name].map(function (h) { return o[h]; }); });
+}
+
+function config_() {
+  return configFrom(rows_('Types'), rows_('Machines'), checklistFromRows(rows_('Checklist')));
+}
+
 function store_() {
   return {
+    getConfig: config_,
     getChecklist: function () {
-      return checklistFromRows(read_('Checklist').map(function (r) { return [r.type, r.id, r.name, r.pass, r.level, r.input]; }));
+      return checklistFromRows(rows_('Checklist'));
     },
     getStaff: function () { return read_('Staff').map(function (r) { return r.name; }).filter(String); },
     getSettings: function () { return { min: Number(prop_('LIGHT_MIN') || 400), drop: Number(prop_('LIGHT_DROP') || 20) }; },
@@ -163,7 +174,8 @@ function apiBaseline(pin, machine, value, by) {
 function apiQr(pin) {
   requirePin_(pin);
   var base = prop_('WEBAPP_URL') || ScriptApp.getService().getUrl();
-  return locations().map(function (loc) {
-    return { title: locTitle(loc), url: base + '?loc=' + loc + '&k=' + encodeURIComponent(prop_('CHECK_KEY')) };
+  var cfg = config_();
+  return locations(cfg).map(function (loc) {
+    return { title: locTitle(cfg, loc), url: base + '?loc=' + loc + '&k=' + encodeURIComponent(prop_('CHECK_KEY')) };
   });
 }

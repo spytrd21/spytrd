@@ -116,7 +116,7 @@ function renderCheck() {
       <h2>${esc(m.name)}</h2>
       ${m.status !== 'ok' ? `<div class="banner ${m.status}"><b>${WORD[m.status]}</b> (แจ้งไว้แล้ว รอซ่อม)<br>${m.open.map(t => esc(t.text)).join('<br>')}</div>` : ''}
       ${m.last ? `<div class="banner">เช็กแล้ววันนี้ ${esc(m.last.time)} น. โดย ${esc(m.last.by)} ส่งซ้ำได้ถ้าพบปัญหาเพิ่ม</div>` : ''}
-      ${m.type === 'surg' ? `<button type="button" class="unused" data-u="${m.id}" aria-pressed="${!!form.unused[m.id]}">ไม่ได้ใช้วันนี้ (ไม่มีเคสผ่าตัด)</button>` : ''}
+      ${m.skippable ? `<button type="button" class="unused" data-u="${m.id}" aria-pressed="${!!form.unused[m.id]}">ไม่ได้ใช้วันนี้</button>` : ''}
       <div id="items-${m.id}" ${form.unused[m.id] ? 'hidden' : ''}>${m.items.map(i => itemHtml(m, i)).join('')}</div>`).join('')}
     <div class="send"><div id="err" role="alert"></div><button id="send" class="main"></button></div>`;
   progress();
@@ -211,11 +211,12 @@ function renderDash(d) {
   const box = (num, label, cls) => `<div class="${num ? cls : 'none'}"><span class="big">${num}</span>${label}</div>`;
   $('#app').innerHTML = `
     <div class="counts">${box(n('stop'), 'เครื่องห้ามใช้', 'stop')}${box(n('repair'), 'เครื่องรอซ่อม', 'repair')}${box(waiting, 'จุดยังไม่เช็ก', 'none')}</div>
-    <h2>แต่ละห้องวันนี้</h2>
+    ${d.problems.length ? `<div class="banner repair"><b>ต้องแก้ในชีต</b><br>${d.problems.map(esc).join('<br>')}</div>` : ''}
+    <h2>แต่ละห้องและเครื่องวันนี้</h2>
     <div class="rooms">${d.locations.map(l => `<div class="room ${l.checked ? '' : 'un'}"><h3>${esc(l.title)}</h3>
       <div class="muted">${l.checked ? `เช็ก ${esc(l.checked.time)} น. ${esc(l.checked.by)}` : 'ยังไม่เช็ก'}</div>
       ${l.machines.map(m => {
-        const label = { unit: 'ยูนิต', light: 'ฉายแสง', surg: 'เครื่องผ่า' }[m.type];
+        const label = esc(m.label);
         if (m.status !== 'ok') return `<span class="${m.status}">${label}: ${m.status === 'stop' ? 'ห้ามใช้' : 'แจ้งซ่อม'}</span>`;
         if (m.unused) return `<span class="none">${label}: ไม่ได้ใช้</span>`;
         return l.checked ? `<span class="ok">${label}: ปกติ</span>` : `<span class="none">${label}: รอเช็ก</span>`;
