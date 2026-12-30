@@ -38,6 +38,14 @@ main{padding:16px 16px 28px}
 .card.failed{border:2px solid #E8B4AE}
 .head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 4px 0}
 .head h2{font-size:20px}
+/* หน้าเช็ก: เครื่องละหนึ่งหน้า สีประจำเครื่องไม่ซ้ำกับสีสถานะ */
+.k0{--k:#0A5C63}.k1{--k:#4A3A9E}
+.tabs{position:sticky;top:0;z-index:2;display:flex;gap:8px;background:#F1F5F8;padding:8px 0;margin:-8px 0 -4px}
+.tabs button{flex:1;min-width:0;min-height:56px;padding:6px 8px;border:2px solid var(--k);background:#fff;color:var(--k);line-height:1.3;font-size:16px;font-weight:700}
+.tabs small{display:block;font-size:13px;font-weight:400}.tabs [aria-current=step]{background:var(--k);color:#fff}
+.mach{display:flex;align-items:center;gap:14px;background:var(--k);color:#fff;border-radius:16px;padding:16px}
+.mach .ic{width:56px;height:56px;border-radius:14px;background:rgba(255,255,255,.18);display:grid;place-items:center;flex:none}.mach h2{font-size:28px;line-height:1.3}
+.stepbox{display:flex;flex-direction:column;gap:12px}.stepbox .card:not(.failed){border-left:6px solid var(--k)}
 .muted{color:var(--mute);font-size:14px}
 .between{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .badge{font-size:12px;font-weight:700;padding:3px 9px;border-radius:8px;white-space:nowrap}
@@ -967,7 +975,6 @@ const failed = (m, i) => i.input === 'number' ? answered(m, i) && Number(get(for
 const noted = (m, i) => String(get(form.notes, m.id, i.id) || '').trim() !== '';
 /* ข้อค่าแสงมีหมายเหตุอัตโนมัติ ข้ออื่นที่ไม่ผ่านต้องพิมพ์อาการ */
 const incomplete = (m, i) => !answered(m, i) || (i.input !== 'number' && failed(m, i) && !noted(m, i));
-const todo = () => used().flatMap(m => m.items.filter(i => incomplete(m, i)).map(i => `it-${m.id}-${i.id}`));
 
 function fields(m, i) {
   const at = `data-m="${m.id}" data-i="${esc(i.id)}"`;
@@ -997,7 +1004,8 @@ function machineHtml(m) {
   const passed = m.items.filter(i => i.input !== 'number' && get(form.answers, m.id, i.id) === 'ok');
   const shown = opened[m.id] ? passed : passed.slice(0, 5);
   const count = m.items.filter(i => answered(m, i)).length;
-  return `<div class="head"><h2>${esc(m.name)}</h2><span class="muted" id="count-${m.id}">${m.items.length} ข้อ · ตอบแล้ว ${count}</span></div>
+  const n = data.machines.length;
+  return `<div class="mach"><div class="ic">${svg(m.type === 'light' ? ICON.lamp : ICON.tooth, 34)}</div><div>${n > 1 ? `<div class="small">หน้า ${step() + 1} จาก ${n}</div>` : ''}<h2>${esc(m.name)}</h2><div class="small" id="count-${m.id}">${m.items.length} ข้อ · ตอบแล้ว ${count}</div></div></div>
     ${m.status !== 'ok' ? `<div class="card failed"><div class="between"><b>แจ้งไว้แล้ว รอซ่อม</b><span class="badge ${m.status}">${WORD[m.status]}</span></div>${m.open.map(t => `<div class="muted">${esc(t.text)}${t.note ? ': ' + esc(t.note) : ''}</div>`).join('')}</div>` : ''}
     ${m.last ? `<div class="warn">เช็กแล้ววันนี้ ${esc(m.last.time)} น. โดย ${esc(m.last.by)} ส่งซ้ำได้ถ้าพบปัญหาเพิ่ม</div>` : ''}
     ${m.skippable ? `<button type="button" class="unused" data-u="${m.id}" aria-pressed="${!!form.unused[m.id]}">ไม่ได้ใช้วันนี้ (ไม่มีเคส)</button>` : ''}
@@ -1006,6 +1014,10 @@ function machineHtml(m) {
       ${passed.length > 5 ? `<button type="button" class="more" data-more="${m.id}">${opened[m.id] ? 'พับข้อที่ผ่านแล้ว' : `อีก ${passed.length - 5} ข้อที่ผ่านแล้ว`}</button>` : ''}</div>` : ''}
     ${m.items.filter(i => !passed.includes(i)).map(i => itemCard(m, i)).join('')}`}`;
 }
+
+const step = () => Math.min(form.step || 0, data.machines.length - 1);
+const left = m => form.unused[m.id] ? 0 : m.items.filter(i => incomplete(m, i)).length;
+const toStep = n => { form.step = n; save(); renderCheck(); scrollTo(0, $('#app').getBoundingClientRect().top + scrollY); };
 
 function renderCheck() {
   const saved = keep('localStorage', 'checker') || '';
@@ -1023,9 +1035,12 @@ function renderCheck() {
       : `<div class="who"><div class="av">${esc(initial(form.by))}</div><div class="grow"><b>${esc(form.by)}</b><div class="small">มือถือเครื่องนี้จำชื่อไว้แล้ว</div></div><button type="button" id="change">เปลี่ยน</button></div>`}
     <div><div class="row small"><span id="done">ตอบแล้ว ${done} จาก ${items} ข้อ</span><span id="bad">ไม่ผ่าน ${bad} ข้อ</span></div>
       <div class="bar"><div id="fill" style="width:${items ? done / items * 100 : 100}%"></div></div></div>`);
-  page(data.machines.map(machineHtml).join(''),
-    `<div class="send"><div class="col"><div id="err" role="alert"></div><button type="button" id="send" class="primary"></button>
-     ${data.machines.length > 1 ? `<span class="muted" style="text-align:center">ส่งครั้งเดียวทุกเครื่องในห้องนี้</span>` : ''}</div></div>`);
+  const at = step(), all = data.machines, last = at === all.length - 1;
+  page(`${all.length > 1 ? `<nav class="tabs" aria-label="เครื่องในห้องนี้">${all.map((m, n) => `<button type="button" class="k${n % 2}" data-step="${n}" ${n === at ? 'aria-current="step"' : ''}>${n + 1}. ${esc(m.name)}<small id="left-${m.id}"></small></button>`).join('')}</nav>` : ''}
+    <div class="stepbox k${at % 2}">${machineHtml(all[at])}</div>`,
+    `<div class="send"><div class="col"><div id="err" role="alert"></div><button type="button" id="${last ? 'send' : 'next'}" class="primary"></button>
+     ${at ? `<button type="button" class="link" id="prev">‹ กลับไป ${esc(all[at - 1].name)}</button>` : ''}
+     ${last && all.length > 1 ? `<span class="muted" style="text-align:center">ส่งครั้งเดียวทุกเครื่องในห้องนี้</span>` : ''}</div></div>`);
   $$('input[data-num]').forEach(judge);
   progress();
   bindCheck();
@@ -1047,13 +1062,16 @@ function judge(n) {
 function progress() {
   let items = 0, done = 0, bad = 0;
   used().forEach(m => m.items.forEach(i => { items++; if (answered(m, i)) done++; if (failed(m, i)) bad++; }));
-  data.machines.forEach(m => { $('#count-' + m.id).textContent = `${m.items.length} ข้อ · ตอบแล้ว ${m.items.filter(i => answered(m, i)).length}`; });
+  const now = data.machines[step()];
+  $('#count-' + now.id).textContent = `${now.items.length} ข้อ · ตอบแล้ว ${now.items.filter(i => answered(now, i)).length}`;
+  if (data.machines.length > 1) data.machines.forEach(m => { $('#left-' + m.id).textContent = form.unused[m.id] ? 'ไม่ได้ใช้วันนี้' : left(m) ? `เหลือ ${left(m)} ข้อ` : '✓ ครบแล้ว'; });
   $('#done').textContent = `ตอบแล้ว ${done} จาก ${items} ข้อ`;
   $('#bad').textContent = `ไม่ผ่าน ${bad} ข้อ`;
   $('#fill').style.width = (items ? done / items * 100 : 100) + '%';
-  const left = todo().length;
-  $('#send').textContent = `ส่งผล${data.title}` + (left ? ` (เหลือ ${left} ข้อ)` : '');
-  $('#send').classList.toggle('wait', !!left);
+  const next = data.machines[step() + 1], n = next ? left(now) : data.machines.reduce((sum, m) => sum + left(m), 0);
+  const b = $(next ? '#next' : '#send');
+  b.textContent = (next ? `ถัดไป: ${next.name}` : `ส่งผล${data.title}`) + (n ? ` (เหลือ ${n} ข้อ)` : '');
+  b.classList.toggle('wait', !!n);
 }
 
 function bindCheck() {
@@ -1085,7 +1103,15 @@ function bindCheck() {
   $$('textarea[data-m]').forEach(n => n.oninput = () => { put(form.notes, n.dataset.m, n.dataset.i, n.value); save(); progress(); });
   $$('input[type=file]').forEach(f => f.onchange = () => shrink(f.files[0]).then(url => { put(photos, f.dataset.m, f.dataset.i, url); redraw(); },
     () => { $('#err').innerHTML = '<div class="err">เปิดรูปนี้ไม่ได้ ลองถ่ายใหม่</div>'; }));
-  $('#send').onclick = submit;
+  $$('button[data-step]').forEach(b => b.onclick = () => toStep(Number(b.dataset.step)));
+  if ($('#prev')) $('#prev').onclick = () => { if (Date.now() >= lockUntil) toStep(step() - 1); };
+  if ($('#next')) $('#next').onclick = () => {
+    if (!ready(data.machines[step()])) return;
+    /* ปุ่มส่งผลขึ้นมาแทนที่ปุ่มถัดไป กันแตะซ้ำแล้วส่งเลยหรือย้อนกลับ */
+    lockUntil = Date.now() + 400;
+    toStep(step() + 1);
+  };
+  if ($('#send')) $('#send').onclick = submit;
 }
 
 /* ย่อรูปในมือถือก่อนส่ง ให้ด้านยาวไม่เกิน 1280 พิกเซล */
@@ -1106,15 +1132,21 @@ function shrink(file) {
   });
 }
 
+const err = t => { $('#err').innerHTML = `<div class="err">${esc(t)}</div>`; };
+/* ตรวจชื่อและข้อที่ค้าง ของเครื่องเดียวหรือทุกเครื่อง แล้วพาไปข้อแรกที่ค้าง */
+function ready(only) {
+  if (!form.by.trim()) { err('กรุณาเลือกชื่อผู้เช็ก'); scrollTo(0, 0); return false; }
+  const at = data.machines.findIndex(m => (!only || m === only) && left(m));
+  if (at < 0) return true;
+  if (at !== step()) toStep(at);
+  err('ยังมีข้อที่ไม่ได้เลือก หรือข้อไม่ผ่านที่ยังไม่ได้อธิบาย');
+  const m = data.machines[at];
+  document.getElementById(`it-${m.id}-${m.items.find(i => incomplete(m, i)).id}`).scrollIntoView({ block: 'center' });
+  return false;
+}
+
 function submit() {
-  const err = t => { $('#err').innerHTML = `<div class="err">${esc(t)}</div>`; };
-  if (!form.by.trim()) { err('กรุณาเลือกชื่อผู้เช็ก'); scrollTo(0, 0); return; }
-  const left = todo();
-  if (left.length) {
-    err('ยังมีข้อที่ไม่ได้เลือก หรือข้อไม่ผ่านที่ยังไม่ได้อธิบาย');
-    document.getElementById(left[0]).scrollIntoView({ block: 'center' });
-    return;
-  }
+  if (Date.now() < lockUntil || !ready()) return;
   const b = $('#send');
   b.disabled = true; b.textContent = 'กำลังบันทึก…';
   call('apiSubmit', data.loc, BOOT.k, { by: form.by, answers: form.answers, notes: form.notes, unused: form.unused, photos }).then(r => {
@@ -1145,7 +1177,7 @@ function renderDone(r) {
       <button type="button" class="link" id="edit">แก้ผลการเช็ก${esc(r.title)}</button>
       <div class="muted">ถ้ากดไม่ผ่านผิด ให้บอกทันตแพทย์ปิดเรื่องในหน้าสรุป</div></div>`);
   if ($('#home')) $('#home').onclick = () => go('home');
-  $('#edit').onclick = () => call('apiCheckData', data.loc, BOOT.k).then(d => { data = d; renderCheck(); scrollTo(0, 0); }, fail);
+  $('#edit').onclick = () => call('apiCheckData', data.loc, BOOT.k).then(d => { data = d; form.step = 0; renderCheck(); scrollTo(0, 0); }, fail);
   scrollTo(0, 0);
 }
 
@@ -1169,6 +1201,7 @@ const ICON = {
   check: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',
   repair: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',
   history: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  lamp: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
   tooth: '<path d="M12 5.5c-1.6-1.6-4.5-2-6.2-.4C4 6.8 4.3 9.6 5 12c.6 2 1 4.5 1.6 6.6.3 1.1 1.8 1.2 2.2.1L10 15.5c.4-1 1.6-1 2 0l1.2 3.2c.4 1.1 1.9 1 2.2-.1.6-2.1 1-4.6 1.6-6.6.7-2.4 1-5.2-.8-6.9-1.7-1.6-4.6-1.2-6.2.4z"/>'
 };
 ICON.settings = '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>';
