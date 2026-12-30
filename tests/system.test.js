@@ -358,3 +358,41 @@ test('Staff: ผู้ช่วยขึ้นในหน้าเช็ก ท
   assert.deepStrictEqual(Array.from(w.gs.apiCheckData('room-1', w.key).staff), ['ก', 'ข', 'ค']);
   assert.deepStrictEqual(Array.from(w.gs.apiDashboard('4321').viewers), ['ง', 'จ']);
 });
+
+test('ประวัติ: เก็บผลรายข้อพร้อมชื่อเดิม แม้แก้ Checklist ภายหลัง', () => {
+  const w = world();
+  submit(w, 'room-1', ['U07']);
+  w.sheets.Checklist.rows.find(r => r[1] === 'U07')[2] = 'ชื่อใหม่';
+  w.date = '2027-01-05';
+  submit(w, 'room-1');
+  submit(w, 'room-2');
+  const day = w.gs.apiHistory('4321', '2027-01-04', '');
+  assert.strictEqual(day.length, 1);
+  assert.deepStrictEqual(Array.from(day[0].machines, m => m.result), ['stop', 'ok']);
+  const rows = w.gs.apiHistoryDetail('4321', day[0].date, day[0].time, day[0].loc);
+  assert.strictEqual(rows.length, 18);
+  const bad = rows.filter(r => r.result === 'ไม่ผ่าน');
+  assert.deepStrictEqual([bad.length, bad[0].itemName, bad[0].note], [1, 'Suction และ High power suction', 'อาการทดสอบ']);
+  assert.strictEqual(rows.find(r => r.item === 'L04').note, '1000 mW/cm²');
+  assert.deepStrictEqual(Array.from(w.gs.apiHistory('4321', '', 'U1'), e => e.date), ['2027-01-05', '2027-01-04']);
+  assert.strictEqual(w.gs.apiHistoryDetail('4321', '2027-01-05', '08:10', 'room-2').length, 18);
+});
+
+test('ประวัติ: ต้องมี PIN และชีตรุ่นก่อนที่ไม่มีแท็บ History ยังส่งผลได้', () => {
+  const w = world();
+  assert.throws(() => w.gs.apiHistory('0000', '2027-01-04', ''));
+  assert.throws(() => w.gs.apiHistoryDetail('0000', '2027-01-04', '08:10', 'room-1'));
+  delete w.sheets.History;
+  assert.strictEqual(w.gs.apiHistoryDetail('4321', '2027-01-04', '08:10', 'room-1').length, 0);
+  submit(w, 'room-1');
+  assert.deepStrictEqual(w.sheets.History.rows[0].slice(0, 3), ['date', 'time', 'loc']);
+  assert.strictEqual(w.sheets.History.rows.length, 19);
+  assert.strictEqual(w.gs.apiDashboard('4321').key, w.key);
+  assert.strictEqual(w.gs.apiCheckData('room-1', w.key).key, undefined);
+});
+
+test('ประวัติ: ไม่ได้ใช้วันนี้บันทึกหนึ่งแถว', () => {
+  const w = world();
+  w.gs.apiSubmit('surg-1', w.key, { by: 'ก', unused: { S1: true } });
+  assert.deepStrictEqual(Array.from(w.gs.apiHistoryDetail('4321', w.date, '08:10', 'surg-1'), r => r.result), ['ไม่ได้ใช้']);
+});

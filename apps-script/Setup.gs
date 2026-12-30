@@ -16,10 +16,7 @@ function setup() {
   var ss = SpreadsheetApp.getActive();
   Object.keys(SHEETS).forEach(function (name) {
     if (ss.getSheetByName(name)) return;
-    var s = ss.insertSheet(name);
-    s.getRange(1, 1, s.getMaxRows(), SHEETS[name].length).setNumberFormat('@');
-    s.getRange(1, 1, 1, SHEETS[name].length).setValues([SHEETS[name]]).setFontWeight('bold');
-    s.setFrozenRows(1);
+    var s = makeSheet_(name);
     var defaults = { Types: DEFAULT_TYPES, Machines: DEFAULT_MACHINES, Checklist: DEFAULT_CHECKLIST, Staff: defaultStaff() }[name];
     if (defaults) s.getRange(2, 1, defaults.length, SHEETS[name].length).setValues(defaults);
   });

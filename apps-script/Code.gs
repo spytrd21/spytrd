@@ -6,6 +6,7 @@ var SHEETS = {
   Types: ['type', 'name', 'short', 'place', 'skippable', 'active'],
   Machines: ['id', 'type', 'no', 'name', 'active'],
   Checks: ['date', 'time', 'loc', 'machine', 'by', 'result', 'fails', 'light'],
+  History: ['date', 'time', 'loc', 'machine', 'machineName', 'item', 'itemName', 'result', 'note', 'by'],
   Baseline: ['machine', 'value', 'date', 'by'],
   Tickets: ['id', 'machine', 'item', 'text', 'level', 'note', 'openedAt', 'openedBy', 'status', 'sentAt', 'closedAt', 'closedBy', 'notified', 'photo'],
   Checklist: ['type', 'id', 'name', 'pass', 'level', 'input'],
@@ -31,6 +32,34 @@ function sheet_(name) {
   var s = SpreadsheetApp.getActive().getSheetByName(name);
   if (!s) throw new Error('ยังไม่ได้รัน setup (ไม่พบแท็บ ' + name + ')');
   return s;
+}
+
+function makeSheet_(name) {
+  var s = SpreadsheetApp.getActive().insertSheet(name);
+  s.getRange(1, 1, s.getMaxRows(), SHEETS[name].length).setNumberFormat('@');
+  s.getRange(1, 1, 1, SHEETS[name].length).setValues([SHEETS[name]]).setFontWeight('bold');
+  s.setFrozenRows(1);
+  return s;
+}
+
+/* ชีตที่ติดตั้งก่อนมีแท็บ History จะได้แท็บนี้เองเมื่อส่งผลครั้งแรก */
+function addDetails_(rows) {
+  if (!SpreadsheetApp.getActive().getSheetByName('History')) makeSheet_('History');
+  append_('History', rows);
+}
+
+/* แท็บนี้โตเร็ว จึงหาช่วงแถวของวันจากคอลัมน์แรก แล้วอ่านเฉพาะช่วงนั้น */
+function details_(date, time, loc) {
+  var s = SpreadsheetApp.getActive().getSheetByName('History'), head = SHEETS.History;
+  if (!s || s.getLastRow() < 2) return [];
+  var days = s.getRange(1, 1, s.getLastRow(), 1).getValues().map(function (r) { return cell_(r[0]); });
+  var first = days.indexOf(date), last = days.lastIndexOf(date);
+  if (first < 1) return [];
+  return s.getRange(first + 1, 1, last - first + 1, head.length).getValues().map(function (row) {
+    var o = {};
+    head.forEach(function (h, i) { o[h] = cell_(row[i]); });
+    return o;
+  }).filter(function (o) { return o.date === date && o.time === time && o.loc === loc; });
 }
 
 function cell_(v) {
@@ -78,6 +107,7 @@ function store_() {
     getChecks: function () { return read_('Checks'); },
     getTickets: function () { return read_('Tickets'); },
     addChecks: function (rows) { append_('Checks', rows); },
+    addDetails: addDetails_,
     addTickets: function (rows) { append_('Tickets', rows); },
     updateTicket: function (id, patch) {
       var s = sheet_('Tickets'), head = SHEETS.Tickets;
@@ -182,7 +212,24 @@ function apiPhoto(pin, ticketId) {
 
 function apiDashboard(pin) {
   requirePin_(pin);
-  return svcDashboard(store_(), now_());
+  return board_();
+}
+
+/* ผู้ที่มี PIN เปิดหน้าเช็กจากหน้าหลักได้ จึงได้กุญแจลิงก์เดียวกับใน QR */
+function board_() {
+  var d = svcDashboard(store_(), now_());
+  d.key = prop_('CHECK_KEY');
+  return d;
+}
+
+function apiHistory(pin, date, machine) {
+  requirePin_(pin);
+  return svcHistory(store_(), String(date), String(machine || ''));
+}
+
+function apiHistoryDetail(pin, date, time, loc) {
+  requirePin_(pin);
+  return details_(String(date), String(time), String(loc));
 }
 
 function apiTicket(pin, id, action, by) {
@@ -190,7 +237,7 @@ function apiTicket(pin, id, action, by) {
   return locked_(function () {
     svcTicket(store_(), String(id), String(action), by, now_());
     SpreadsheetApp.flush();
-    return svcDashboard(store_(), now_());
+    return board_();
   });
 }
 
@@ -199,7 +246,7 @@ function apiBaseline(pin, machine, value, by) {
   return locked_(function () {
     svcBaseline(store_(), String(machine), value, by, now_());
     SpreadsheetApp.flush();
-    return svcDashboard(store_(), now_());
+    return board_();
   });
 }
 

@@ -20,14 +20,14 @@ var DEFAULT_MACHINES = (function () {
    ระดับ: stop = ห้ามใช้, repair = แจ้งซ่อม, tell = แจ้งทันตแพทย์ก่อนใช้ (ไม่เปิดเรื่องซ่อม) */
 var DEFAULT_CHECKLIST = [
   ['unit', 'U01', 'เปิดสวิตช์หลัก', 'แผงควบคุมติด ไม่มีไฟหรือเสียงเตือน', 'stop', ''],
-  ['unit', 'U02', 'แรงดันลมและน้ำ', 'เข็มเกจอยู่ในช่วงปกติ ไม่มีเสียงลมรั่ว', 'stop', ''],
+  ['unit', 'U02', 'แรงดันลมและน้ำ', 'แรงลมอยู่ในช่วงปกติ ไม่มีเสียงลมรั่ว', 'stop', ''],
   ['unit', 'U03', 'ขวดน้ำของยูนิต', 'เติมน้ำสะอาดตามที่ฝ่ายกำหนด ขันแน่น ไม่รั่ว', 'repair', ''],
-  ['unit', 'U04', 'ไล่น้ำในสาย 2 นาที', 'เปิดน้ำหัวกรอ 3-way syringe และที่เติมน้ำบ้วนปาก ครบ 2 นาที', 'repair', ''],
-  ['unit', 'U05', '3-way syringe', 'ลม น้ำ และสเปรย์ออกปกติ ไม่มีน้ำปนในลม', 'repair', ''],
-  ['unit', 'U06', 'หัวกรอเร็วและหัวกรอช้า', 'หมุนเรียบ ไม่มีเสียงผิด น้ำสเปรย์ออก ไฟที่หัวติด (ถ้ามี)', 'stop', ''],
-  ['unit', 'U07', 'ที่ดูดน้ำลายและที่ดูดแรง', 'แรงดูดดีทั้งสองสาย', 'stop', ''],
-  ['unit', 'U08', 'ตัวกรองดูดและกระโถน', 'สะอาด ไม่อุดตัน น้ำไหลลงดี', 'repair', ''],
-  ['unit', 'U09', 'เก้าอี้และแป้นเท้า', 'ขึ้นลง เอนหลัง กลับตำแหน่ง และหยุดทันทีเมื่อปล่อยปุ่ม', 'stop', ''],
+  ['unit', 'U04', 'ไล่น้ำในสาย 2 นาที', 'เปิดไล่น้ำหัวกรอ, Triple Syringe ,และที่เติมน้ำบ้วนปาก', 'repair', ''],
+  ['unit', 'U05', 'Triple syringe', 'ลม น้ำ และสเปรย์ออกปกติ ไม่มีน้ำปนในลม', 'repair', ''],
+  ['unit', 'U06', 'หัวกรอเร็วและหัวกรอช้า', 'หมุน ไม่มีเสียงผิดปกติ น้ำสเปรย์ออก ไฟที่หัวติด (ถ้ามี)', 'stop', ''],
+  ['unit', 'U07', 'Suction และ High power suction', 'แรงดูดดีทั้งสองสาย', 'stop', ''],
+  ['unit', 'U08', 'ตัวกรองดูดและอ่างบ้วนปาก', 'สะอาด ไม่อุดตัน น้ำไหลลงดี', 'repair', ''],
+  ['unit', 'U09', 'เตียงและแป้นเท้า', 'ขึ้นลง เอนหลัง กลับตำแหน่ง และหยุดทันทีเมื่อปล่อยปุ่ม', 'stop', ''],
   ['unit', 'U10', 'ไฟส่องปาก', 'ติด ปรับความสว่างและตำแหน่งได้', 'repair', ''],
   ['unit', 'U11', 'รอยรั่วซึม', 'ไม่มีน้ำหรือลมรั่วใต้ยูนิตและตามข้อต่อ', 'stop', ''],
   ['unit', 'U12', 'ความสะอาด', 'เช็ดฆ่าเชื้อพื้นผิวและติดแผ่นกันเปื้อนแล้ว', 'repair', ''],
@@ -195,12 +195,20 @@ function svcSubmit(store, loc, payload, now) {
   var by = cleanText(payload && payload.by, 60);
   if (!by) throw new Error('กรุณาระบุชื่อผู้เช็ก');
   var cfg = store.getConfig(), list = store.getChecklist(), tickets = store.getTickets();
-  var rows = [], added = [], notices = [], photos = [];
+  var rows = [], added = [], notices = [], photos = [], details = [];
+  /* เก็บชื่อข้อ ณ วันที่เช็ก แก้ Checklist ภายหลังแล้วประวัติเดิมไม่เปลี่ยน */
+  function detail(m, item, result, note) {
+    details.push({
+      date: now.date, time: now.time, loc: loc, machine: m.id, machineName: m.name,
+      item: item ? item.id : '', itemName: item ? item.name : '', result: result, note: note, by: by
+    });
+  }
   machinesFor(cfg, loc).forEach(function (m) {
     var row = { date: now.date, time: now.time, loc: loc, machine: m.id, by: by, result: 'ok', fails: '', light: '' };
     rows.push(row);
     if (cfg.types[m.type].skippable && (payload.unused || {})[m.id]) {
       row.result = 'unused';
+      detail(m, null, 'ไม่ได้ใช้', '');
       return;
     }
     var ans = (payload.answers || {})[m.id] || {};
@@ -222,6 +230,7 @@ function svcSubmit(store, loc, payload, now) {
         failed = ans[item.id] === 'fail';
         if (failed && !note) throw new Error('กรุณาอธิบายอาการ: ' + m.name + ' - ' + item.name);
       }
+      detail(m, item, failed ? 'ไม่ผ่าน' : 'ผ่าน', failed || item.input !== 'number' ? (failed ? note : '') : row.light + ' mW/cm²');
       if (!failed) return;
       fails.push(item.name + (note ? ' (' + note + ')' : ''));
       if (item.level === 'tell') {
@@ -249,6 +258,7 @@ function svcSubmit(store, loc, payload, now) {
     row.fails = fails.join('; ');
   });
   store.addChecks(rows);
+  store.addDetails(details);
   if (added.length) store.addTickets(added);
   var all = store.getTickets();
   return {
@@ -268,6 +278,23 @@ function svcSubmit(store, loc, payload, now) {
     notified: '',
     notices: notices
   };
+}
+
+/* รายวัน (ระบุวัน) หรือรายเครื่อง (ระบุเครื่อง 30 ครั้งล่าสุด) การส่งหนึ่งครั้ง = หนึ่งรายการ ใหม่สุดอยู่บน */
+function svcHistory(store, date, machine) {
+  var cfg = store.getConfig(), out = [], seen = {};
+  store.getChecks().forEach(function (c) {
+    if (machine ? c.machine !== machine : c.date !== date) return;
+    var key = [c.date, c.time, c.loc, c.by].join('|');
+    if (!seen[key]) out.push(seen[key] = { date: c.date, time: c.time, loc: c.loc, by: c.by, title: placeName(cfg, c.loc, c.machine), machines: [] });
+    seen[key].machines.push({ id: c.machine, name: machineName(cfg, c.machine), result: c.result, fails: c.fails, light: c.light });
+  });
+  out.sort(function (a, b) { return a.date + a.time < b.date + b.time ? 1 : a.date + a.time > b.date + b.time ? -1 : 0; });
+  return machine ? out.slice(0, 30) : out;
+}
+
+function placeName(cfg, loc, machine) {
+  return loc.indexOf('room-') === 0 ? 'ห้อง ' + loc.slice(5) : machineName(cfg, machine);
 }
 
 /* แท็บ Staff: role ว่างหรือมีคำว่า "ผู้ช่วย" = ผู้เช็ก, อื่น ๆ (ทันตแพทย์ หัวหน้า) = ผู้ดูรายงาน */
@@ -291,8 +318,10 @@ function svcDashboard(store, now) {
   var rank = { stop: 0, repair: 1 };
   return {
     date: now.date,
+    time: now.time,
     problems: cfg.problems,
     viewers: store.getStaff().viewers,
+    machines: cfg.machines.map(function (m) { return { id: m.id, name: machineName(cfg, m.id) }; }),
     locations: locations(cfg).map(function (loc) {
       var last = null;
       checks.forEach(function (c) { if (c.loc === loc && c.date === now.date) last = c; });

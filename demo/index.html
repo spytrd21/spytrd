@@ -64,36 +64,65 @@ img.shot{max-width:100%;max-height:220px;border-radius:12px;align-self:flex-star
 .counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .counts div{border-radius:12px;padding:10px;font-size:13px;background:rgba(255,255,255,.14)}
 .counts b{display:block;font-size:26px}.counts .c1{background:var(--bad)}.counts .c2{background:var(--fix)}
-.tabs,.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
 .chips button{border-radius:999px;font-weight:500;font-size:14px}
-.chips button[aria-pressed=true],.tabs button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
-.tabs button{flex:1}
+.chips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
 .steps{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);flex-wrap:wrap}
 .steps span.s{padding:3px 8px;border-radius:6px;background:var(--line)}.steps span.s.on{background:var(--ink);color:#fff}
 .act{border-color:var(--ink)}
 .link{background:none;border:0;color:var(--teal);text-decoration:underline;font-weight:400}
-.rooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.room{border-radius:16px;padding:12px;background:#fff;display:flex;flex-direction:column;gap:6px}
-.room.miss,.central.miss{background:var(--red);color:#fff;box-shadow:0 0 0 3px #F6C6C1}
-.room.miss .muted,.central.miss .muted{color:#fff}
-.room h3{font-size:18px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+body.wide .col{max-width:1200px}
+#top.home{background:var(--teal2);color:#fff}
+.brand{display:flex;gap:12px;align-items:center}
+.brand .logo{width:44px;height:44px;flex:none;border-radius:12px;background:var(--teal);display:flex;align-items:center;justify-content:center}
+#top .brand h1{font-size:20px;line-height:1.3}
+.homehead{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+.cta{background:#fff;color:var(--teal2);border:0;min-height:52px;display:flex;gap:10px;align-items:center;justify-content:center;font-weight:700;flex:0 1 auto}
+.box{background:#fff;border:1px solid #DCE3E8;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:4px}
+.box h2,.sec h2{font-size:20px}
+.sec{display:flex;flex-direction:column;gap:12px;margin-top:8px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.kpis b{font-size:36px;line-height:1.2}.kpis b small{font-size:18px}
+.track{height:8px;background:#E3EAEE;border-radius:4px;margin-top:6px}.track div{height:8px;background:var(--teal);border-radius:4px}
+.rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.room{border-radius:14px;padding:16px;background:#fff;border:1px solid #DCE3E8;display:flex;flex-direction:column;gap:8px}
+.room.b-repair{border-color:#E8C9A6}.room.b-stop{border-color:#E6B5B1}
+.room.miss{background:#FCECEA;border:2px solid var(--bad)}.room.miss h3,.room.miss .muted{color:var(--bad)}
+.room h3{font-size:20px}
+.room button{margin-top:auto}
+.solid{color:#fff;font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.s-ok{background:var(--ok)}.s-repair{background:var(--fix)}.s-stop,.s-miss{background:var(--bad)}.s-none{background:var(--mute)}
+.pair{display:flex;justify-content:space-between;gap:8px;font-size:15px}
+.t-ok{color:var(--ok)}.t-repair{color:var(--fix)}.t-stop{color:var(--bad)}.t-none{color:var(--mute)}
+.split{display:grid;grid-template-columns:1fr 2fr;gap:16px;align-items:start}
+.rowline{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-top:1px solid #E3EAEE}
+.rowline>div:first-child{flex:1 1 180px}
+.menu{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.menu button{text-align:left;padding:16px;border:1px solid #DCE3E8;border-radius:14px;min-height:88px}
+.menu button.main{background:var(--teal);color:#fff}.menu small{display:block;font-weight:400;font-size:14px;opacity:.85}
 .dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
-.d-ok{background:var(--ok)}.d-repair{background:#D97706}.d-stop{background:var(--bad)}.d-none{background:#9AA9B8}
-.line{display:flex;align-items:center;gap:8px;font-size:13px}
-.central{background:#fff;border-radius:16px;padding:14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
-.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute)}.legend span{display:flex;align-items:center;gap:6px}
+.d-ok{background:var(--ok)}.d-repair{background:var(--fix)}.d-stop{background:var(--bad)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--mute)}.legend span{display:flex;align-items:center;gap:6px}
+#nav{position:sticky;bottom:0;background:#fff;border-top:1px solid #DCE3E8;padding:6px 4px calc(8px + env(safe-area-inset-bottom,0px))}
+#nav div{max-width:620px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#nav button{border:0;background:none;color:var(--mute);font-size:12px;font-weight:500;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px}
+#nav button[aria-current=page]{color:var(--teal2);font-weight:700}
+.days{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px}
+.res{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.res.no{color:var(--bad)}.res b{white-space:nowrap}
+@media(max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.kpis b{font-size:28px}.kpis b small{font-size:16px}.split{grid-template-columns:minmax(0,1fr)}.rooms{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.room{padding:12px}.room h3{font-size:17px}.room .pair{font-size:13px;flex-wrap:wrap;gap:0 6px}.room .between{flex-direction:column;gap:4px}.cta{flex:1 1 100%}.menu{grid-template-columns:minmax(0,1fr)}.menu .dup{display:none}}
 .base{display:grid;grid-template-columns:minmax(0,1fr) 110px auto;gap:8px;align-items:center}
 .qr{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
 .label{background:#fff;border:3px solid var(--teal);border-radius:20px;padding:16px;text-align:center;break-inside:avoid;display:flex;flex-direction:column;gap:8px;align-items:center}
 .label h3{font-size:40px;line-height:1.1}.label .code{display:flex;justify-content:center;overflow-wrap:anywhere;font-size:12px}
-@media print{#top,.tools,.demobar{display:none!important}body{background:#fff}}
+@media print{#top,#foot,.tools,.demobar{display:none!important}body{background:#fff}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
 <nav class="demobar" aria-label="เมนูหน้าทดลอง">
 <b>หน้าทดลอง ข้อมูลสมมติทั้งหมด ไม่ส่ง LINE จริง</b>
-<div><a href="#room-3">สแกน QR ห้อง 3</a><a href="#surg-2">สแกน QR เครื่องผ่า 2</a><a href="#dashboard">หน้าสรุป (PIN 1234)</a></div>
+<div><a href="#room-3">สแกน QR ห้อง 3</a><a href="#surg-2">สแกน QR เครื่องผ่า 2</a><a href="#dashboard">หน้าหลัก (PIN 1234)</a></div>
 <button type="button" id="addex">จำลอง: เพิ่มเครื่องผ่าฟันคุด 3 และเครื่อง Rotary ในชีต</button>
 </nav>
 <style>.demobar{background:#fff0cc;color:#3d2a00;padding:8px 16px;font-size:14px;text-align:center}.demobar div{display:flex;flex-wrap:wrap;justify-content:center;gap:0 16px}.demobar a{color:#0b5960;font-weight:600;padding:8px 0}</style>
@@ -131,14 +160,14 @@ var DEFAULT_MACHINES = (function () {
    ระดับ: stop = ห้ามใช้, repair = แจ้งซ่อม, tell = แจ้งทันตแพทย์ก่อนใช้ (ไม่เปิดเรื่องซ่อม) */
 var DEFAULT_CHECKLIST = [
   ['unit', 'U01', 'เปิดสวิตช์หลัก', 'แผงควบคุมติด ไม่มีไฟหรือเสียงเตือน', 'stop', ''],
-  ['unit', 'U02', 'แรงดันลมและน้ำ', 'เข็มเกจอยู่ในช่วงปกติ ไม่มีเสียงลมรั่ว', 'stop', ''],
+  ['unit', 'U02', 'แรงดันลมและน้ำ', 'แรงลมอยู่ในช่วงปกติ ไม่มีเสียงลมรั่ว', 'stop', ''],
   ['unit', 'U03', 'ขวดน้ำของยูนิต', 'เติมน้ำสะอาดตามที่ฝ่ายกำหนด ขันแน่น ไม่รั่ว', 'repair', ''],
-  ['unit', 'U04', 'ไล่น้ำในสาย 2 นาที', 'เปิดน้ำหัวกรอ 3-way syringe และที่เติมน้ำบ้วนปาก ครบ 2 นาที', 'repair', ''],
-  ['unit', 'U05', '3-way syringe', 'ลม น้ำ และสเปรย์ออกปกติ ไม่มีน้ำปนในลม', 'repair', ''],
-  ['unit', 'U06', 'หัวกรอเร็วและหัวกรอช้า', 'หมุนเรียบ ไม่มีเสียงผิด น้ำสเปรย์ออก ไฟที่หัวติด (ถ้ามี)', 'stop', ''],
-  ['unit', 'U07', 'ที่ดูดน้ำลายและที่ดูดแรง', 'แรงดูดดีทั้งสองสาย', 'stop', ''],
-  ['unit', 'U08', 'ตัวกรองดูดและกระโถน', 'สะอาด ไม่อุดตัน น้ำไหลลงดี', 'repair', ''],
-  ['unit', 'U09', 'เก้าอี้และแป้นเท้า', 'ขึ้นลง เอนหลัง กลับตำแหน่ง และหยุดทันทีเมื่อปล่อยปุ่ม', 'stop', ''],
+  ['unit', 'U04', 'ไล่น้ำในสาย 2 นาที', 'เปิดไล่น้ำหัวกรอ, Triple Syringe ,และที่เติมน้ำบ้วนปาก', 'repair', ''],
+  ['unit', 'U05', 'Triple syringe', 'ลม น้ำ และสเปรย์ออกปกติ ไม่มีน้ำปนในลม', 'repair', ''],
+  ['unit', 'U06', 'หัวกรอเร็วและหัวกรอช้า', 'หมุน ไม่มีเสียงผิดปกติ น้ำสเปรย์ออก ไฟที่หัวติด (ถ้ามี)', 'stop', ''],
+  ['unit', 'U07', 'Suction และ High power suction', 'แรงดูดดีทั้งสองสาย', 'stop', ''],
+  ['unit', 'U08', 'ตัวกรองดูดและอ่างบ้วนปาก', 'สะอาด ไม่อุดตัน น้ำไหลลงดี', 'repair', ''],
+  ['unit', 'U09', 'เตียงและแป้นเท้า', 'ขึ้นลง เอนหลัง กลับตำแหน่ง และหยุดทันทีเมื่อปล่อยปุ่ม', 'stop', ''],
   ['unit', 'U10', 'ไฟส่องปาก', 'ติด ปรับความสว่างและตำแหน่งได้', 'repair', ''],
   ['unit', 'U11', 'รอยรั่วซึม', 'ไม่มีน้ำหรือลมรั่วใต้ยูนิตและตามข้อต่อ', 'stop', ''],
   ['unit', 'U12', 'ความสะอาด', 'เช็ดฆ่าเชื้อพื้นผิวและติดแผ่นกันเปื้อนแล้ว', 'repair', ''],
@@ -306,12 +335,20 @@ function svcSubmit(store, loc, payload, now) {
   var by = cleanText(payload && payload.by, 60);
   if (!by) throw new Error('กรุณาระบุชื่อผู้เช็ก');
   var cfg = store.getConfig(), list = store.getChecklist(), tickets = store.getTickets();
-  var rows = [], added = [], notices = [], photos = [];
+  var rows = [], added = [], notices = [], photos = [], details = [];
+  /* เก็บชื่อข้อ ณ วันที่เช็ก แก้ Checklist ภายหลังแล้วประวัติเดิมไม่เปลี่ยน */
+  function detail(m, item, result, note) {
+    details.push({
+      date: now.date, time: now.time, loc: loc, machine: m.id, machineName: m.name,
+      item: item ? item.id : '', itemName: item ? item.name : '', result: result, note: note, by: by
+    });
+  }
   machinesFor(cfg, loc).forEach(function (m) {
     var row = { date: now.date, time: now.time, loc: loc, machine: m.id, by: by, result: 'ok', fails: '', light: '' };
     rows.push(row);
     if (cfg.types[m.type].skippable && (payload.unused || {})[m.id]) {
       row.result = 'unused';
+      detail(m, null, 'ไม่ได้ใช้', '');
       return;
     }
     var ans = (payload.answers || {})[m.id] || {};
@@ -333,6 +370,7 @@ function svcSubmit(store, loc, payload, now) {
         failed = ans[item.id] === 'fail';
         if (failed && !note) throw new Error('กรุณาอธิบายอาการ: ' + m.name + ' - ' + item.name);
       }
+      detail(m, item, failed ? 'ไม่ผ่าน' : 'ผ่าน', failed || item.input !== 'number' ? (failed ? note : '') : row.light + ' mW/cm²');
       if (!failed) return;
       fails.push(item.name + (note ? ' (' + note + ')' : ''));
       if (item.level === 'tell') {
@@ -360,6 +398,7 @@ function svcSubmit(store, loc, payload, now) {
     row.fails = fails.join('; ');
   });
   store.addChecks(rows);
+  store.addDetails(details);
   if (added.length) store.addTickets(added);
   var all = store.getTickets();
   return {
@@ -379,6 +418,23 @@ function svcSubmit(store, loc, payload, now) {
     notified: '',
     notices: notices
   };
+}
+
+/* รายวัน (ระบุวัน) หรือรายเครื่อง (ระบุเครื่อง 30 ครั้งล่าสุด) การส่งหนึ่งครั้ง = หนึ่งรายการ ใหม่สุดอยู่บน */
+function svcHistory(store, date, machine) {
+  var cfg = store.getConfig(), out = [], seen = {};
+  store.getChecks().forEach(function (c) {
+    if (machine ? c.machine !== machine : c.date !== date) return;
+    var key = [c.date, c.time, c.loc, c.by].join('|');
+    if (!seen[key]) out.push(seen[key] = { date: c.date, time: c.time, loc: c.loc, by: c.by, title: placeName(cfg, c.loc, c.machine), machines: [] });
+    seen[key].machines.push({ id: c.machine, name: machineName(cfg, c.machine), result: c.result, fails: c.fails, light: c.light });
+  });
+  out.sort(function (a, b) { return a.date + a.time < b.date + b.time ? 1 : a.date + a.time > b.date + b.time ? -1 : 0; });
+  return machine ? out.slice(0, 30) : out;
+}
+
+function placeName(cfg, loc, machine) {
+  return loc.indexOf('room-') === 0 ? 'ห้อง ' + loc.slice(5) : machineName(cfg, machine);
 }
 
 /* แท็บ Staff: role ว่างหรือมีคำว่า "ผู้ช่วย" = ผู้เช็ก, อื่น ๆ (ทันตแพทย์ หัวหน้า) = ผู้ดูรายงาน */
@@ -402,8 +458,10 @@ function svcDashboard(store, now) {
   var rank = { stop: 0, repair: 1 };
   return {
     date: now.date,
+    time: now.time,
     problems: cfg.problems,
     viewers: store.getStaff().viewers,
+    machines: cfg.machines.map(function (m) { return { id: m.id, name: machineName(cfg, m.id) }; }),
     locations: locations(cfg).map(function (loc) {
       var last = null;
       checks.forEach(function (c) { if (c.loc === loc && c.date === now.date) last = c; });
@@ -521,9 +579,18 @@ function uncheckedToday(cfg, checks, date) {
   const viewers = [...names('ทันตแพทย์'), 'หัวหน้าสมมติ'];
   const seed = () => {
     const t = now().date;
-    const db = { checks: [], tickets: [], bases: [1, 2, 3, 4, 5, 6, 7, 8].map(n => ({ machine: 'L' + n, value: 1000, date: t, by: 'หัวหน้าสมมติ' })) };
+    const back = n => { const d = new Date(t + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
+    const db = { checks: [], details: [], tickets: [], bases: [1, 2, 3, 4, 5, 6, 7, 8].map(n => ({ machine: 'L' + n, value: 1000, date: t, by: 'หัวหน้าสมมติ' })) };
+    const bad = { U2: ['U07', 'ดูดแรงสูงเบามาก'], L5: ['L03', 'ปลายแท่งร้าว'], U7: ['U10', 'โคมไฟติด ๆ ดับ ๆ'] };
+    const check = (date, loc, s, time) => machinesFor(cfg, loc).forEach(m => {
+      const f = date === t && bad[m.id], light = m.type === 'light' ? 960 : '';
+      const item = f && list[m.type].find(i => i.id === f[0]);
+      db.checks.push({ date, time, loc, machine: m.id, by: staff[s], result: item ? item.level : 'ok', fails: item ? `${item.name} (${f[1]})` : '', light });
+      list[m.type].forEach(i => db.details.push({ date, time, loc, machine: m.id, machineName: m.name, item: i.id, itemName: i.name, result: i === item ? 'ไม่ผ่าน' : 'ผ่าน', note: i === item ? f[1] : i.input ? light + ' mW/cm²' : '', by: staff[s] }));
+    });
+    [2, 1].forEach(n => locations(cfg).forEach((loc, i) => check(back(n), loc, i, '08:' + pad(5 + i * 3))));
     [['room-1', 0, '08:05'], ['room-2', 1, '08:11'], ['room-4', 2, '08:02'], ['room-5', 3, '08:20'], ['room-7', 0, '08:14'], ['surg-1', 1, '08:25']]
-      .forEach(([loc, s, time]) => machinesFor(cfg, loc).forEach(m => db.checks.push({ date: t, time, loc, machine: m.id, by: staff[s], result: 'ok', fails: '', light: m.type === 'light' ? 960 : '' })));
+      .forEach(([loc, s, time]) => check(t, loc, s, time));
     const add = (machine, item, note, status, who) => {
       const i = list[{ U: 'unit', L: 'light', S: 'surg' }[machine[0]]].find(x => x.id === item);
       db.tickets.push({ id: 'seed-' + machine + item, machine, item, text: i.name, level: i.level, note, openedAt: t + ' 08:15', openedBy: who, status, sentAt: status === 'sent' ? t + ' 08:40 หัวหน้าสมมติ' : '', closedAt: '', closedBy: '', notified: '', photo: '' });
@@ -534,11 +601,11 @@ function uncheckedToday(cfg, checks, date) {
     return db;
   };
   let db;
-  try { db = JSON.parse(sessionStorage.getItem('demo-db5')); } catch (e) {}
+  try { db = JSON.parse(sessionStorage.getItem('demo-db6')); } catch (e) {}
   if (!db || db.day !== now().date) { db = seed(); db.day = now().date; }
   if (db.extra) addExample();
   window.demoAddExample = () => { addExample(); db.extra = true; persist(); };
-  const persist = () => { try { sessionStorage.setItem('demo-db5', JSON.stringify(db)); } catch (e) {} };
+  const persist = () => { try { sessionStorage.setItem('demo-db6', JSON.stringify(db)); } catch (e) {} };
   const store = {
     getConfig: () => cfg,
     getChecklist: () => list,
@@ -549,6 +616,7 @@ function uncheckedToday(cfg, checks, date) {
     getChecks: () => db.checks,
     getTickets: () => db.tickets.map(t => ({ ...t })),
     addChecks: r => db.checks.push(...r),
+    addDetails: r => db.details.push(...r),
     addTickets: r => db.tickets.push(...r),
     updateTicket: (id, patch) => Object.assign(db.tickets.find(t => t.id === id), patch)
   };
@@ -563,6 +631,8 @@ function uncheckedToday(cfg, checks, date) {
     },
     apiPhoto: (pin, id) => db.tickets.find(t => t.id === id).photo,
     apiDashboard: pin => { if (pin !== '1234') throw new Error('PIN ไม่ถูกต้อง (หน้าทดลองใช้ 1234)'); return svcDashboard(store, now()); },
+    apiHistory: (pin, date, machine) => svcHistory(store, date, machine),
+    apiHistoryDetail: (pin, date, time, loc) => db.details.filter(r => r.date === date && r.time === time && r.loc === loc),
     apiTicket: (pin, id, action, by) => { svcTicket(store, id, action, by, now()); return svcDashboard(store, now()); },
     apiBaseline: (pin, machine, value, by) => { svcBaseline(store, machine, value, by, now()); return svcDashboard(store, now()); },
     apiQr: () => locations(cfg).map(loc => ({ title: locTitle(cfg, loc), url: 'https://example.invalid/demo?loc=' + loc }))
@@ -586,11 +656,11 @@ const call = window.demoBackend || function (name, ...args) {
   return new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej)[name](...args));
 };
 const top_ = (cls, html) => { $('#top').className = cls; $('#top').innerHTML = `<div class="col">${html}</div>`; };
-const page = (html, foot) => { $('#app').innerHTML = html; $('#foot').innerHTML = foot || ''; };
+const page = (html, foot, wide) => { document.body.classList.toggle('wide', !!wide); $('#app').innerHTML = html; $('#foot').innerHTML = foot || ''; };
 const fail = e => { page(`<div class="err">${esc(e.message || e)}</div><button id="retry">ลองใหม่</button>`); $('#retry').onclick = () => show(BOOT); };
 
 /* ---------- 1. หน้าเช็กของผู้ช่วย ---------- */
-let data, form, photos = {}, opened = {}, lockUntil = 0;
+let pin = '', data, form, photos = {}, opened = {}, lockUntil = 0;
 const draftKey = () => 'draft:' + data.loc + ':' + data.date;
 const save = () => keep('sessionStorage', draftKey(), JSON.stringify(form));
 const get = (o, m, i) => (o[m] || {})[i];
@@ -649,7 +719,7 @@ function renderCheck() {
   const items = used().reduce((n, m) => n + m.items.length, 0);
   const done = used().reduce((n, m) => n + m.items.filter(i => answered(m, i)).length, 0);
   const bad = used().reduce((n, m) => n + m.items.filter(i => failed(m, i)).length, 0);
-  top_('teal', `<div class="row"><span class="small">เช็กเครื่องประจำวัน · ${day(data.date)}</span><span class="pill">เปิดจาก QR</span></div>
+  top_('teal', `<div class="row"><span class="small">เช็กเครื่องประจำวัน · ${day(data.date)}</span>${pin ? '<button type="button" id="home" class="pill" style="border:0;color:#fff">กลับหน้าหลัก</button>' : '<span class="pill">เปิดจาก QR</span>'}</div>
     <h1>${esc(data.title)}</h1>
     ${pick ? `<div class="who"><div class="grow"><label class="small" for="who">ชื่อผู้เช็ก</label>
         <select id="who"><option value="">เลือกชื่อ</option>${data.staff.map(n => `<option ${n === form.by ? 'selected' : ''}>${esc(n)}</option>`).join('')}<option value="*" ${other ? 'selected' : ''}>ชื่ออื่น (พิมพ์เอง)</option></select>
@@ -691,6 +761,7 @@ function progress() {
 }
 
 function bindCheck() {
+  if ($('#home')) $('#home').onclick = () => go('home');
   const redraw = () => { const y = scrollY; renderCheck(); scrollTo(0, y); };
   if ($('#who')) {
     $('#who').onchange = e => {
@@ -774,16 +845,18 @@ function renderDone(r) {
       ${m.light !== '' ? `<div class="muted">แสง ${Number(m.light).toLocaleString('th-TH')} mW/cm²</div>` : ''}</div>`).join('')}
     ${next.length ? `<div class="warn"><b>สิ่งที่ต้องทำต่อ</b>${next.map(n => `<div>${esc(n)}</div>`).join('')}</div>` : ''}
     <div style="text-align:center"><b>เช็กของคุณเสร็จแล้วสำหรับวันนี้</b><div class="muted">ปิดหน้านี้ได้เลย</div>
+      ${pin ? '<button type="button" id="home">กลับหน้าหลัก</button><br>' : ''}
       <button type="button" class="link" id="edit">แก้ผลการเช็ก${esc(r.title)}</button>
       <div class="muted">ถ้ากดไม่ผ่านผิด ให้บอกทันตแพทย์ปิดเรื่องในหน้าสรุป</div></div>`);
+  if ($('#home')) $('#home').onclick = () => go('home');
   $('#edit').onclick = () => call('apiCheckData', data.loc, BOOT.k).then(d => { data = d; renderCheck(); scrollTo(0, 0); }, fail);
   scrollTo(0, 0);
 }
 
 /* ---------- 3–4. หน้าของทันตแพทย์และหัวหน้าฝ่าย ---------- */
-let pin = '', tab = 'repair', filter = 'all', dash, manager = keep('localStorage', 'manager') || '';
+let tab = 'home', hist = { date: '', machine: '', open: '' }, filter = 'all', dash, manager = keep('localStorage', 'manager') || '';
 function renderLogin(msg) {
-  top_('navy', '<span class="small">สำหรับทันตแพทย์และหัวหน้าฝ่าย</span><h1>สรุปอุปกรณ์</h1>');
+  top_('navy', '<span class="small">สำหรับทันตแพทย์และหัวหน้าฝ่าย</span><h1>ระบบเช็กอุปกรณ์ทันตกรรม</h1>');
   page(`<form id="login" class="card"><label for="pin">รหัส PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="off">
     ${msg ? `<div class="err">${esc(msg)}</div>` : ''}<button class="primary">เปิดดู</button></form>`);
   $('#login').onsubmit = e => {
@@ -794,19 +867,33 @@ function renderLogin(msg) {
   };
 }
 const loadDash = () => call('apiDashboard', pin).then(renderDash, e => { pin = ''; renderLogin(e.message || String(e)); });
-const tabs = () => `<div class="tabs tools"><button type="button" data-tab="repair" aria-pressed="${tab === 'repair'}">ส่งซ่อม</button><button type="button" data-tab="rooms" aria-pressed="${tab === 'rooms'}">ภาพรวมวันนี้</button></div>`;
-const tools = () => `<div class="chips tools"><button type="button" id="reload">โหลดใหม่</button><button type="button" id="showqr">พิมพ์ QR ติดห้อง</button></div>`;
+const svg = (d, n) => `<svg width="${n || 22}" height="${n || 22}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICON = {
+  home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  check: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',
+  repair: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',
+  history: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  tooth: '<path d="M12 5.5c-1.6-1.6-4.5-2-6.2-.4C4 6.8 4.3 9.6 5 12c.6 2 1 4.5 1.6 6.6.3 1.1 1.8 1.2 2.2.1L10 15.5c.4-1 1.6-1 2 0l1.2 3.2c.4 1.1 1.9 1 2.2-.1.6-2.1 1-4.6 1.6-6.6.7-2.4 1-5.2-.8-6.9-1.7-1.6-4.6-1.2-6.2.4z"/>'
+};
+const nav = () => `<nav id="nav" aria-label="เมนูหลัก"><div>${[['home', 'หน้าหลัก'], ['check', 'เช็กห้อง'], ['repair', 'งานซ่อม'], ['history', 'ประวัติ']]
+  .map(([k, t]) => `<button type="button" data-go="${k}" ${tab === k ? 'aria-current="page"' : ''}>${svg(ICON[k])}${t}</button>`).join('')}</div></nav>`;
+/* หน้าหลักโหลดข้อมูลใหม่ทุกครั้ง หน้าอื่นใช้ชุดที่โหลดไว้ */
+function go(to) {
+  tab = to;
+  scrollTo(0, 0);
+  if (to === 'home' || !dash) { top_('home', '<h1>หน้าหลัก</h1>'); page('กำลังโหลด…', nav()); loadDash(); } else renderDash(dash);
+}
+const openCheck = loc => show({ page: 'check', loc, k: dash.key });
 const who = () => `<div class="card"><label for="me">ชื่อผู้บันทึก</label>${dash.viewers.length
   ? `<select id="me"><option value="">เลือกชื่อ</option>${dash.viewers.map(n => `<option ${n === manager ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`
   : `<input id="me" maxlength="60" value="${esc(manager)}">`}<div id="err" role="alert"></div></div>`;
 
 function renderDash(d) {
   dash = d;
-  tab === 'rooms' ? renderRooms(d) : renderRepair(d);
-  $$('button[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; renderDash(dash); });
+  ({ home: renderHome, check: renderPick, repair: renderRepair, history: renderHistory, settings: renderSettings })[tab](d);
+  $$('button[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+  $$('button[data-check]').forEach(b => b.onclick = () => openCheck(b.dataset.check));
   if ($('#me')) $('#me').oninput = e => { manager = e.target.value; keep('localStorage', 'manager', manager); };
-  $('#reload').onclick = loadDash;
-  $('#showqr').onclick = () => call('apiQr', pin).then(renderQr, fail);
 }
 
 /* คืนชื่อผู้บันทึก หรือ '' พร้อมข้อความเตือน */
@@ -830,8 +917,7 @@ function renderRepair(d) {
     <div class="counts"><div class="c1"><b>${stop.size}</b>ห้ามใช้</div><div class="c2"><b>${fix.length}</b>ใช้ได้ แจ้งซ่อม</div><div><b>${sent}</b>เรื่องส่งซ่อมแล้ว</div></div>`);
   const list = d.tickets.filter(t => filter === 'all' || t.status === filter);
   const chip = (k, label, n) => `<button type="button" data-f="${k}" aria-pressed="${filter === k}">${label} ${n}</button>`;
-  page(`${tabs()}
-    <div class="chips">${chip('all', 'ทั้งหมด', d.tickets.length)}${chip('open', 'รอส่งซ่อม', d.tickets.length - sent)}${chip('sent', 'ส่งซ่อมแล้ว', sent)}</div>
+  page(`<div class="chips">${chip('all', 'ทั้งหมด', d.tickets.length)}${chip('open', 'รอส่งซ่อม', d.tickets.length - sent)}${chip('sent', 'ส่งซ่อมแล้ว', sent)}</div>
     ${d.tickets.length ? who() : '<div id="err"></div>'}
     ${list.map(t => `<div class="card"><div class="between"><div><div class="muted">${esc(t.place)}</div><b style="font-size:18px">${esc(t.name)}</b></div><span class="badge ${t.level}">${WORD[t.level]}</span></div>
       <div>${esc(t.text)}${t.note ? ': ' + esc(t.note) : ''}</div>
@@ -839,8 +925,7 @@ function renderRepair(d) {
       ${t.photo ? `<button type="button" class="link" data-photo="${esc(t.id)}">ดูรูปที่แนบ</button>` : ''}
       <div class="steps"><span class="s on">พบปัญหา</span>›<span class="s ${t.status === 'sent' ? 'on' : ''}">ส่งซ่อม</span>›<span class="s">ซ่อมเสร็จ</span></div>
       <button type="button" class="act" data-id="${esc(t.id)}" data-a="${t.status === 'sent' ? 'done' : 'sent'}">${t.status === 'sent' ? 'บันทึกว่าซ่อมเสร็จ' : 'บันทึกว่าส่งซ่อมแล้ว'}</button>
-      ${t.status === 'sent' ? '' : `<button type="button" class="link" data-id="${esc(t.id)}" data-a="done">ซ่อมเสร็จเลย ไม่ต้องส่งช่าง</button>`}</div>`).join('')}
-    ${tools()}`);
+      ${t.status === 'sent' ? '' : `<button type="button" class="link" data-id="${esc(t.id)}" data-a="done">ซ่อมเสร็จเลย ไม่ต้องส่งช่าง</button>`}</div>`).join('')}`, nav());
   $$('button[data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; renderDash(dash); });
   $$('button[data-photo]').forEach(b => b.onclick = () => {
     b.disabled = true;
@@ -856,30 +941,108 @@ function renderRepair(d) {
   });
 }
 
-function renderRooms(d) {
+/* สถานะรวมของจุดเช็ก: เครื่องที่แย่ที่สุดเป็นตัวกำหนด */
+const worst = l => ['stop', 'repair'].find(x => l.machines.some(m => m.status === x)) || (l.machines.every(m => m.unused) ? 'none' : 'ok');
+const STATE = { ok: 'พร้อมใช้', repair: 'แจ้งซ่อม', stop: 'ห้ามใช้', none: 'ไม่ได้ใช้' };
+
+function renderHome(d) {
   const rooms = d.locations.filter(l => !l.central), central = d.locations.filter(l => l.central);
-  const missing = d.locations.filter(l => !l.checked);
-  const icon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></svg>';
-  top_('', `<span class="muted">ภาพรวมวันนี้ · ${day(d.date)}</span><h1>เช็กแล้ว ${rooms.length - rooms.filter(l => !l.checked).length} จาก ${rooms.length} ห้อง</h1>
-    ${missing.length ? `<div class="alert">${esc(missing.map(l => l.title).join(', '))} ยังไม่ได้เช็ก</div>` : ''}`);
-  page(`${tabs()}
-    ${d.problems.length ? `<div class="warn"><b>ต้องแก้ในชีต</b>${d.problems.map(p => `<div>${esc(p)}</div>`).join('')}</div>` : ''}
-    <div class="rooms">${rooms.map(l => l.checked
-      ? `<div class="room"><h3>${esc(l.title)}<span class="muted">${esc(l.checked.time)}</span></h3>${l.machines.map(m => `<div class="line"><span class="dot d-${m.status}"></span>${esc(m.label)} · ${WORD[m.status]}</div>`).join('')}</div>`
-      : `<div class="room miss"><h3>${esc(l.title)}${icon}</h3><b>ยังไม่ได้เช็ก</b><div class="muted">${esc(l.machines.map(m => m.label).join(' และ '))}</div>
-         ${l.machines.filter(m => m.status !== 'ok').map(m => `<div class="muted">${esc(m.label)}: ${WORD[m.status]} ค้างอยู่</div>`).join('')}</div>`).join('')}</div>
-    ${central.length ? '<div class="head"><h2>ส่วนกลาง</h2></div>' : ''}
-    ${central.map(l => {
-      const m = l.machines[0];
-      const badge = m.status !== 'ok' ? [m.status, WORD[m.status]] : !l.checked ? ['stop', 'ยังไม่เช็ก'] : m.unused ? ['none', 'ไม่ได้ใช้'] : ['ok', 'พร้อมใช้'];
-      const sub = !l.checked ? 'ยังไม่ได้เช็ก' : m.sentAt ? 'ส่งช่างแล้ว ' + m.sentAt : m.unused ? 'ไม่มีเคสวันนี้' : 'เช็ก ' + l.checked.time + ' น.';
-      return `<div class="central ${l.checked ? '' : 'miss'}"><div><b>${esc(l.title)}</b><div class="muted">${esc(sub)}</div></div><span class="badge ${badge[0]}">${badge[1]}</span></div>`;
-    }).join('')}
-    <div class="legend"><span><i class="dot d-ok"></i>พร้อมใช้</span><span><i class="dot d-repair"></i>แจ้งซ่อม</span><span><i class="dot d-stop"></i>ห้ามใช้</span><span><i style="width:18px;height:12px;border-radius:4px;background:var(--red)"></i>ยังไม่เช็ก</span></div>
+  const todo = rooms.filter(l => !l.checked), done = rooms.length - todo.length;
+  const names = level => [...new Set(d.tickets.filter(t => t.level === level).map(t => t.name))];
+  const stop = names('stop'), fix = names('repair').filter(n => !stop.includes(n));
+  const few = list => esc(list.slice(0, 3).join(' · ') + (list.length > 3 ? ` และอีก ${list.length - 3}` : ''));
+  const act = l => l.checked ? `<button type="button" data-result="${l.loc}">ดูผลการเช็ก</button>` : `<button type="button" data-check="${l.loc}">เช็กเลย</button>`;
+  top_('home', `<div class="homehead"><div class="brand"><div class="logo">${svg(ICON.tooth, 26)}</div><div><h1>ระบบเช็กอุปกรณ์ทันตกรรม</h1><div class="small">ฝ่ายทันตกรรม · โรงพยาบาลแม่สาย</div></div></div>
+    <div class="small">${day(d.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · อัปเดต ${esc(d.time)} น.</div>
+    <button type="button" class="cta" data-go="check">${svg(ICON.check)}เช็กห้อง</button></div>`);
+  page(`${d.problems.length ? `<div class="warn"><b>ต้องแก้ในชีต</b>${d.problems.map(p => `<div>${esc(p)}</div>`).join('')}</div>` : ''}
+    <section class="kpis" aria-label="สรุปวันนี้">
+      <div class="box"><span class="muted">เช็กแล้ววันนี้</span><b>${done}<small class="muted"> / ${rooms.length} ห้อง</small></b><div class="track"><div style="width:${rooms.length ? done / rooms.length * 100 : 0}%"></div></div></div>
+      <div class="box"><span class="muted">ยังไม่ได้เช็ก</span><b class="${todo.length ? 't-stop' : ''}">${todo.length} <small>ห้อง</small></b><span class="muted">${few(todo.map(l => l.title))}</span></div>
+      <div class="box"><span class="muted">ห้ามใช้</span><b class="${stop.length ? 't-stop' : ''}">${stop.length} <small>เครื่อง</small></b><span class="muted">${few(stop)}</span></div>
+      <div class="box"><span class="muted">ใช้ได้ แต่แจ้งซ่อม</span><b class="${fix.length ? 't-repair' : ''}">${fix.length} <small>เครื่อง</small></b><span class="muted">${few(fix)}</span></div>
+    </section>
+    <section class="sec"><div class="homehead"><h2>ภาพรวมทุกห้อง</h2><div class="legend"><span><i class="dot d-ok"></i>พร้อมใช้</span><span><i class="dot d-repair"></i>แจ้งซ่อม</span><span><i class="dot d-stop"></i>ห้ามใช้ / ยังไม่เช็ก</span></div></div>
+      <div class="rooms">${rooms.map(l => `<div class="room ${l.checked ? 'b-' + worst(l) : 'miss'}"><div class="between"><h3>${esc(l.title)}</h3><span class="solid s-${l.checked ? worst(l) : 'miss'}">${l.checked ? STATE[worst(l)] : 'ยังไม่เช็ก'}</span></div>
+        ${l.machines.map(m => `<div class="pair"><span>${esc(m.label)}</span><b class="t-${m.status !== 'ok' || !l.checked ? (m.status === 'ok' ? 'stop' : m.status) : 'ok'}">${m.status !== 'ok' ? STATE[m.status] : l.checked ? 'ผ่าน' : 'รอเช็ก'}</b></div>`).join('')}
+        <div class="muted">${l.checked ? `${esc(l.checked.by)} · ${esc(l.checked.time)} น.` : 'ยังไม่มีการเช็กวันนี้'}</div>${act(l)}</div>`).join('')}</div></section>
+    <div class="split">
+      ${central.length ? `<section class="box"><h2>อุปกรณ์ส่วนกลาง</h2>${central.map(l => {
+        const m = l.machines[0], w = worst(l);
+        return `<div class="rowline"><div><b>${esc(l.title)}</b><div class="muted">${l.checked ? `${esc(l.checked.by)} · ${esc(l.checked.time)} น.` : 'ยังไม่มีการเช็กวันนี้'}${m.sentAt ? ` · ส่งช่างแล้ว ${day(m.sentAt)}` : ''}</div></div>
+          <span class="solid s-${w === 'ok' || w === 'none' ? (l.checked ? w : 'miss') : w}">${w === 'ok' || w === 'none' ? (l.checked ? STATE[w] : 'ยังไม่เช็ก') : STATE[w]}</span>${act(l)}</div>`;
+      }).join('')}</section>` : ''}
+      <section class="box"><div class="between"><h2>เครื่องที่ต้องส่งซ่อม</h2><button type="button" class="link" data-go="repair">ดูทั้งหมด</button></div>
+        ${d.tickets.slice(0, 5).map(t => `<div class="rowline"><div><b>${esc(t.name)}${t.level === 'stop' ? ' (ห้ามใช้)' : ''}</b><div class="muted">${esc(t.text)}${t.note ? ': ' + esc(t.note) : ''} · แจ้ง ${day(t.openedAt.slice(0, 10), { day: 'numeric', month: 'short' })}</div></div>
+          <div class="steps"><span class="s on">พบปัญหา</span><span class="s ${t.status === 'sent' ? 'on' : ''}">ส่งซ่อม</span><span class="s">ซ่อมเสร็จ</span></div></div>`).join('') || '<div class="muted">ไม่มีเครื่องต้องส่งซ่อม</div>'}</section>
+    </div>
+    <section class="menu" aria-label="เมนูลัด">
+      <button type="button" class="main dup" data-go="check">เช็กห้อง<small>เลือกห้อง หรือสแกน QR ที่ห้อง</small></button>
+      <button type="button" class="dup" data-go="repair">สรุปงานซ่อม<small>บันทึกส่งซ่อมและซ่อมเสร็จ</small></button>
+      <button type="button" class="dup" data-go="history">ประวัติการเช็ก<small>ย้อนดูรายวันและรายเครื่อง</small></button>
+      <button type="button" data-go="settings">ตั้งค่าอุปกรณ์<small>ค่าตั้งต้นแสง ป้าย QR และ Checklist</small></button>
+    </section>
+    <p class="muted">เรื่อง "ห้ามใช้" แจ้งเข้ากลุ่ม LINE ทันที เรื่องแจ้งซ่อมรวมแจ้งวันละครั้ง และใช้อีเมลเป็นทางสำรอง</p>`, nav(), true);
+  $$('button[data-result]').forEach(b => b.onclick = () => { hist = { date: d.date, machine: '', open: b.dataset.result }; go('history'); });
+}
+
+function renderPick(d) {
+  top_('teal', `<span class="small">${day(d.date)}</span><h1>เช็กห้อง</h1><div class="small">ผู้ช่วยสแกน QR ที่ห้องด้วยกล้องมือถือได้เลย หรือเลือกจากรายการนี้</div>`);
+  page(d.locations.map(l => `<div class="card"><div class="between"><div><b style="font-size:18px">${esc(l.title)}</b><div class="muted">${l.checked ? `เช็กแล้ว ${esc(l.checked.time)} น. โดย ${esc(l.checked.by)}` : 'ยังไม่ได้เช็กวันนี้'}</div></div>
+    <button type="button" class="${l.checked ? '' : 'primary'}" data-check="${l.loc}">${l.checked ? 'เช็กอีกครั้ง' : 'เริ่มเช็ก'}</button></div></div>`).join(''), nav());
+}
+
+/* ---------- ประวัติการเช็ก ---------- */
+const RESULT = { ok: ['ok', 'ผ่านทุกข้อ'], repair: ['repair', 'แจ้งซ่อม'], stop: ['stop', 'ห้ามใช้'], unused: ['none', 'ไม่ได้ใช้'] };
+const shift = (d, n) => { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+let ask = 0;
+function renderHistory(d) {
+  hist.date ||= d.date;
+  const mine = ++ask, open = hist.open;
+  hist.open = '';
+  top_('teal', `<h1>ประวัติการเช็ก</h1><div class="small">${hist.machine ? '30 ครั้งล่าสุดของเครื่องที่เลือก' : day(hist.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div>`);
+  page(`<div class="card"><label for="hm">ดูแบบ</label><select id="hm"><option value="">รายวัน ทุกห้อง</option>${d.machines.map(m => `<option value="${esc(m.id)}" ${m.id === hist.machine ? 'selected' : ''}>รายเครื่อง: ${esc(m.name)}</option>`).join('')}</select>
+    ${hist.machine ? '' : `<div class="days"><button type="button" id="prev" aria-label="วันก่อนหน้า">‹</button><input type="date" id="hd" aria-label="วันที่" max="${d.date}" value="${hist.date}"><button type="button" id="next" aria-label="วันถัดไป" ${hist.date >= d.date ? 'disabled' : ''}>›</button></div>`}</div>
+    <div id="list" class="col" style="width:100%">กำลังโหลด…</div>`, nav());
+  const move = date => { if (date && date <= d.date) { hist.date = date; renderDash(dash); } };
+  $('#hm').onchange = e => { hist.machine = e.target.value; renderDash(dash); };
+  if ($('#hd')) { $('#hd').onchange = e => move(e.target.value); $('#prev').onclick = () => move(shift(hist.date, -1)); $('#next').onclick = () => move(shift(hist.date, 1)); }
+  const live = () => mine === ask && $('#list');
+  call('apiHistory', pin, hist.date, hist.machine).then(list => {
+    if (!live()) return;
+    $('#list').innerHTML = list.map((e, n) => `<div class="card"><div class="between"><div><b style="font-size:18px">${esc(e.title)}</b><div class="muted">${hist.machine ? day(e.date) + ' · ' : ''}${esc(e.time)} น. · ${esc(e.by)}</div></div></div>
+      ${e.machines.map(m => { const [c, t] = m.result === 'ok' && m.fails ? ['tell', 'แจ้งทันตแพทย์'] : RESULT[m.result] || ['none', m.result]; return `<div class="between"><span>${esc(m.name)}${m.light !== '' ? ` <span class="muted">${esc(m.light)} mW/cm²</span>` : ''}</span><span class="badge ${c}">${esc(t)}</span></div>`; }).join('')}
+      <button type="button" data-n="${n}" aria-expanded="false">ดูผลการเช็ก</button><div class="out" hidden></div></div>`).join('') || '<div class="card">ไม่มีการเช็กในวันนี้</div>';
+    $$('button[data-n]').forEach(b => b.onclick = () => toggle(b, list[b.dataset.n]));
+    const at = list.findIndex(e => e.loc === open);
+    if (open && at >= 0) { const b = document.querySelector(`button[data-n="${at}"]`); b.click(); b.closest('.card').scrollIntoView({ block: 'start' }); }
+  }, e => { if (live()) $('#list').innerHTML = `<div class="err">${esc(e.message || e)}</div>`; });
+}
+
+function toggle(b, e) {
+  const out = b.nextElementSibling;
+  const set = on => { out.hidden = !on; b.setAttribute('aria-expanded', on); b.textContent = on ? 'ซ่อนผลการเช็ก' : 'ดูผลการเช็ก'; };
+  if (!out.hidden) return set(false);
+  if (out.innerHTML) return set(true);
+  b.disabled = true; b.textContent = 'กำลังโหลด…';
+  call('apiHistoryDetail', pin, e.date, e.time, e.loc).then(rows => {
+    out.innerHTML = e.machines.map(m => {
+      const items = rows.filter(r => r.machine === m.id && r.by === e.by);
+      return `<div class="sec"><b>${esc(m.name)}</b></div>` + (items.length
+        ? items.map(r => `<div class="res ${r.result === 'ไม่ผ่าน' ? 'no' : ''}"><span>${esc(r.itemName || 'ไม่มีเคสวันนี้')}${r.note ? `<br><small>${esc(r.note)}</small>` : ''}</span><b class="${r.result === 'ผ่าน' ? 't-ok' : ''}">${esc(r.result)}</b></div>`).join('')
+        : `<div class="muted">${m.fails ? 'ไม่ผ่าน: ' + esc(m.fails) + '<br>' : ''}ผลครั้งนี้บันทึกก่อนมีระบบเก็บรายข้อ</div>`);
+    }).join('');
+    b.disabled = false; set(true);
+  }, err => { b.disabled = false; b.textContent = (err.message || err) + ' (กดเพื่อลองใหม่)'; });
+}
+
+function renderSettings(d) {
+  top_('teal', '<h1>ตั้งค่าอุปกรณ์</h1>');
+  page(`<div class="card"><b>Checklist รายชื่อ และเครื่อง</b><span class="muted">แก้ใน Google Sheet แท็บ Checklist, Staff, Machines และ Types มีผลเมื่อโหลดหน้าใหม่</span><button type="button" id="showqr">พิมพ์ QR ติดห้อง</button></div>
     ${d.lights.length ? `<div class="head"><h2>ค่าตั้งต้นความเข้มแสง</h2></div><p class="muted">วัดตอนเครื่องปกติดีหรือหลังซ่อม แล้วบันทึก (mW/cm²)</p>${who()}
     ${d.lights.map(l => `<div class="card"><div class="base"><div><b>${esc(l.name)}</b><div class="muted">${l.last ? `วัดล่าสุด ${l.last.value} (${day(l.last.date)})` : 'ยังไม่มีค่าวัด'}</div></div>
-      <input type="number" inputmode="numeric" min="1" id="base-${l.id}" aria-label="ค่าตั้งต้น ${esc(l.name)}" value="${l.baseline || ''}"><button type="button" data-base="${l.id}">บันทึก</button></div></div>`).join('')}` : ''}
-    ${tools()}`);
+      <input type="number" inputmode="numeric" min="1" id="base-${l.id}" aria-label="ค่าตั้งต้น ${esc(l.name)}" value="${l.baseline || ''}"><button type="button" data-base="${l.id}">บันทึก</button></div></div>`).join('')}` : ''}`, nav());
+  $('#showqr').onclick = () => call('apiQr', pin).then(renderQr, fail);
   $$('button[data-base]').forEach(b => b.onclick = () => {
     const name = me();
     if (name) send(b, 'apiBaseline', b.dataset.base, document.getElementById('base-' + b.dataset.base).value, name);
@@ -889,7 +1052,7 @@ function renderRooms(d) {
 /* ---------- 5. ป้าย QR ---------- */
 function renderQr(list) {
   top_('teal', '<h1>ป้าย QR ติดห้อง</h1>');
-  page(`<div class="chips tools"><button type="button" id="back">กลับหน้าสรุป</button></div>
+  page(`<div class="chips tools"><button type="button" id="back">กลับ</button></div>
     <p class="muted tools">พิมพ์ด้วยคำสั่งพิมพ์ของเบราว์เซอร์ (Ctrl+P หรือ เมนู แล้วเลือก พิมพ์)</p>
     <div class="qr">${list.map((q, i) => `<div class="label"><b>เช็กเครื่องมือประจำวัน ฝ่ายทันตกรรม</b><h3>${esc(q.title)}</h3><div class="code" id="q${i}"></div><b>สแกนด้วยกล้องมือถือ</b><span class="muted">สแกนแล้วเข้าหน้าเช็กทันที ไม่ต้องเลือกห้อง</span></div>`).join('')}</div>`);
   list.forEach((q, i) => {
@@ -897,13 +1060,13 @@ function renderQr(list) {
     if (window.QRCode) new QRCode(box, { text: q.url, width: 180, height: 180 });
     else box.textContent = q.url;
   });
-  $('#back').onclick = loadDash;
+  $('#back').onclick = () => go('settings');
   scrollTo(0, 0);
 }
 
 function show(boot) {
   Object.assign(BOOT, boot);
-  if (BOOT.page !== 'check') return pin ? loadDash() : renderLogin();
+  if (BOOT.page !== 'check') return pin ? go('home') : renderLogin();
   top_('teal', '<h1>เช็กอุปกรณ์</h1>');
   page('กำลังโหลด…');
   call('apiCheckData', BOOT.loc, BOOT.k).then(d => {
@@ -922,7 +1085,7 @@ show(BOOT);
 addEventListener('hashchange', () => window.showPage(demoRoute()));
 document.getElementById('addex').onclick = e => {
   window.demoAddExample();
-  e.target.textContent = 'เพิ่มแล้ว ดูได้ที่หน้าสรุป';
+  e.target.textContent = 'เพิ่มแล้ว ดูได้ที่หน้าหลัก';
   e.target.disabled = true;
   window.showPage(demoRoute());
 };
