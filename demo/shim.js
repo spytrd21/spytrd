@@ -28,12 +28,16 @@
     const back = n => { const d = new Date(t + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
     const db = { checks: [], details: [], tickets: [], bases: [1, 2, 3, 4, 5, 6, 7, 8].map(n => ({ machine: 'L' + n, value: 1000, date: t, by: 'หัวหน้าสมมติ' })) };
     const bad = { U2: ['U07', 'ดูดแรงสูงเบามาก'], L5: ['L03', 'ปลายแท่งร้าว'], U7: ['U10', 'โคมไฟติด ๆ ดับ ๆ'] };
+    const round = lastRound('month', {}, t, []);
     const check = (date, loc, s, time) => machinesFor(cfg, loc).forEach(m => {
-      const f = date === t && bad[m.id], light = m.type === 'light' ? 960 : '';
-      const item = f && itemsFor(list, m).find(i => i.id === f[0]);
-      db.checks.push({ date, time, loc, machine: m.id, by: staff[s], result: item ? item.level : 'ok', fails: item ? `${item.name} (${f[1]})` : '', light, passed: itemsFor(list, m).length - (item ? 1 : 0), total: itemsFor(list, m).length });
-      itemsFor(list, m).forEach(i => db.details.push({ date, time, loc, machine: m.id, machineName: m.name, item: i.id, itemName: i.name, result: i === item ? 'ไม่ผ่าน' : 'ผ่าน', note: i === item ? f[1] : i.input ? light + ' mW/cm²' : '', by: staff[s] }));
+      const items = itemsFor(list, m).filter(i => !i.input || date === round);
+      const f = date === t && bad[m.id], light = m.type === 'light' && date === round ? 960 : '';
+      const item = f && items.find(i => i.id === f[0]);
+      db.checks.push({ date, time, loc, machine: m.id, by: staff[s], result: item ? item.level : 'ok', fails: item ? `${item.name} (${f[1]})` : '', light, passed: items.length - (item ? 1 : 0), total: items.length });
+      items.forEach(i => db.details.push({ date, time, loc, machine: m.id, machineName: m.name, item: i.id, itemName: i.name, result: i === item ? 'ไม่ผ่าน' : 'ผ่าน', note: i === item ? f[1] : i.input ? light + ' mW/cm²' : '', by: staff[s] }));
     });
+    /* วัดแสงรอบเดือนนี้ไปแล้วทุกห้อง ยกเว้นห้อง 3 ให้เห็นข้อที่ยังค้างรอบ */
+    if (round < back(9)) locations(cfg).filter(l => l !== 'room-3').forEach((loc, i) => check(round, loc, i % 12, '08:' + pad(5 + i * 3)));
     [9, 8, 7, 6, 5, 4, 3, 2, 1].filter(n => isOpen(back(n), [])).forEach(n => locations(cfg).forEach((loc, i) => check(back(n), loc, i % 12, '08:' + pad(5 + i * 3))));
     [['room-1', 0, '08:05'], ['room-2', 1, '08:11'], ['room-4', 2, '08:02'], ['room-5', 3, '08:20'], ['room-7', 0, '08:14'], ['surg-1', 1, '08:25']]
       .forEach(([loc, s, time]) => check(t, loc, s, time));
@@ -47,11 +51,11 @@
     return db;
   };
   let db;
-  try { db = JSON.parse(sessionStorage.getItem('demo-db10')); } catch (e) {}
+  try { db = JSON.parse(sessionStorage.getItem('demo-db11')); } catch (e) {}
   if (!db || db.day !== now().date) { db = seed(); db.day = now().date; }
   if (db.raw) { raw = db.raw; reload(); }
   window.demoAddExample = () => { addExample(); db.raw = raw; persist(); };
-  const persist = () => { try { sessionStorage.setItem('demo-db10', JSON.stringify(db)); } catch (e) {} };
+  const persist = () => { try { sessionStorage.setItem('demo-db11', JSON.stringify(db)); } catch (e) {} };
   const store = {
     getConfig: () => cfg,
     getChecklist: () => list,

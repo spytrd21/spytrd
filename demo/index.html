@@ -163,6 +163,7 @@ body.wide .col{max-width:1200px}
 .own{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:#E1F1F2;color:var(--teal2);white-space:nowrap}
 .good{background:var(--okbg);color:#0B5A40;border-radius:12px;padding:10px 14px;font-weight:600}
 #conf input[type=checkbox]{accent-color:var(--teal)}
+.rnd select{font-size:14px;padding:6px 8px;min-height:40px;width:auto;max-width:100%}.rnd select.odd{border-color:var(--teal);background:#E1F1F2;color:var(--teal2);font-weight:600}.sumfq{font-size:14px;color:var(--teal2);background:#E1F1F2;border-radius:10px;padding:8px 12px}
 #conf{display:flex;flex-direction:column;gap:18px}#conf h2{font-size:18px}
 dialog{border:0;border-radius:16px;padding:20px;width:min(440px,calc(100vw - 32px));color:var(--ink)}
 dialog::backdrop{background:rgba(16,35,63,.5)}
@@ -188,12 +189,12 @@ dialog::backdrop{background:rgba(16,35,63,.5)}
 .t,.t tbody,.t tr,.t th,.t td{display:block;border:0;padding:0}.t thead{display:none}.t{background:none;border-radius:0;overflow:visible}.t tr{background:#fff;border:1px solid #DCE3E8;border-radius:12px;padding:14px;margin-bottom:12px;position:relative}.t tr>*{padding:3px 0}.t tbody th{font-size:16px;padding-right:90px}.t td.tag{position:absolute;top:12px;right:14px}.t td[data-l]::before{content:attr(data-l) ' ';color:var(--mute);font-size:13px}.t small{display:inline;margin-left:6px}.t th small{display:block;margin:0}.t button:not(.link){width:100%}.t tr.sub{margin-top:-20px;border-top:0;border-radius:0 0 12px 12px}
 .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.kpis b{font-size:28px}.kpis b small{font-size:16px}.split{grid-template-columns:minmax(0,1fr)}.rooms{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.room{padding:12px}.room h3{font-size:17px}.room .pair{font-size:13px;flex-wrap:wrap;gap:0 6px}.room .between{flex-direction:column;gap:4px}.cta{flex:1 1 100%}.menu{display:none}}
 .base{display:grid;grid-template-columns:minmax(0,1fr) 110px auto;gap:8px;align-items:center}
-.qr{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
-.label{background:#fff;border:3px solid var(--teal);border-radius:20px;padding:16px;text-align:center;break-inside:avoid;display:flex;flex-direction:column;gap:8px;align-items:center}
-.label h3{font-size:40px;line-height:1.1}.label .code{display:flex;justify-content:center;overflow-wrap:anywhere;font-size:12px}
+.qr{display:grid;grid-template-columns:repeat(auto-fill,170px);gap:14px}
+.label{background:#fff;color:var(--ink);border:2px solid var(--ink);border-radius:12px;padding:12px 14px;width:170px;flex:none;text-align:center;break-inside:avoid;display:flex;flex-direction:column;gap:6px;align-items:center;font-size:14px;font-weight:600;line-height:1.5}
+.label span{font-size:13px;font-weight:400;color:var(--mute)}.label .code{width:132px;min-height:132px;overflow-wrap:anywhere;font-size:10px;font-weight:400}.label .code img,.label .code canvas{width:132px;height:132px}
 @media screen and (min-width:761px){#nav{display:none}}
 @media(max-width:760px){.seg{gap:0;border:1px solid #DCE3E8;border-radius:12px;background:#fff;padding:4px}.seg button{flex:1;border:0;border-radius:9px;font-size:15px}.seg [aria-current=page]{background:var(--teal);color:#fff}.dev,.dev.even{grid-template-columns:minmax(0,1fr);gap:16px}.dev>div{gap:16px}.dev .acts,#conf>.acts{display:grid;grid-template-columns:1fr}.cats .box,.cols>.box,.pad{padding:14px}.go .id{width:76px}
-.t.slim{background:#fff;border:1px solid #DCE3E8;border-radius:14px;padding:4px 14px}.t.slim tr{display:flex;align-items:center;gap:10px;border:0;border-bottom:1px solid #E3EAEE;border-radius:0;margin:0;padding:8px 0}.t.slim tr:last-child{border-bottom:0}.t.slim tbody th{flex:1;min-width:0;padding:0;font-size:15px}.t.slim td.tag{position:static}.t.slim td{flex:none;max-width:84px;text-align:right}.t.slim .link{min-height:44px}}
+.t.slim{background:#fff;border:1px solid #DCE3E8;border-radius:14px;padding:4px 14px}.t.slim tr{display:flex;align-items:center;gap:10px;border:0;border-bottom:1px solid #E3EAEE;border-radius:0;margin:0;padding:8px 0}.t.slim tr:last-child{border-bottom:0}.t.slim tbody th{flex:1;min-width:0;padding:0;font-size:15px}.t.slim td.tag{position:static}.t.slim td{flex:none;max-width:84px;text-align:right}.t.slim .link{min-height:44px}.t.slim:has(.rnd) tr{flex-wrap:wrap;gap:4px 10px}.t.slim td.rnd{order:9;flex:1 0 100%;max-width:none;text-align:left;display:flex;gap:8px;align-items:center}.t.slim .rnd select{font-size:16px}}
 @media print{#top,#foot,.tools,.demobar{display:none!important}body{background:#fff}main{padding:0}body.paper .col{max-width:none;gap:0;display:block}
 #sheets{display:block;overflow:visible}.a4{zoom:1!important;break-after:page;print-color-adjust:exact;-webkit-print-color-adjust:exact}.a4:last-child{break-after:auto}}
 </style>
@@ -274,12 +275,14 @@ function checklistFromRows(rows) {
   rows.forEach(function (r) {
     var type = trim(r[0]);
     if (!type || !trim(r[1]) || !trim(r[2])) return;
-    var level = trim(r[4]).toLowerCase();
+    var level = trim(r[4]).toLowerCase(), number = type === 'light' && trim(r[5]).toLowerCase() === 'number';
     (out[type] = out[type] || []).push({
       id: trim(r[1]), name: trim(r[2]), pass: trim(r[3]),
       level: level === 'repair' || level === 'tell' ? level : 'stop',
       /* ช่องตัวเลขมีกติกาเฉพาะความเข้มแสง ชนิดอื่นจึงเป็นปุ่มผ่าน/ไม่ผ่าน */
-      input: type === 'light' && trim(r[5]).toLowerCase() === 'number' ? 'number' : ''
+      input: number ? 'number' : '',
+      /* ความเข้มแสงวัดเดือนละครั้งถ้าไม่ระบุ ข้ออื่นที่เว้นว่างใช้รอบของเครื่อง */
+      freq: asFreq(r[6]) || (number ? 'month' : '')
     });
   });
   return out;
@@ -341,7 +344,8 @@ function configFrom(typeRows, machineRows, checklist) {
     }
     cfg.machines.push({
       id: id, type: code, no: no, place: type.place, active: active, deleted: gone,
-      name: trim(r[3]) || type.name + ' ' + no
+      name: trim(r[3]) || type.name + ' ' + no,
+      freq: asFreq(r[8]), weekday: asWeekday(r[9]), freqs: freqsFrom(r[10])
     });
   });
   cfg.machines.sort(function (a, b) { return cfg.order.indexOf(a.type) - cfg.order.indexOf(b.type) || a.no - b.no; });
@@ -370,6 +374,64 @@ function machinesFor(cfg, loc) {
 /* ข้อเฉพาะเครื่องเก็บในแท็บ Checklist โดย type = @รหัสเครื่อง ต่อท้ายข้อของชนิด */
 function itemsFor(list, m) { return (list[m.type] || []).concat(list['@' + m.id] || []); }
 
+/* ---------- รอบการเช็ก: day ทุกวันทำการ, week ตามวันที่เลือก, month วันทำการแรกของเดือน ----------
+   ลำดับ: รอบรายข้อของเครื่อง (freqs) > รอบของข้อในหมวด > รอบเริ่มต้นของเครื่อง > ทุกวัน */
+var FREQ = { day: 'ทุกวัน', week: 'อาทิตย์ละครั้ง', month: 'เดือนละครั้ง' };
+function asFreq(v) { v = trim(v).toLowerCase(); return Object.prototype.hasOwnProperty.call(FREQ, v) ? v : ''; }
+function asWeekday(v) { v = Number(trim(v)); return v >= 1 && v <= 5 && v % 1 === 0 ? v : 1; }
+function freqsFrom(v) {
+  var out = {};
+  trim(v).split(',').forEach(function (p) {
+    var x = p.split('=');
+    if (asFreq(x[1])) out[trim(x[0])] = asFreq(x[1]);
+  });
+  return out;
+}
+function freqOf(m, item) { return m.freqs[item.id] || item.freq || m.freq || 'day'; }
+
+/* วันเช็กของรอบที่ห่างจากรอบปัจจุบัน step รอบ ถ้าตรงวันหยุดเลื่อนไปวันทำการถัดไป */
+function roundAt(freq, m, date, holidays, step) {
+  var d;
+  if (freq === 'week') d = addDays(date, m.weekday - (new Date(date).getUTCDay() || 7) + 7 * step);
+  else d = new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1 + step, 1)).toISOString().slice(0, 10);
+  for (var i = 0; i < 31 && !isOpen(d, holidays); i++) d = addDays(d, 1);
+  return d;
+}
+function lastRound(freq, m, date, holidays) {
+  for (var step = 1, d; (d = roundAt(freq, m, date, holidays, step)) > date;) step--;
+  return d;
+}
+function nextRound(freq, m, date, holidays) {
+  for (var step = -1, d; (d = roundAt(freq, m, date, holidays, step)) < date;) step++;
+  return d;
+}
+
+/* คืนฟังก์ชันหาข้อที่ต้องเช็กวันนี้ของเครื่อง
+   ข้อที่พลาดวันครบรอบยังขึ้นจนกว่าจะเช็ก และข้อที่ไม่ผ่านกลับมาให้เช็กซ้ำหลังซ่อมเสร็จ */
+function dueFinder(store, now) {
+  var list = store.getChecklist(), tickets = store.getTickets(), holidays, details;
+  return function (m) {
+    return itemsFor(list, m).filter(function (item) {
+      var freq = freqOf(m, item), from, seen = null;
+      if (freq === 'day') return true;
+      holidays = holidays || store.getHolidays();
+      details = details || store.getDetails(addDays(now.date, -70), addDays(now.date, -1));
+      from = lastRound(freq, m, now.date, holidays);
+      details.forEach(function (d) { if (d.machine === m.id && d.item === item.id && d.date >= from && d.date < now.date) seen = d; });
+      if (!seen) return true;
+      return seen.result !== 'ผ่าน' && !tickets.some(function (t) { return t.machine === m.id && t.item === item.id && t.status !== 'done'; });
+    });
+  };
+}
+/* เครื่องที่มีข้อรายวันต้องเช็กเสมอ ไม่ต้องอ่านประวัติ */
+function needsCheck(list, due, m) {
+  return itemsFor(list, m).some(function (i) { return freqOf(m, i) === 'day'; }) || due(m).length > 0;
+}
+/* ใช้กับวันย้อนหลัง: วันนั้นเป็นวันที่ต้องเช็กตามรอบหรือไม่ */
+function plannedOn(list, m, date, holidays) {
+  return itemsFor(list, m).some(function (i) { var f = freqOf(m, i); return f === 'day' || lastRound(f, m, date, holidays) === date; });
+}
+
 function machineName(cfg, id) {
   var m = cfg.machines.filter(function (x) { return x.id === id; })[0];
   return m ? m.name : 'เครื่อง ' + id;
@@ -395,7 +457,7 @@ function cleanText(v, max) {
 }
 
 function svcCheckData(store, loc, now) {
-  var cfg = store.getConfig(), list = store.getChecklist(), tickets = store.getTickets(), checks = store.getChecks();
+  var cfg = store.getConfig(), due = dueFinder(store, now), tickets = store.getTickets(), checks = store.getChecks();
   return {
     loc: loc,
     title: locTitle(cfg, loc),
@@ -405,21 +467,22 @@ function svcCheckData(store, loc, now) {
       var last = null;
       checks.forEach(function (c) { if (c.machine === m.id && c.date === now.date) last = c; });
       return {
-        id: m.id, type: m.type, name: m.name, items: itemsFor(list, m), skippable: cfg.types[m.type].skippable,
+        id: m.id, type: m.type, name: m.name, skippable: cfg.types[m.type].skippable,
+        items: due(m).map(function (i) { return { id: i.id, name: i.name, pass: i.pass, level: i.level, input: i.input, freq: freqOf(m, i) }; }),
         status: machineStatus(m.id, tickets),
         open: tickets.filter(function (t) { return t.machine === m.id && t.status !== 'done'; }),
         baseline: m.type === 'light' ? baselineOf(store, m.id) : 0,
         floor: m.type === 'light' ? lightFloor(baselineOf(store, m.id), store.getSettings()) : 0,
         last: last && { time: last.time, by: last.by }
       };
-    })
+    }).filter(function (m) { return m.items.length; })
   };
 }
 
 function svcSubmit(store, loc, payload, now) {
   var by = cleanText(payload && payload.by, 60);
   if (!by) throw new Error('กรุณาระบุชื่อผู้เช็ก');
-  var cfg = store.getConfig(), list = store.getChecklist(), tickets = store.getTickets();
+  var cfg = store.getConfig(), due = dueFinder(store, now), tickets = store.getTickets();
   var rows = [], added = [], notices = [], photos = [], details = [];
   /* เก็บชื่อข้อ ณ วันที่เช็ก แก้ Checklist ภายหลังแล้วประวัติเดิมไม่เปลี่ยน */
   function detail(m, item, result, note) {
@@ -429,6 +492,8 @@ function svcSubmit(store, loc, payload, now) {
     });
   }
   machinesFor(cfg, loc).forEach(function (m) {
+    var items = due(m);
+    if (!items.length) return;
     var row = { date: now.date, time: now.time, loc: loc, machine: m.id, by: by, result: 'ok', fails: '', light: '', passed: '', total: '' };
     rows.push(row);
     if (cfg.types[m.type].skippable && (payload.unused || {})[m.id]) {
@@ -439,7 +504,7 @@ function svcSubmit(store, loc, payload, now) {
     var ans = (payload.answers || {})[m.id] || {};
     var notes = (payload.notes || {})[m.id] || {};
     var fails = [];
-    itemsFor(list, m).forEach(function (item) {
+    items.forEach(function (item) {
       var note = cleanText(notes[item.id], 200), failed;
       if (item.input === 'number') {
         var value = readingOf(ans[item.id]);
@@ -481,9 +546,10 @@ function svcSubmit(store, loc, payload, now) {
       });
     });
     row.fails = fails.join('; ');
-    row.total = itemsFor(list, m).length;
+    row.total = items.length;
     row.passed = row.total - fails.length;
   });
+  if (!rows.length) throw new Error('วันนี้ไม่มีข้อที่ถึงรอบเช็ก');
   store.addChecks(rows);
   store.addDetails(details);
   if (added.length) store.addTickets(added);
@@ -539,7 +605,7 @@ function svcHistory(store, from, to, now) {
   if (to > now.date) to = now.date;
   if (from > to) from = to;
   if (addDays(from, 92) < to) throw new Error('เลือกได้ไม่เกิน 3 เดือนต่อครั้ง');
-  var cfg = store.getConfig(), checks = store.getChecks(), holidays = store.getHolidays();
+  var cfg = store.getConfig(), checks = store.getChecks(), holidays = store.getHolidays(), list = store.getChecklist();
   var start = startDate(checks, now), latest = {}, days = [];
   checks.forEach(function (c) { latest[c.date + '|' + c.machine] = c; });
   var locs = locations(cfg);
@@ -547,7 +613,7 @@ function svcHistory(store, from, to, now) {
     var day = { date: d, open: isOpen(d, holidays), cells: {} };
     locs.forEach(function (loc) {
       var rows = machinesFor(cfg, loc).map(function (m) { return latest[d + '|' + m.id]; }).filter(Boolean);
-      day.cells[loc] = rows.length ? worstResult(rows) : !day.open ? 'closed' : d < start ? '' : 'miss';
+      day.cells[loc] = rows.length ? worstResult(rows) : !day.open ? 'closed' : d < start || !machinesFor(cfg, loc).some(function (m) { return plannedOn(list, m, d, holidays); }) ? '' : 'miss';
     });
     days.push(day);
   }
@@ -608,11 +674,11 @@ function svcReport(store, kind, period, machine, now) {
   return { kind: kind, period: period, printed: now.date + ' ' + now.time, initials: initialsOf(store), pages: pages, missing: missing };
 
   function monthPage(page, m, latest) {
-    var rows = {}, order = itemsFor(list, m).map(function (i) { rows[i.id] = { name: i.name, marks: {} }; return i.id; });
+    var rows = {}, order = itemsFor(list, m).map(function (i) { var f = freqOf(m, i); rows[i.id] = { name: i.name + (f === 'day' ? '' : ' (' + FREQ[f] + ')'), marks: {} }; return i.id; });
     page.days = [];
     for (var d = from; d <= to; d = addDays(d, 1)) {
       var c = latest[d], open = isOpen(d, holidays);
-      page.days.push({ date: d, open: open, by: c ? c.by : '', state: c ? c.result : !open ? 'closed' : d < start || d > now.date ? '' : 'miss' });
+      page.days.push({ date: d, open: open, by: c ? c.by : '', state: c ? c.result : !open ? 'closed' : d < start || d > now.date || !plannedOn(list, m, d, holidays) ? '' : 'miss' });
       if (c) itemsOf(details, c).forEach(function (x) {
         if (!x.item) return;
         if (!rows[x.item]) { rows[x.item] = { name: x.itemName, marks: {} }; order.push(x.item); }
@@ -626,8 +692,8 @@ function svcReport(store, kind, period, machine, now) {
 /* ---------- ตั้งค่าจากหน้าเว็บ: เขียนลงแท็บเดิมในชีต ---------- */
 var SETTING_COLS = {
   Types: ['type', 'name', 'short', 'place', 'skippable', 'active'],
-  Machines: ['id', 'type', 'no', 'name', 'active', 'asset', 'model', 'since'],
-  Checklist: ['type', 'id', 'name', 'pass', 'level', 'input'],
+  Machines: ['id', 'type', 'no', 'name', 'active', 'asset', 'model', 'since', 'freq', 'weekday', 'freqs'],
+  Checklist: ['type', 'id', 'name', 'pass', 'level', 'input', 'freq'],
   Staff: ['name', 'role', 'fullName', 'initials', 'phone', 'email', 'rights', 'active']
 };
 
@@ -659,8 +725,11 @@ function svcSettings(store, now) {
     }),
     machines: store.getRaw('Machines').filter(function (m) { return m.id && m.type.indexOf(DELETED) !== 0; }).map(function (m) {
       var t = cfg.types[m.type] || { name: m.type, place: '' }, live = cfg.machines.filter(function (x) { return x.id === m.id && x.active; })[0];
+      var plan = { weekday: asWeekday(m.weekday) };
       return {
         id: m.id, type: m.type, typeName: t.name, no: m.no, name: m.name, active: !off(m.active), asset: m.asset, model: m.model, since: m.since,
+        freq: asFreq(m.freq) || 'day', weekday: plan.weekday, freqs: freqsFrom(m.freqs),
+        when: { week: nextRound('week', plan, now.date, holidays), month: nextRound('month', plan, now.date, holidays) },
         place: t.place === 'room' ? 'ห้อง ' + m.no : 'ส่วนกลาง', label: m.name || t.name + ' ' + m.no,
         loc: live ? locOf(live) : '', locTitle: live ? locTitle(cfg, locOf(live)) : '',
         status: machineStatus(m.id, tickets), items: list['@' + m.id] || [],
@@ -684,7 +753,12 @@ function svcSaveMachine(store, input) {
   var old = input.id && raw.filter(function (m) { return m.id === input.id && m.type.indexOf(DELETED) !== 0; })[0];
   if (input.id && !old) throw new Error('ไม่พบเครื่องนี้ กรุณาโหลดหน้าใหม่');
   var no = Number(input.no === undefined && old ? old.no : input.no), take = taker(input, old);
-  var row = { no: String(no), name: take('name', 60), active: take('active'), asset: take('asset', 60), model: take('model', 100), since: take('since', 10) };
+  var row = { no: String(no), name: take('name', 60), active: take('active'), asset: take('asset', 60), model: take('model', 100), since: take('since', 10), freq: asFreq(take('freq', 10)), weekday: String(asWeekday(take('weekday', 1))) };
+  row.freqs = old ? old.freqs : '';
+  if (old && input.freqs) {
+    var known = itemsFor(store.getChecklist(), old).map(function (i) { return i.id; });
+    row.freqs = known.filter(function (id) { return asFreq(input.freqs[id]); }).map(function (id) { return id + '=' + asFreq(input.freqs[id]); }).join(',');
+  }
   if (row.since) needDate(row.since);
   if (old) type = old.type;
   else {
@@ -747,6 +821,7 @@ function svcSaveItem(store, input) {
   if (['stop', 'repair', 'tell'].indexOf(input.level) < 0) throw new Error('กรุณาเลือกผลเมื่อไม่ผ่าน');
   if (type.charAt(0) === '@' ? !store.getConfig().machines.some(function (m) { return !m.deleted && '@' + m.id === type; }) : !store.getConfig().types[type]) throw new Error('ไม่พบชนิดเครื่องนี้');
   var row = { name: name, pass: cleanText(input.pass, 200), level: input.level };
+  if (input.freq !== undefined) row.freq = asFreq(input.freq);
   var mine = raw.filter(function (r) { return r.type === type && r.id; }).map(function (r) { return r.id; });
   if (input.id) {
     if (mine.indexOf(input.id) < 0) throw new Error('ไม่พบรายการนี้ กรุณาโหลดหน้าใหม่');
@@ -760,6 +835,7 @@ function svcSaveItem(store, input) {
   row.type = type;
   row.id = prefix + (max < 9 ? '0' : '') + (max + 1);
   row.input = '';
+  row.freq = row.freq || '';
   store.addRow('Checklist', row);
 }
 
@@ -874,6 +950,7 @@ function defaultStaff() {
 
 function svcDashboard(store, now) {
   var cfg = store.getConfig(), tickets = store.getTickets(), checks = store.getChecks();
+  var list = store.getChecklist(), due = dueFinder(store, now);
   var rank = { stop: 0, repair: 1 };
   return {
     date: now.date,
@@ -887,13 +964,14 @@ function svcDashboard(store, now) {
       checks.forEach(function (c) { if (c.loc === loc && c.date === now.date) last = c; });
       return {
         loc: loc, title: locTitle(cfg, loc), central: loc.indexOf('room-') !== 0, checked: last && { time: last.time, by: last.by },
+        rest: !last && !machinesFor(cfg, loc).some(function (m) { return needsCheck(list, due, m); }),
         machines: machinesFor(cfg, loc).map(function (m) {
           var row = null;
           checks.forEach(function (c) { if (c.machine === m.id && c.date === now.date) row = c; });
           var sent = tickets.filter(function (t) { return t.machine === m.id && t.status === 'sent'; })[0];
           return {
             id: m.id, label: cfg.types[m.type].short, status: machineStatus(m.id, tickets),
-            unused: !!row && row.result === 'unused', sentAt: sent ? sent.sentAt.slice(0, 10) : ''
+            rest: !row && !needsCheck(list, due, m), unused: !!row && row.result === 'unused', sentAt: sent ? sent.sentAt.slice(0, 10) : ''
           };
         })
       };
@@ -970,9 +1048,10 @@ function buildMessage(cfg, heading, tickets, unchecked, url) {
   return text.length > 4900 ? text.slice(0, 4900) + '…' : text;
 }
 
-function uncheckedToday(cfg, checks, date) {
+function uncheckedToday(store, now) {
+  var cfg = store.getConfig(), checks = store.getChecks(), list = store.getChecklist(), due = dueFinder(store, now);
   return locations(cfg).filter(function (loc) {
-    return !checks.some(function (c) { return c.loc === loc && c.date === date; });
+    return !checks.some(function (c) { return c.loc === loc && c.date === now.date; }) && machinesFor(cfg, loc).some(function (m) { return needsCheck(list, due, m); });
   });
 }
 /* ฐานข้อมูลจำลองในเบราว์เซอร์ ใช้ตรรกะเดียวกับระบบจริง ไม่ส่งข้อความใด ๆ */
@@ -1005,12 +1084,16 @@ function uncheckedToday(cfg, checks, date) {
     const back = n => { const d = new Date(t + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
     const db = { checks: [], details: [], tickets: [], bases: [1, 2, 3, 4, 5, 6, 7, 8].map(n => ({ machine: 'L' + n, value: 1000, date: t, by: 'หัวหน้าสมมติ' })) };
     const bad = { U2: ['U07', 'ดูดแรงสูงเบามาก'], L5: ['L03', 'ปลายแท่งร้าว'], U7: ['U10', 'โคมไฟติด ๆ ดับ ๆ'] };
+    const round = lastRound('month', {}, t, []);
     const check = (date, loc, s, time) => machinesFor(cfg, loc).forEach(m => {
-      const f = date === t && bad[m.id], light = m.type === 'light' ? 960 : '';
-      const item = f && itemsFor(list, m).find(i => i.id === f[0]);
-      db.checks.push({ date, time, loc, machine: m.id, by: staff[s], result: item ? item.level : 'ok', fails: item ? `${item.name} (${f[1]})` : '', light, passed: itemsFor(list, m).length - (item ? 1 : 0), total: itemsFor(list, m).length });
-      itemsFor(list, m).forEach(i => db.details.push({ date, time, loc, machine: m.id, machineName: m.name, item: i.id, itemName: i.name, result: i === item ? 'ไม่ผ่าน' : 'ผ่าน', note: i === item ? f[1] : i.input ? light + ' mW/cm²' : '', by: staff[s] }));
+      const items = itemsFor(list, m).filter(i => !i.input || date === round);
+      const f = date === t && bad[m.id], light = m.type === 'light' && date === round ? 960 : '';
+      const item = f && items.find(i => i.id === f[0]);
+      db.checks.push({ date, time, loc, machine: m.id, by: staff[s], result: item ? item.level : 'ok', fails: item ? `${item.name} (${f[1]})` : '', light, passed: items.length - (item ? 1 : 0), total: items.length });
+      items.forEach(i => db.details.push({ date, time, loc, machine: m.id, machineName: m.name, item: i.id, itemName: i.name, result: i === item ? 'ไม่ผ่าน' : 'ผ่าน', note: i === item ? f[1] : i.input ? light + ' mW/cm²' : '', by: staff[s] }));
     });
+    /* วัดแสงรอบเดือนนี้ไปแล้วทุกห้อง ยกเว้นห้อง 3 ให้เห็นข้อที่ยังค้างรอบ */
+    if (round < back(9)) locations(cfg).filter(l => l !== 'room-3').forEach((loc, i) => check(round, loc, i % 12, '08:' + pad(5 + i * 3)));
     [9, 8, 7, 6, 5, 4, 3, 2, 1].filter(n => isOpen(back(n), [])).forEach(n => locations(cfg).forEach((loc, i) => check(back(n), loc, i % 12, '08:' + pad(5 + i * 3))));
     [['room-1', 0, '08:05'], ['room-2', 1, '08:11'], ['room-4', 2, '08:02'], ['room-5', 3, '08:20'], ['room-7', 0, '08:14'], ['surg-1', 1, '08:25']]
       .forEach(([loc, s, time]) => check(t, loc, s, time));
@@ -1024,11 +1107,11 @@ function uncheckedToday(cfg, checks, date) {
     return db;
   };
   let db;
-  try { db = JSON.parse(sessionStorage.getItem('demo-db10')); } catch (e) {}
+  try { db = JSON.parse(sessionStorage.getItem('demo-db11')); } catch (e) {}
   if (!db || db.day !== now().date) { db = seed(); db.day = now().date; }
   if (db.raw) { raw = db.raw; reload(); }
   window.demoAddExample = () => { addExample(); db.raw = raw; persist(); };
-  const persist = () => { try { sessionStorage.setItem('demo-db10', JSON.stringify(db)); } catch (e) {} };
+  const persist = () => { try { sessionStorage.setItem('demo-db11', JSON.stringify(db)); } catch (e) {} };
   const store = {
     getConfig: () => cfg,
     getChecklist: () => list,
@@ -1125,7 +1208,7 @@ function itemCard(m, i) {
   const v = get(form.answers, m.id, i.id);
   const bad = failed(m, i);
   const head = `<div class="between"><div><b>${esc(i.name)}</b><div class="muted">${i.input === 'number' || !i.pass ? '' : 'ผ่านเมื่อ '}${esc(i.pass)}</div></div>
-    <span class="badge ${i.level}" ${bad ? '' : 'hidden'}>${LEVEL[i.level]}</span></div>`;
+    ${i.freq === 'day' ? '' : `<span class="own">รอบ${i.freq === 'week' ? 'อาทิตย์' : 'เดือน'}</span>`}<span class="badge ${i.level}" ${bad ? '' : 'hidden'}>${LEVEL[i.level]}</span></div>`;
   const body = i.input === 'number'
     ? `<div class="num"><input type="number" inputmode="numeric" min="0" ${at} data-num aria-label="${esc(i.name)}" value="${esc(v)}"><span class="muted">mW/cm²</span></div>
        <div class="muted">เกณฑ์ขั้นต่ำ ${m.floor}${m.baseline ? ` · ค่าตั้งต้น ${m.baseline}` : ' · ยังไม่มีค่าตั้งต้นของเครื่องนี้'}</div>
@@ -1430,11 +1513,11 @@ const STATE = { ok: 'พร้อมใช้', repair: 'แจ้งซ่อ�
 
 function renderHome(d) {
   const rooms = d.locations.filter(l => !l.central), central = d.locations.filter(l => l.central);
-  const todo = rooms.filter(l => !l.checked), done = rooms.length - todo.length;
+  const todo = rooms.filter(l => !l.checked && !l.rest), done = rooms.length - todo.length;
   const names = level => [...new Set(d.tickets.filter(t => t.level === level).map(t => t.name))];
   const stop = names('stop'), fix = names('repair').filter(n => !stop.includes(n));
   const few = list => esc(list.slice(0, 3).join(' · ') + (list.length > 3 ? ` และอีก ${list.length - 3}` : ''));
-  const act = l => l.checked ? `<button type="button" data-result="${l.loc}">ดูผลการเช็ก</button>` : `<button type="button" data-check="${l.loc}">เช็กเลย</button>`;
+  const act = l => l.rest ? '' : l.checked ? `<button type="button" data-result="${l.loc}">ดูผลการเช็ก</button>` : `<button type="button" data-check="${l.loc}">เช็กเลย</button>`;
   top_('home', `<div class="homehead"><div class="brand"><div class="logo">${svg(ICON.tooth, 26)}</div><div><h1>${BRAND}</h1><div class="small">กลุ่มงานทันตกรรม · โรงพยาบาลแม่สาย</div></div></div>${menu()}</div>
     <div class="homehead"><div class="small">${long(d.date)} · อัปเดต ${esc(d.time)} น.</div><button type="button" class="cta" data-go="check">${svg(ICON.check)}เช็กห้อง</button></div>`);
   page(`${d.problems.length ? `<div class="warn"><b>ต้องแก้ในชีต</b>${d.problems.map(p => `<div>${esc(p)}</div>`).join('')}</div>` : ''}
@@ -1445,14 +1528,14 @@ function renderHome(d) {
       <div class="box"><span class="muted">ใช้ได้ แต่แจ้งซ่อม</span><b class="${fix.length ? 't-repair' : ''}">${fix.length} <small>เครื่อง</small></b><span class="muted">${few(fix)}</span></div>
     </section>
     <section class="sec"><div class="homehead"><h2>ภาพรวมทุกห้อง</h2><div class="legend"><span><i class="dot d-ok"></i>พร้อมใช้</span><span><i class="dot d-repair"></i>แจ้งซ่อม</span><span><i class="dot d-stop"></i>ห้ามใช้ / ยังไม่เช็ก</span></div></div>
-      <div class="rooms">${rooms.map(l => `<div class="room ${l.checked ? 'b-' + worst(l) : 'miss'}"><div class="between"><h3>${esc(l.title)}</h3><span class="solid s-${l.checked ? worst(l) : 'miss'}">${l.checked ? STATE[worst(l)] : 'ยังไม่เช็ก'}</span></div>
-        ${l.machines.map(m => `<div class="pair"><span>${esc(m.label)}</span><b class="t-${m.status !== 'ok' || !l.checked ? (m.status === 'ok' ? 'stop' : m.status) : 'ok'}">${m.status !== 'ok' ? STATE[m.status] : l.checked ? 'ผ่าน' : 'รอเช็ก'}</b></div>`).join('')}
-        <div class="muted">${l.checked ? `${esc(l.checked.by)} · ${esc(l.checked.time)} น.` : 'ยังไม่มีการเช็กวันนี้'}</div>${act(l)}</div>`).join('')}</div></section>
+      <div class="rooms">${rooms.map(l => `<div class="room ${l.checked || l.rest ? 'b-' + worst(l) : 'miss'}"><div class="between"><h3>${esc(l.title)}</h3><span class="solid s-${l.checked ? worst(l) : l.rest ? 'none' : 'miss'}">${l.checked ? STATE[worst(l)] : l.rest ? 'ยังไม่ถึงรอบ' : 'ยังไม่เช็ก'}</span></div>
+        ${l.machines.map(m => `<div class="pair"><span>${esc(m.label)}</span><b class="t-${m.rest && m.status === 'ok' ? 'none' : m.status !== 'ok' || !l.checked ? (m.status === 'ok' ? 'stop' : m.status) : 'ok'}">${m.status !== 'ok' ? STATE[m.status] : m.rest ? 'ยังไม่ถึงรอบ' : l.checked ? 'ผ่าน' : 'รอเช็ก'}</b></div>`).join('')}
+        <div class="muted">${l.checked ? `${esc(l.checked.by)} · ${esc(l.checked.time)} น.` : l.rest ? 'วันนี้ไม่มีข้อที่ถึงรอบ' : 'ยังไม่มีการเช็กวันนี้'}</div>${act(l)}</div>`).join('')}</div></section>
     <div class="split">
       ${central.length ? `<section class="box"><h2>อุปกรณ์ส่วนกลาง</h2>${central.map(l => {
         const m = l.machines[0], w = worst(l);
-        return `<div class="rowline"><div><b>${esc(l.title)}</b><div class="muted">${l.checked ? `${esc(l.checked.by)} · ${esc(l.checked.time)} น.` : 'ยังไม่มีการเช็กวันนี้'}${m.sentAt ? ` · ส่งช่างแล้ว ${day(m.sentAt)}` : ''}</div></div>
-          <span class="solid s-${w === 'ok' || w === 'none' ? (l.checked ? w : 'miss') : w}">${w === 'ok' || w === 'none' ? (l.checked ? STATE[w] : 'ยังไม่เช็ก') : STATE[w]}</span>${act(l)}</div>`;
+        return `<div class="rowline"><div><b>${esc(l.title)}</b><div class="muted">${l.checked ? `${esc(l.checked.by)} · ${esc(l.checked.time)} น.` : l.rest ? 'วันนี้ไม่มีข้อที่ถึงรอบ' : 'ยังไม่มีการเช็กวันนี้'}${m.sentAt ? ` · ส่งช่างแล้ว ${day(m.sentAt)}` : ''}</div></div>
+          <span class="solid s-${w === 'ok' || w === 'none' ? (l.checked ? w : l.rest ? 'none' : 'miss') : w}">${w === 'ok' || w === 'none' ? (l.checked ? STATE[w] : l.rest ? 'ยังไม่ถึงรอบ' : 'ยังไม่เช็ก') : STATE[w]}</span>${act(l)}</div>`;
       }).join('')}</section>` : ''}
       <section class="box"><div class="between"><h2>เครื่องที่ต้องส่งซ่อม</h2><button type="button" class="link" data-go="repair">ดูทั้งหมด</button></div>
         ${d.tickets.slice(0, 5).map(t => `<div class="rowline"><div><b>${esc(t.name)}${t.level === 'stop' ? ' (ห้ามใช้)' : ''}</b><div class="muted">${esc(t.text)}${t.note ? ': ' + esc(t.note) : ''} · แจ้ง ${short(t.openedAt.slice(0, 10))}</div></div>
@@ -1470,8 +1553,8 @@ function renderHome(d) {
 
 function renderPick(d) {
   const head = shell('เช็กห้อง', 'สแกน QR ที่ห้องด้วยกล้องมือถือ หรือเลือกจากรายการนี้');
-  page(head + d.locations.map(l => `<div class="card"><div class="between"><div><b style="font-size:18px">${esc(l.title)}</b><div class="muted">${l.checked ? `เช็กแล้ว ${esc(l.checked.time)} น. โดย ${esc(l.checked.by)}` : 'ยังไม่ได้เช็กวันนี้'}</div></div>
-    <button type="button" class="${l.checked ? '' : 'primary'}" data-check="${l.loc}">${l.checked ? 'เช็กอีกครั้ง' : 'เริ่มเช็ก'}</button></div></div>`).join(''), nav());
+  page(head + d.locations.map(l => `<div class="card"><div class="between"><div><b style="font-size:18px">${esc(l.title)}</b><div class="muted">${l.checked ? `เช็กแล้ว ${esc(l.checked.time)} น. โดย ${esc(l.checked.by)}` : l.rest ? 'วันนี้ไม่มีข้อที่ถึงรอบ' : 'ยังไม่ได้เช็กวันนี้'}</div></div>
+    <button type="button" class="${l.checked || l.rest ? '' : 'primary'}" data-check="${l.loc}" ${l.rest ? 'disabled' : ''}>${l.checked ? 'เช็กอีกครั้ง' : 'เริ่มเช็ก'}</button></div></div>`).join(''), nav());
 }
 
 /* ---------- ประวัติการเช็ก ---------- */
@@ -1615,6 +1698,9 @@ const V = { tab: 'gear', view: '', id: '', q: '', role: '' };
 let conf, qrs;
 const typeIcon = type => svg(({ unit: ICON.tooth, light: ICON.lamp, surg: ICON.disc })[type] || ICON.spin, 24);
 const stateBadge = (s, lead = '') => s === 'stop' || s === 'repair' ? `<span class="solid s-${s}">${lead}${LEVEL[s]}</span>` : '';
+const FREQ = { day: 'ทุกวัน', week: 'อาทิตย์ละครั้ง', month: 'เดือนละครั้ง' };
+const WEEKDAY = ['จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์'];
+const freqOpts = now => Object.entries(FREQ).map(([k, v]) => `<option value="${k}" ${k === now ? 'selected' : ''}>${v}</option>`).join('');
 const usage = on => `<span class="sm ${on ? 't-ok' : 't-none'}">${on ? 'ใช้งาน' : 'ปิดไว้'}</span>`;
 const levelText = l => `<b class="${l === 'stop' ? 't-stop' : l === 'repair' ? 't-repair' : ''}" style="font-size:13px">${LEVEL[l]}</b>`;
 const fld = (label, name, value, more = '') => `<label>${label}<input data-f="${name}" value="${esc(value)}" ${more}></label>`;
@@ -1685,7 +1771,7 @@ function gearView(c) {
     <input type="search" id="find" placeholder="ค้นหารหัสเครื่องหรือห้อง" aria-label="ค้นหารหัสเครื่องหรือห้อง" value="${esc(V.q)}" style="max-width:480px">
     <div class="cats">${c.types.map(t => {
       const own = c.machines.filter(m => m.type === t.type);
-      return `<section class="box" data-cat><div class="hd2"><span class="tile">${typeIcon(t.type)}</span><div><h2>${esc(t.name)}</h2><div class="muted" style="font-size:13px">${own.length} เครื่อง · ${t.items.length ? `checklist ${t.items.length} ข้อ` : 'ยังไม่ตั้ง checklist'}${t.active ? '' : ' · ปิดหมวดไว้'}</div></div><button type="button" class="link" style="font-size:14px" data-v="cat" data-id="${esc(t.type)}">ตั้งค่าหมวด</button></div>
+      return `<section class="box" data-cat><div class="hd2"><span class="tile">${typeIcon(t.type)}</span><div><h2>${esc(t.name)}</h2><div class="muted" style="font-size:13px">${own.length} เครื่อง · ${t.items.length ? `checklist ${t.items.length} ข้อ` : 'ยังไม่ตั้ง checklist'}${t.active ? '' : ' · ปิดหมวดไว้'}${t.items.filter(i => i.freq === 'week' || i.freq === 'month').map(i => `<br>${i.input === 'number' ? 'ความเข้มแสง' : esc(i.name)}เช็ก${FREQ[i.freq]}`).join('')}</div></div><button type="button" class="link" style="font-size:14px" data-v="cat" data-id="${esc(t.type)}">ตั้งค่าหมวด</button></div>
         <div>${own.map(m => `<button type="button" class="go" data-v="device" data-id="${esc(m.id)}"><span class="id">${esc(m.id)}</span><span class="grow muted">${esc(m.place)}${m.name ? ' · ' + esc(m.name) : ''}</span>${stateBadge(m.status)}${usage(m.active && t.active)}${svg(ICON.more, 16)}</button>`).join('')}</div>
         <button type="button" class="dash" data-addin="${esc(t.type)}">+ เพิ่มเครื่องในหมวดนี้</button></section>`;
     }).join('')}<button type="button" class="dash wide" data-newcat>+ เพิ่มหมวดอุปกรณ์<br><small style="font-weight:400">เช่น Rotary, Apex locator</small></button></div>
@@ -1728,8 +1814,8 @@ function newCategory() {
 }
 
 /* ---------- ตั้งค่าหมวด ---------- */
-const itemRows = (list, tag) => list.map(([i, own, n], k) => `<tr><td class="pc">${k + 1}</td><th scope="row"><span class="m">${k + 1}. </span>${esc(i.name)}<small>${esc(i.pass)}</small></th><td class="tag">${levelText(i.level)}</td>${tag ? `<td class="${own ? '' : 'pc'}">${own ? '<span class="own">เฉพาะเครื่องนี้</span>' : '<span class="muted">ตามหมวด</span>'}</td>` : ''}<td><button type="button" class="link" data-item="${n}" data-own="${own ? 1 : ''}" aria-label="แก้ไข ${esc(i.name)}">แก้ไข</button></td></tr>`).join('');
-const itemTable = (list, tag) => list.length ? `<table class="t slim"><thead><tr><th style="width:8%">ข้อ</th><th>รายการตรวจ</th><th style="width:17%">ถ้าไม่ผ่าน</th>${tag ? '<th style="width:18%">ที่มา</th>' : ''}<th style="width:12%">จัดการ</th></tr></thead><tbody>${itemRows(list, tag)}</tbody></table>` : '<div class="card muted">ยังไม่มีข้อ เพิ่มอย่างน้อย 1 ข้อ</div>';
+const itemRows = (list, dev) => list.map(([i, own, n], k) => `<tr><td class="pc">${k + 1}</td><th scope="row"><span class="m">${k + 1}. </span>${esc(i.name)}<small>${esc(i.pass)}</small></th><td class="tag">${levelText(i.level)}</td>${dev ? `<td class="rnd"><select data-f="fq-${esc(i.id)}" aria-label="รอบเช็ก ${esc(i.name)}">${freqOpts(dev.freqs[i.id] || i.freq || dev.freq)}</select><small></small></td>` : `<td class="${i.freq && i.freq !== 'day' ? '' : 'pc'}">${i.freq ? `<span class="${i.freq === 'day' ? 'muted' : 'own'}">${FREQ[i.freq]}</span>` : '<span class="muted">ตามเครื่อง</span>'}</td>`}${dev ? `<td class="${own ? '' : 'pc'}">${own ? '<span class="own">เฉพาะเครื่องนี้</span>' : '<span class="muted">ตามหมวด</span>'}</td>` : ''}<td><button type="button" class="link" data-item="${n}" data-own="${own ? 1 : ''}" aria-label="แก้ไข ${esc(i.name)}">แก้ไข</button></td></tr>`).join('');
+const itemTable = (list, dev) => list.length ? `<table class="t slim"><thead><tr><th style="width:8%">ข้อ</th><th>รายการตรวจ</th><th style="width:14%">ถ้าไม่ผ่าน</th><th style="width:${dev ? 24 : 18}%">รอบเช็ก</th>${dev ? '<th style="width:14%">ที่มา</th>' : ''}<th style="width:${dev ? 10 : 12}%">จัดการ</th></tr></thead><tbody>${itemRows(list, dev)}</tbody></table>` : '<div class="card muted">ยังไม่มีข้อ เพิ่มอย่างน้อย 1 ข้อ</div>';
 
 /* ค่าตั้งต้นความเข้มแสง อยู่ในหน้าหมวดและหน้าเครื่องของ Light cure */
 const lightBox = only => {
@@ -1776,16 +1862,41 @@ function deviceView(m) {
         ${fld('ชื่อเรียกเอง (เว้นว่างได้)', 'name', m.name, 'maxlength="60"')}
         ${tick(`เปิดใช้งาน (แสดงในหน้าเช็ก${room ? 'ของ' + esc(m.place) : ''})`, 'active', m.active)}${saver()}<div id="err" role="alert"></div><button type="button" class="primary m" data-save>บันทึก</button>
         <span class="muted" style="font-size:13px">รหัสและชนิดแก้ไม่ได้ เพราะประวัติการเช็กผูกกับรหัส</span></section>
-      ${m.loc ? `<section class="box pad" style="flex-direction:row;gap:16px;align-items:center"><div id="qrpic" class="pc" style="width:120px;min-height:120px;flex:none;overflow-wrap:anywhere;font-size:11px"></div><div style="display:flex;flex-direction:column;gap:8px"><h2>QR ของ${esc(m.locTitle)}</h2><span class="muted">สแกนแล้วเข้าหน้าเช็กทันที${mates.length ? ` ใช้ร่วมกับ ${esc(mates.join(', '))}` : ''}</span><button type="button" id="oneqr" style="align-self:flex-start">พิมพ์ QR</button></div></section>` : ''}
+      <section class="box pad f"><h2>รอบการเช็ก</h2><div class="half"><label>รอบเริ่มต้นของเครื่องนี้<select data-f="freq">${freqOpts(m.freq)}</select></label>
+        <label>รอบอาทิตย์ เช็กทุกวัน<select data-f="weekday">${WEEKDAY.map((d, i) => `<option value="${i + 1}" ${i + 1 === m.weekday ? 'selected' : ''}>${d}</option>`).join('')}</select></label></div>
+        <span class="muted" style="font-size:13px">รอบเดือนเช็กวันทำการแรกของเดือน ถ้าตรงวันหยุดเลื่อนเป็นวันทำการถัดไป · ปรับรายข้อได้ในตาราง checklist แล้วกดบันทึก · ข้อที่ยังไม่ถึงรอบไม่ขึ้นในหน้าเช็ก</span></section>
+      ${m.loc ? `<section class="box pad" style="flex-direction:row;flex-wrap:wrap;gap:16px;align-items:center">${sticker(m.locTitle)}<div style="display:flex;flex-direction:column;gap:8px;flex:1 1 150px"><h2>QR ของ${esc(m.locTitle)}</h2><span class="muted">สแกนแล้วเข้าหน้าเช็กทันที${mates.length ? ` ใช้ร่วมกับ ${esc(mates.join(', '))}` : ''}</span><button type="button" id="oneqr" style="align-self:flex-start">พิมพ์ QR</button></div></section>` : ''}
       ${m.type === 'light' ? lightBox(m.id) : ''}</div>
-    <div style="gap:12px"><div class="title"><h2>Checklist ของเครื่องนี้ (${all.length} ข้อ)</h2><span class="muted">${t.items.length} ข้อตามหมวด + ${m.items.length} ข้อเฉพาะเครื่อง</span></div>${itemTable(all, true)}<button type="button" class="line" id="addi">+ เพิ่มข้อเฉพาะเครื่องนี้</button></div></div>
+    <div style="gap:12px"><div class="title"><h2>Checklist ของเครื่องนี้ (${all.length} ข้อ)</h2><span class="muted">${t.items.length} ข้อตามหมวด + ${m.items.length} ข้อเฉพาะเครื่อง</span></div><div class="sumfq" id="fqsum"></div>${itemTable(all, m)}<button type="button" class="line" id="addi">+ เพิ่มข้อเฉพาะเครื่องนี้</button></div></div>
     <div class="dev even"><section class="box pad"><div class="between"><h2>ประวัติล่าสุดของเครื่อง</h2><button type="button" class="link" id="allh">ดูทั้งหมด</button></div>
       <div>${m.last.map(x => `<div class="li"><span style="flex:1;min-width:0;overflow-wrap:anywhere">${short(x.date)} ${esc(x.time)} · ${esc(x.by)} · ${x.fails ? 'ไม่ผ่าน ' + esc(x.fails) : x.total ? `ผ่าน ${esc(x.passed)}/${esc(x.total)}` : ''}</span><b class="t-${(RESULT[x.result] || ['none'])[0]}" style="white-space:nowrap">${(RESULT[x.result] || ['', x.result])[1]}</b></div>`).join('') || '<div class="muted">ยังไม่มีผลเช็ก</div>'}</div></section>
     <section class="box pad out2"><h2>นำเครื่องออก</h2><span class="muted">ปิดใช้งาน = ซ่อนจากหน้าเช็ก เปิดกลับได้ · ลบเครื่อง = เอาออกจากรายการ ประวัติการเช็กเดิมยังอยู่</span><div class="chips"><button type="button" id="toggle">${m.active ? 'ปิดใช้งาน' : 'เปิดใช้งาน'}</button><button type="button" class="kill" id="kill">ลบเครื่อง</button></div></section></div>`;
 }
 function bindDevice(m) {
-  const t = conf.types.find(x => x.type === m.type), self = { type: '@' + m.id, name: `เฉพาะ ${m.id}` };
-  $$('[data-save]').forEach(b => b.onclick = () => store_('machine', { id: m.id, ...formValues() }, 'บันทึกแล้ว'));
+  const t = conf.types.find(x => x.type === m.type), self = { type: '@' + m.id, name: `เฉพาะ ${m.id}` }, items = [...t.items, ...m.items];
+  /* รอบของข้อที่ไม่ได้ปรับเองตามรอบในหมวด หรือรอบเริ่มต้นของเครื่อง */
+  const base = id => items.find(i => i.id === id).freq || $('#conf [data-f=freq]').value;
+  const sync = () => {
+    const n = { day: 0, week: 0, month: 0 };
+    $$('#conf .rnd select').forEach(s => {
+      const id = s.dataset.f.slice(3);
+      if (!s.dataset.touched && !m.freqs[id]) s.value = base(id);
+      n[s.value]++;
+      s.classList.toggle('odd', s.value !== 'day');
+      s.nextElementSibling.textContent = s.value === 'day' ? 'ทุกวันทำการ' : 'ครั้งถัดไป ' + day(m.when[s.value]);
+    });
+    $('#fqsum').textContent = Object.keys(FREQ).filter(k => n[k]).map(k => `${FREQ[k]} ${n[k]} ข้อ`).join(' · ');
+  };
+  $$('[data-save]').forEach(b => b.onclick = () => {
+    const x = { id: m.id, freqs: {} };
+    Object.entries(formValues()).forEach(([k, v]) => {
+      if (!k.startsWith('fq-')) x[k] = v;
+      else if (v !== base(k.slice(3))) x.freqs[k.slice(3)] = v;
+    });
+    store_('machine', x, 'บันทึกแล้ว');
+  });
+  sync();
+  $$('#conf select[data-f=freq], #conf .rnd select').forEach(n => n.addEventListener('change', sync));
   $$('[data-item]').forEach(b => b.onclick = () => b.dataset.own ? editItem(self, m.items[b.dataset.item]) : editItem(t, t.items[b.dataset.item], true));
   $('#addi').onclick = () => editItem(self);
   $('#toggle').onclick = () => store_('machine', { id: m.id, active: !m.active }, m.active ? 'ปิดใช้งานแล้ว' : 'เปิดใช้งานแล้ว');
@@ -1795,19 +1906,21 @@ function bindDevice(m) {
   if (!m.loc) return;
   const show = list => {
     qrs = list;
-    const q = list.find(x => x.title === m.locTitle), box = $('#qrpic');
+    const q = list.find(x => x.title === m.locTitle), box = $('#conf .label .code');
     if (!q || !box || V.id !== m.id) return;
-    drawQr(box, q.url, 120);
-    $('#oneqr').onclick = () => renderQr([q]);
+    drawQr(box, q.url);
   };
-  if (qrs) show(qrs); else call('apiQr', pin).then(show, () => {});
+  const list = qrs ? Promise.resolve(qrs) : call('apiQr', pin);
+  list.then(show, () => {});
+  $('#oneqr').onclick = () => list.then(l => renderQr(l.filter(x => x.title === m.locTitle)), fail);
 }
 
 const levels = now => Object.entries(LEVEL).map(([k, v]) => `<option value="${k}" ${now === k ? 'selected' : ''}>${v} (${LEVEL_HINT[k]})</option>`).join('');
 const LEVEL_HINT = { stop: 'แจ้ง LINE ทันที', repair: 'ยังใช้ได้', tell: 'ไม่แจ้งซ่อม' };
 const editItem = (t, i, shared) => form_('item', `${i ? 'แก้ไขข้อ' : 'เพิ่มข้อ'} · ${t.name}`, `${shared ? '<div class="warn" style="font-size:14px;padding:10px 12px">ข้อนี้ใช้ร่วมกันทุกเครื่องในหมวด แก้แล้วเปลี่ยนทุกเครื่อง</div>' : ''}<label>รายการตรวจ<input name="name" maxlength="100" required value="${i ? esc(i.name) : ''}"></label>
   <label>ผ่านเมื่อ<textarea name="pass" maxlength="200">${i ? esc(i.pass) : ''}</textarea></label>
-  <label>ถ้าไม่ผ่าน<select name="level">${levels(i && i.level)}</select></label>`, x => ({ ...x, type: t.type, id: i ? i.id : '' }), i && ['delete-item', shared ? 'ลบข้อนี้จากทุกเครื่องในหมวด' : 'ลบข้อนี้', { type: t.type, id: i.id, name: i.name }]);
+  <label>ถ้าไม่ผ่าน<select name="level">${levels(i && i.level)}</select></label>
+  ${t.type[0] === '@' ? '' : `<label>รอบเช็กของทั้งหมวด<select name="freq">${i && i.input === 'number' ? '' : '<option value="">ตามรอบของเครื่อง (ปกติทุกวัน)</option>'}${freqOpts(i ? i.freq : '')}</select></label>`}`, x => ({ ...x, type: t.type, id: i ? i.id : '' }), i && ['delete-item', shared ? 'ลบข้อนี้จากทุกเครื่องในหมวด' : 'ลบข้อนี้', { type: t.type, id: i.id, name: i.name }]);
 
 /* ---------- ผู้ใช้งาน ---------- */
 const RIGHTS = { check: 'เช็กอุปกรณ์ (ทุกห้องและส่วนกลาง)', repair: 'เลื่อนขั้นงานซ่อม', settings: 'ตั้งค่าอุปกรณ์และผู้ใช้งาน', email: 'รับแจ้งเตือนทางอีเมล' };
@@ -1887,18 +2000,18 @@ function form_(what, title, fields, shape, del) {
 }
 
 /* ---------- 5. ป้าย QR ---------- */
-function drawQr(box, url, size) {
-  if (window.QRCode) new QRCode(box, { text: url, width: size, height: size });
+/* ป้ายเดียวกันทั้งในหน้าตั้งค่าและตอนพิมพ์ วาด QR ละเอียดกว่าที่แสดง 4 เท่าให้พิมพ์คม */
+const sticker = title => `<div class="label"><div class="code"></div><div>เช็กเครื่องมือประจำวัน<br>กลุ่มงานทันตกรรม</div><span>${esc(title)}</span></div>`;
+function drawQr(box, url) {
+  if (window.QRCode) new QRCode(box, { text: url, width: 528, height: 528 });
   else box.textContent = url;
 }
 function renderQr(list) {
   top_('teal', '<h1>ป้าย QR ติดห้อง</h1>');
   page(`<div class="chips tools"><button type="button" id="back">กลับ</button></div>
     <p class="muted tools">พิมพ์ด้วยคำสั่งพิมพ์ของเบราว์เซอร์ (Ctrl+P หรือ เมนู แล้วเลือก พิมพ์)</p>
-    <div class="qr">${list.map((q, i) => `<div class="label"><b>เช็กเครื่องมือประจำวัน กลุ่มงานทันตกรรม</b><h3>${esc(q.title)}</h3><div class="code" id="q${i}"></div><b>สแกนด้วยกล้องมือถือ</b><span class="muted">สแกนแล้วเข้าหน้าเช็กทันที ไม่ต้องเลือกห้อง</span></div>`).join('')}</div>`);
-  list.forEach((q, i) => {
-    drawQr(document.getElementById('q' + i), q.url, 180);
-  });
+    <div class="qr">${list.map(q => sticker(q.title)).join('')}</div>`);
+  $$('.label .code').forEach((box, i) => drawQr(box, list[i].url));
   $('#back').onclick = () => { drawConf(); scrollTo(0, 0); };
   scrollTo(0, 0);
 }
@@ -1909,6 +2022,12 @@ function show(boot) {
   top_('teal', '<h1>เช็กอุปกรณ์</h1>');
   page('กำลังโหลด…');
   call('apiCheckData', BOOT.loc, BOOT.k).then(d => {
+    if (!d.machines.length) {
+      top_('teal', `<h1>${esc(d.title)}</h1>`);
+      page(`<div class="card"><b>วันนี้ไม่มีข้อที่ถึงรอบเช็ก</b><span class="muted">ไม่ต้องส่งผลของจุดนี้</span></div>${pin ? '<button type="button" id="home">กลับหน้าหลัก</button>' : ''}`);
+      if (pin) $('#home').onclick = () => show({ page: 'home' });
+      return;
+    }
     data = d; photos = {}; opened = {};
     let old = null;
     try { old = JSON.parse(keep('sessionStorage', draftKey())); } catch (e) {}

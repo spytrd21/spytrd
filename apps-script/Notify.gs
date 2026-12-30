@@ -78,7 +78,7 @@ function dailyJob(e) {
   if (now.weekday > 5 || read_('Holidays').some(function (h) { return h.date === now.date; })) return;
   var pending = read_('Tickets').filter(function (t) { return t.status !== 'done' && !t.notified; });
   var cfg = config_();
-  var unchecked = uncheckedToday(cfg, read_('Checks'), now.date);
+  var unchecked = uncheckedToday(store_(), now);
   if (pending.length) {
     notify_('daily', '🦷 สรุปเช็กอุปกรณ์ ' + now.date, pending, unchecked);
   } else if (unchecked.length) {
@@ -107,7 +107,7 @@ function doPost(e) {
     var now = now_();
     var open = read_('Tickets').filter(function (t) { return t.status !== 'done'; });
     var cfg = config_();
-    var text = buildMessage(cfg, '🦷 สถานะอุปกรณ์ ' + now.date + ' ' + now.time, open, uncheckedToday(cfg, read_('Checks'), now.date), prop_('WEBAPP_URL'));
+    var text = buildMessage(cfg, '🦷 สถานะอุปกรณ์ ' + now.date + ' ' + now.time, open, uncheckedToday(store_(), now), prop_('WEBAPP_URL'));
     linePost_('reply', { replyToken: ev.replyToken, messages: [{ type: 'text', text: text }] });
   });
   return ok;

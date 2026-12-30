@@ -430,7 +430,7 @@ test('ตั้งค่ารายเครื่อง: ข้อมูลเ
   w.sheets.Machines.rows[0].length = 5;
   const u1 = get(save('machine', { id: 'U1', no: 1, name: '', active: true, asset: 'ทดสอบ-1', model: 'รุ่น A', since: '2020-05-01' }), 'U1');
   assert.deepStrictEqual([u1.asset, u1.model, u1.since, u1.locTitle], ['ทดสอบ-1', 'รุ่น A', '2020-05-01', 'ห้อง 1']);
-  assert.deepStrictEqual(Array.from(w.sheets.Machines.rows[0]).slice(5), ['asset', 'model', 'since']);
+  assert.deepStrictEqual(Array.from(w.sheets.Machines.rows[0]).slice(5), ['asset', 'model', 'since', 'freq', 'weekday', 'freqs']);
   assert.strictEqual(get(save('machine', { id: 'U1', active: false }), 'U1').asset, 'ทดสอบ-1');
   save('machine', { id: 'U1', active: true });
   assert.throws(() => save('machine', { id: 'U1', since: 'เมื่อวาน' }), /วันที่/);
@@ -459,6 +459,63 @@ test('ตั้งค่ารายเครื่อง: ข้อมูลเ
   assert.deepStrictEqual([t.name, t.skippable], ['ยูนิตทันตกรรม', true]);
   assert.throws(() => save('type', { type: 'unit', name: 'Light cure', active: true }), /แล้ว/);
   assert.throws(() => save('toString', {}), /คำสั่ง/);
+});
+
+test('รอบการเช็ก: ความเข้มแสงเดือนละครั้ง พลาดแล้วยังขึ้น และเช็กซ้ำหลังซ่อม', () => {
+  const w = world(), save = (kind, x) => plain(w.gs.apiSave('4321', kind, x, 'หัวหน้า'));
+  const ids = (loc, n) => Array.from(w.gs.apiCheckData(loc, w.key).machines[n].items, i => i.id);
+  const on = (date, weekday) => Object.assign(w, { date, weekday });
+  w.sheets.Checklist.rows[0].length = 6;
+  assert.ok(ids('room-1', 1).includes('L04'));
+  submit(w, 'room-1');
+  assert.ok(ids('room-1', 1).includes('L04'), 'ส่งซ้ำวันเดิมยังมีครบ');
+  submit(w, 'room-2', ['L04']);
+  on('2027-01-05', 2);
+  assert.ok(!ids('room-1', 1).includes('L04'));
+  assert.ok(!ids('room-2', 1).includes('L04'), 'รอซ่อมอยู่');
+  assert.ok(ids('room-3', 1).includes('L04'), 'พลาดวันครบรอบ');
+  assert.strictEqual(submit(w, 'room-1').machines[1].light, '');
+  assert.strictEqual(w.sheets.Checks.rows.at(-1).at(-1), '5');
+  const t = w.gs.apiDashboard('4321').tickets.find(x => x.item === 'L04');
+  w.gs.apiTicket('4321', t.id, 'done', 'หัวหน้า');
+  assert.ok(ids('room-2', 1).includes('L04'), 'ซ่อมเสร็จต้องวัดใหม่');
+  on('2027-01-29', 5);
+  assert.ok(!ids('room-1', 1).includes('L04'));
+  on('2027-02-01', 1);
+  assert.ok(ids('room-1', 1).includes('L04'));
+
+  /* รายข้อของเครื่องทับรอบของหมวด และรอบเริ่มต้นของเครื่อง */
+  const m = save('machine', { id: 'U1', freq: 'week', weekday: 3, freqs: { U01: 'day', U02: 'month', ZZ: 'day', U03: 'x' } }).machines.find(x => x.id === 'U1');
+  assert.deepStrictEqual([m.freq, m.weekday, m.freqs, m.when], ['week', 3, { U01: 'day', U02: 'month' }, { week: '2027-02-03', month: '2027-02-01' }]);
+  submit(w, 'room-1');
+  on('2027-02-02', 2);
+  assert.deepStrictEqual(ids('room-1', 0), ['U01']);
+  on('2027-02-03', 3);
+  assert.strictEqual(ids('room-1', 0).length, 11);
+  assert.strictEqual(save('item', { type: 'light', id: 'L04', name: 'วัดแสง', level: 'stop', freq: 'day' }).types[1].items[3].freq, 'day');
+  assert.ok(ids('room-1', 1).includes('L04'));
+});
+
+test('รอบการเช็ก: วันหยุดเลื่อนไปวันทำการ และจุดที่ไม่ถึงรอบไม่นับว่าขาด', () => {
+  const w = world(), g = w.gs, at = (f, d, h = []) => [g.lastRound(f, { weekday: 1 }, d, h), g.nextRound(f, { weekday: 1 }, d, h)];
+  assert.deepStrictEqual(at('month', '2027-01-04', ['2027-01-01']), ['2027-01-04', '2027-01-04']);
+  assert.deepStrictEqual(at('month', '2027-01-02', ['2027-01-01']), ['2026-12-01', '2027-01-04']);
+  assert.deepStrictEqual(at('week', '2027-01-11', ['2027-01-11']), ['2027-01-04', '2027-01-12']);
+  assert.deepStrictEqual(at('week', '2027-01-10'), ['2027-01-04', '2027-01-11']);
+  const save = x => g.apiSave('4321', 'machine', x, 'หัวหน้า');
+  save({ id: 'S1', freq: 'week' });
+  assert.strictEqual(submit(w, 'surg-1').machines.length, 1);
+  Object.assign(w, { date: '2027-01-05', weekday: 2 });
+  assert.strictEqual(g.apiCheckData('surg-1', w.key).machines.length, 0);
+  assert.throws(() => submit(w, 'surg-1'), /ไม่มีข้อที่ถึงรอบ/);
+  const loc = id => plain(g.apiDashboard('4321')).locations.find(l => l.loc === id);
+  assert.deepStrictEqual([loc('surg-1').rest, loc('surg-2').rest], [true, false]);
+  w.gs.dailyJob({ triggerUid: 'T1' });
+  assert.ok(!w.sent.mail.at(-1).body.includes('ผ่าฟันคุด 1') && w.sent.mail.at(-1).body.includes('ผ่าฟันคุด 2'));
+  Object.assign(w, { date: '2027-01-12', weekday: 2 });
+  const days = plain(g.apiHistory('4321', '2027-01-04', '2027-01-12')).days.map(d => d.cells['surg-1']);
+  assert.deepStrictEqual(days, ['ok', '', '', '', '', 'closed', 'closed', 'miss', '']);
+  assert.deepStrictEqual(plain(g.apiReport('4321', 'month', '2027-01', 'S1')).pages[0].days.filter(d => d.state === 'miss').map(d => d.date), ['2027-01-11']);
 });
 
 test('ผู้ใช้งาน: สิทธิ์รายคน อีเมล และสถิติ', () => {

@@ -4,12 +4,12 @@
 var TZ = 'Asia/Bangkok';
 var SHEETS = {
   Types: ['type', 'name', 'short', 'place', 'skippable', 'active'],
-  Machines: ['id', 'type', 'no', 'name', 'active', 'asset', 'model', 'since'],
+  Machines: ['id', 'type', 'no', 'name', 'active', 'asset', 'model', 'since', 'freq', 'weekday', 'freqs'],
   Checks: ['date', 'time', 'loc', 'machine', 'by', 'result', 'fails', 'light', 'passed', 'total'],
   History: ['date', 'time', 'loc', 'machine', 'machineName', 'item', 'itemName', 'result', 'note', 'by'],
   Baseline: ['machine', 'value', 'date', 'by'],
   Tickets: ['id', 'machine', 'item', 'text', 'level', 'note', 'openedAt', 'openedBy', 'status', 'sentAt', 'closedAt', 'closedBy', 'notified', 'photo'],
-  Checklist: ['type', 'id', 'name', 'pass', 'level', 'input'],
+  Checklist: ['type', 'id', 'name', 'pass', 'level', 'input', 'freq'],
   Staff: ['name', 'role', 'fullName', 'initials', 'phone', 'email', 'rights', 'active'],
   Holidays: ['date'],
   Log: ['time', 'message']
