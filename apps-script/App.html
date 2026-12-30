@@ -2,268 +2,419 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;700&family=IBM+Plex+Sans+Thai+Looped:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#fff;--ink:#10272c;--mute:#566d72;--line:#d5e2e2;--brand:#0b5960;--soft:#eaf4f3;--stop:#c2261d;--stopbg:#fdeceb;--fix:#8a5300;--fixbg:#fff0cc;--ok:#17693f;--okbg:#e3f4e9}
+:root{color-scheme:light;--bg:#F3F6F8;--card:#fff;--ink:#10233F;--mute:#4A5B70;--line:#E6ECF1;--edge:#CBD5DF;--teal:#0E7C86;--teal2:#0A5C63;--ok:#12805C;--okbg:#DDF3EA;--bad:#B3261E;--red:#C2261B;--badbg:#FBE4E1;--fix:#B45309;--fixbg:#FDEBD3}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans Thai Looped',sans-serif}
-h1,h2,h3,.big{font-family:Anuphan,sans-serif;line-height:1.2;margin:0}
-h1{font-size:40px}h2{font-size:22px;margin:28px 0 10px}h3{font-size:19px}
-header{background:var(--brand);color:#fff;padding:20px max(16px,calc((100% - 720px)/2)) 18px}
-header p{margin:4px 0 0;opacity:.85}
-main{max-width:752px;margin:0 auto;padding:16px 16px 40px}
-button,input,select{font:inherit;font-size:16px;min-height:48px;border-radius:12px;border:2px solid var(--line);background:#fff;color:var(--ink);padding:8px 14px}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'IBM Plex Sans Thai',sans-serif}
+h1,h2,h3,p{margin:0}
+button,input,select,textarea{font:inherit;font-size:16px;color:var(--ink);min-height:44px;border-radius:12px;border:1.5px solid var(--edge);background:#fff;padding:8px 12px}
 button{font-weight:600;cursor:pointer}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #f2a900;outline-offset:2px}
-button.main{background:var(--brand);border-color:var(--brand);color:#fff}
-input,select{width:100%}
-label{display:block;font-weight:600;margin-bottom:6px}
+button:disabled{cursor:default;opacity:.55}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #F2A900;outline-offset:2px}
+input,select,textarea{width:100%}
+textarea{resize:vertical;min-height:64px}
+.col{max-width:620px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+#top{padding:22px 16px 20px;color:var(--ink)}
+#top.teal{background:var(--teal);color:#fff}#top.navy{background:var(--ink);color:#fff}
+#top.bad{background:var(--bad);color:#fff}#top.fix{background:var(--fix);color:#fff}#top.good{background:var(--ok);color:#fff}
+#top h1{font-size:34px;line-height:1.1}
+#top .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.small{font-size:14px;opacity:.9}
+.pill{font-size:13px;background:rgba(255,255,255,.18);padding:3px 10px;border-radius:999px;white-space:nowrap}
+.who{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.14);border-radius:14px;padding:10px 12px}
+.who .av{width:36px;height:36px;flex:none;border-radius:50%;background:#fff;color:var(--teal);display:flex;align-items:center;justify-content:center;font-weight:700}
+.who .grow{flex:1}.who button{background:none;border:0;color:#fff;text-decoration:underline;font-weight:400}
+.bar{height:8px;background:rgba(255,255,255,.25);border-radius:999px;overflow:hidden}.bar div{height:8px;background:#fff}
+main{padding:16px 16px 28px}
+.card{background:var(--card);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.card.failed{border:2px solid #E8B4AE}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 4px 0}
+.head h2{font-size:20px}
 .muted{color:var(--mute);font-size:14px}
-.banner{border-radius:14px;padding:12px 14px;margin:12px 0;background:var(--soft)}
-.stop{background:var(--stopbg);color:var(--stop)}.repair{background:var(--fixbg);color:var(--fix)}.ok{background:var(--okbg);color:var(--ok)}
-.item{border-bottom:1px solid var(--line);padding:14px 0}
-.item p{margin:0 0 8px}.item p span.muted{display:block}
-.unused{width:100%}.unused[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
-.base{display:grid;grid-template-columns:minmax(0,1fr) 110px auto;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}
-.tell{background:var(--soft);color:var(--brand)}
-.tag{display:inline-block;border-radius:6px;padding:0 8px;font-size:13px;font-weight:600}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.between{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.badge{font-size:12px;font-weight:700;padding:3px 9px;border-radius:8px;white-space:nowrap}
+.stop{background:var(--badbg);color:#A3261C}.repair{background:var(--fixbg);color:#8A4204}.ok{background:var(--okbg);color:var(--ok)}.none{background:var(--line);color:#3B4A5C}.tell{background:var(--line);color:var(--teal2)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.two button{height:48px}
 .two button[aria-pressed=true][data-v=ok]{background:var(--ok);border-color:var(--ok);color:#fff}
-.two button[aria-pressed=true][data-v=fail]{background:var(--stop);border-color:var(--stop);color:#fff}
-.note{margin-top:8px}
-.send{position:sticky;bottom:0;background:#fff;padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
-.send button{width:100%;font-size:18px;min-height:56px}
+.two button[aria-pressed=true][data-v=fail]{background:var(--red);border-color:var(--red);color:#fff}
+.passed{background:#fff;border-radius:16px;padding:2px 14px}
+.passed button{display:flex;align-items:center;gap:12px;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 0;text-align:left;font-weight:400;font-size:15px}
+.passed button b{width:28px;height:28px;flex:none;border-radius:50%;background:var(--okbg);color:var(--ok);display:flex;align-items:center;justify-content:center}
+.passed button span{flex:1}.passed button i{font-style:normal;font-size:13px;color:var(--ok);font-weight:600}
+.passed button.more{justify-content:center;color:var(--mute);font-size:13px;border-bottom:0}
+.photo{border-style:dashed;background:#F7FAFB;font-weight:400;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;min-height:44px;border:1.5px dashed #9AA9B8;border-radius:12px}
+.photo input{position:absolute;opacity:0;width:1px;height:1px}
+.photo:focus-within{outline:3px solid #F2A900}
+img.shot{max-width:100%;max-height:220px;border-radius:12px;align-self:flex-start}
+.num{display:flex;gap:10px;align-items:center}.num input{font-size:26px;font-weight:700}
+.unused[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.send{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px))}
+.send .col{gap:6px}
+.primary{background:var(--teal);border-color:var(--teal);color:#fff;min-height:52px;font-size:17px;font-weight:700;border-radius:14px}
+.primary.wait{background:#9DB9BC;border-color:#9DB9BC}
+.err{background:var(--badbg);color:#A3261C;border-radius:12px;padding:10px 14px}
+.warn{background:#FFF6E5;color:#5C3B06;border-radius:16px;padding:14px 16px}
+.alert{background:var(--red);color:#fff;border-radius:12px;padding:10px 14px;font-weight:700}
 .counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.counts div{border-radius:14px;padding:12px}
-.counts .big{font-size:40px;display:block}
-.none{background:var(--soft);color:var(--mute)}
-.rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.room{border:2px solid var(--line);border-radius:14px;padding:10px}
-.room.un{border-style:dashed}
-.room span{display:block;border-radius:8px;padding:3px 8px;margin-top:6px;font-size:14px;font-weight:600}
-.ticket{border:2px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
-.ticket .two{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
-.tools{display:flex;flex-wrap:wrap;gap:8px}
-.qr{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
-.qr div.card{border:2px solid var(--ink);border-radius:14px;padding:14px;text-align:center;break-inside:avoid}
-.qr .code{display:flex;justify-content:center;margin:8px 0}
-.err{background:var(--stopbg);color:var(--stop);border-radius:12px;padding:10px 14px;margin:10px 0}
-@media print{header,.tools,.demobar{display:none}}
+.counts div{border-radius:12px;padding:10px;font-size:13px;background:rgba(255,255,255,.14)}
+.counts b{display:block;font-size:26px}.counts .c1{background:var(--bad)}.counts .c2{background:var(--fix)}
+.tabs,.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips button{border-radius:999px;font-weight:500;font-size:14px}
+.chips button[aria-pressed=true],.tabs button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.tabs button{flex:1}
+.steps{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);flex-wrap:wrap}
+.steps span.s{padding:3px 8px;border-radius:6px;background:var(--line)}.steps span.s.on{background:var(--ink);color:#fff}
+.act{border-color:var(--ink)}
+.link{background:none;border:0;color:var(--teal);text-decoration:underline;font-weight:400}
+.rooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.room{border-radius:16px;padding:12px;background:#fff;display:flex;flex-direction:column;gap:6px}
+.room.miss,.central.miss{background:var(--red);color:#fff;box-shadow:0 0 0 3px #F6C6C1}
+.room.miss .muted,.central.miss .muted{color:#fff}
+.room h3{font-size:18px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.d-ok{background:var(--ok)}.d-repair{background:#D97706}.d-stop{background:var(--bad)}.d-none{background:#9AA9B8}
+.line{display:flex;align-items:center;gap:8px;font-size:13px}
+.central{background:#fff;border-radius:16px;padding:14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute)}.legend span{display:flex;align-items:center;gap:6px}
+.base{display:grid;grid-template-columns:minmax(0,1fr) 110px auto;gap:8px;align-items:center}
+.qr{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.label{background:#fff;border:3px solid var(--teal);border-radius:20px;padding:16px;text-align:center;break-inside:avoid;display:flex;flex-direction:column;gap:8px;align-items:center}
+.label h3{font-size:40px;line-height:1.1}.label .code{display:flex;justify-content:center;overflow-wrap:anywhere;font-size:12px}
+@media print{#top,.tools,.demobar{display:none!important}body{background:#fff}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
-<header><h1 id="title">เช็กอุปกรณ์</h1><p id="sub"></p></header>
-<main id="app">กำลังโหลด…</main>
+<header id="top"><div class="col"><h1>เช็กอุปกรณ์</h1></div></header>
+<main><div class="col" id="app">กำลังโหลด…</div></main>
+<div id="foot"></div>
 <script>
 var BOOT = <?!= boot ?>;
 </script>
 <script>
 {
 const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const WORD = { stop: 'ห้ามใช้', repair: 'ใช้ได้ แต่แจ้งซ่อม', ok: 'ใช้ได้ปกติ' };
+const WORD = { stop: 'ห้ามใช้', repair: 'แจ้งซ่อม', ok: 'พร้อมใช้' };
+const LEVEL = { stop: 'ห้ามใช้', repair: 'แจ้งซ่อม', tell: 'แจ้งทันตแพทย์ก่อนใช้' };
 const keep = (s, k, v) => { try { if (v === undefined) return window[s].getItem(k); window[s].setItem(k, v); } catch (e) {} return null; };
-const thaiDate = d => new Date(d + 'T12:00:00').toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const day = (d, o) => new Date(d + 'T12:00:00').toLocaleDateString('th-TH', o || { weekday: 'short', day: 'numeric', month: 'short' });
 const call = window.demoBackend || function (name, ...args) {
   return new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej)[name](...args));
 };
-const head = (title, sub) => { $('#title').textContent = title; $('#sub').textContent = sub || ''; };
-const fail = e => { $('#app').innerHTML = `<div class="err">${esc(e.message || e)}</div><button id="retry">ลองใหม่</button>`; $('#retry').onclick = () => show(BOOT); };
+const top_ = (cls, html) => { $('#top').className = cls; $('#top').innerHTML = `<div class="col">${html}</div>`; };
+const page = (html, foot) => { $('#app').innerHTML = html; $('#foot').innerHTML = foot || ''; };
+const fail = e => { page(`<div class="err">${esc(e.message || e)}</div><button id="retry">ลองใหม่</button>`); $('#retry').onclick = () => show(BOOT); };
 
-/* ---------- หน้าเช็กของผู้ช่วย ---------- */
-let data, form;
+/* ---------- 1. หน้าเช็กของผู้ช่วย ---------- */
+let data, form, photos = {}, opened = {}, lockUntil = 0;
 const draftKey = () => 'draft:' + data.loc + ':' + data.date;
 const save = () => keep('sessionStorage', draftKey(), JSON.stringify(form));
+const get = (o, m, i) => (o[m] || {})[i];
+const put = (o, m, i, v) => { (o[m] ||= {})[i] = v; };
 const used = () => data.machines.filter(m => !form.unused[m.id]);
-const answered = (m, i) => String((form.answers[m.id] || {})[i.id] ?? '').trim() !== '';
-const left = () => used().reduce((n, m) => n + m.items.filter(i => !answered(m, i)).length, 0);
-const LEVEL = { stop: 'ห้ามใช้', repair: 'แจ้งซ่อม', tell: 'แจ้งทันตแพทย์ก่อนใช้' };
+const answered = (m, i) => String(get(form.answers, m.id, i.id) ?? '').trim() !== '';
+const failed = (m, i) => i.input === 'number' ? answered(m, i) && Number(get(form.answers, m.id, i.id)) < m.floor : get(form.answers, m.id, i.id) === 'fail';
+const noted = (m, i) => String(get(form.notes, m.id, i.id) || '').trim() !== '';
+/* ข้อค่าแสงมีหมายเหตุอัตโนมัติ ข้ออื่นที่ไม่ผ่านต้องพิมพ์อาการ */
+const incomplete = (m, i) => !answered(m, i) || (i.input !== 'number' && failed(m, i) && !noted(m, i));
+const todo = () => used().flatMap(m => m.items.filter(i => incomplete(m, i)).map(i => `it-${m.id}-${i.id}`));
 
-function itemHtml(m, i) {
-  const v = (form.answers[m.id] || {})[i.id];
-  const id = `${m.id}-${esc(i.id)}`;
-  const note = show => `<input class="note" data-nm="${m.id}" data-ni="${esc(i.id)}" maxlength="200" placeholder="อาการ (ไม่บังคับ)" aria-label="อาการ ${esc(i.name)}" value="${esc((form.notes[m.id] || {})[i.id])}" ${show ? '' : 'hidden'}>`;
-  const head = `<p><b>${esc(i.name)}</b> <span class="tag ${i.level}">ไม่ผ่าน = ${LEVEL[i.level]}</span><span class="muted">${esc(i.pass)}</span></p>`;
-  if (i.input === 'number') return `<div class="item" id="it-${id}">${head}
-    <input type="number" inputmode="numeric" min="0" id="num-${id}" data-m="${m.id}" data-i="${esc(i.id)}" data-floor="${m.floor}" aria-label="${esc(i.name)}" value="${esc(v)}">
-    <div class="muted">ต้องไม่ต่ำกว่า ${m.floor} ${m.baseline ? `(ค่าตั้งต้นเครื่องนี้ ${m.baseline})` : '(ยังไม่มีค่าตั้งต้นของเครื่องนี้)'}</div>
-    <div class="verdict" role="status"></div>${note(true)}</div>`;
-  return `<div class="item" id="it-${id}">${head}
-    <div class="two"><button type="button" data-m="${m.id}" data-i="${esc(i.id)}" data-v="ok" aria-pressed="${v === 'ok'}">ผ่าน</button><button type="button" data-m="${m.id}" data-i="${esc(i.id)}" data-v="fail" aria-pressed="${v === 'fail'}">ไม่ผ่าน</button></div>
-    ${note(v === 'fail')}</div>`;
+function fields(m, i) {
+  const at = `data-m="${m.id}" data-i="${esc(i.id)}"`;
+  const shot = get(photos, m.id, i.id);
+  return `<label class="muted" for="n-${m.id}-${esc(i.id)}">อธิบายสิ่งที่ผิดปกติ${i.input === 'number' ? ' (ไม่บังคับ)' : ''}</label>
+    <textarea id="n-${m.id}-${esc(i.id)}" ${at} maxlength="200">${esc(get(form.notes, m.id, i.id))}</textarea>
+    ${shot ? `<img class="shot" alt="รูปที่แนบ" src="${shot}">` : ''}
+    <label class="photo">${shot ? 'ถ่ายรูปใหม่' : 'ถ่ายรูปแนบ'}<input type="file" accept="image/*" capture="environment" ${at}></label>`;
 }
 
-function verdict(n) {
-  const box = n.parentNode.querySelector('.verdict');
-  if (n.value === '') { box.className = 'verdict'; box.textContent = ''; return; }
-  const ok = Number(n.value) >= Number(n.dataset.floor);
-  box.className = 'verdict banner ' + (ok ? 'ok' : 'stop');
-  box.textContent = ok ? 'ผ่าน' : 'ไม่ผ่าน = ห้ามใช้';
+function itemCard(m, i) {
+  const at = `data-m="${m.id}" data-i="${esc(i.id)}"`;
+  const v = get(form.answers, m.id, i.id);
+  const bad = failed(m, i);
+  const head = `<div class="between"><div><b>${esc(i.name)}</b><div class="muted">${i.input === 'number' ? '' : 'ผ่านเมื่อ '}${esc(i.pass)}</div></div>
+    <span class="badge ${i.level}" ${bad ? '' : 'hidden'}>${LEVEL[i.level]}</span></div>`;
+  const body = i.input === 'number'
+    ? `<div class="num"><input type="number" inputmode="numeric" min="0" ${at} data-num aria-label="${esc(i.name)}" value="${esc(v)}"><span class="muted">mW/cm²</span></div>
+       <div class="muted">เกณฑ์ขั้นต่ำ ${m.floor}${m.baseline ? ` · ค่าตั้งต้น ${m.baseline}` : ' · ยังไม่มีค่าตั้งต้นของเครื่องนี้'}</div>
+       <b class="verdict" role="status"></b><div class="extra" ${bad ? '' : 'hidden'}>${fields(m, i)}</div>`
+    : `<div class="two"><button type="button" ${at} data-v="ok" aria-pressed="${v === 'ok'}">ผ่าน</button><button type="button" ${at} data-v="fail" aria-pressed="${v === 'fail'}">ไม่ผ่าน</button></div>
+       ${bad ? fields(m, i) : ''}`;
+  return `<div class="card ${bad ? 'failed' : ''}" id="it-${m.id}-${esc(i.id)}">${head}${body}</div>`;
+}
+
+function machineHtml(m) {
+  const passed = m.items.filter(i => i.input !== 'number' && get(form.answers, m.id, i.id) === 'ok');
+  const shown = opened[m.id] ? passed : passed.slice(0, 5);
+  const count = m.items.filter(i => answered(m, i)).length;
+  return `<div class="head"><h2>${esc(m.name)}</h2><span class="muted" id="count-${m.id}">${m.items.length} ข้อ · ตอบแล้ว ${count}</span></div>
+    ${m.status !== 'ok' ? `<div class="card failed"><div class="between"><b>แจ้งไว้แล้ว รอซ่อม</b><span class="badge ${m.status}">${WORD[m.status]}</span></div>${m.open.map(t => `<div class="muted">${esc(t.text)}${t.note ? ': ' + esc(t.note) : ''}</div>`).join('')}</div>` : ''}
+    ${m.last ? `<div class="warn">เช็กแล้ววันนี้ ${esc(m.last.time)} น. โดย ${esc(m.last.by)} ส่งซ้ำได้ถ้าพบปัญหาเพิ่ม</div>` : ''}
+    ${m.skippable ? `<button type="button" class="unused" data-u="${m.id}" aria-pressed="${!!form.unused[m.id]}">ไม่ได้ใช้วันนี้ (ไม่มีเคส)</button>` : ''}
+    ${form.unused[m.id] ? '' : `
+    ${passed.length ? `<div class="passed">${shown.map(i => `<button type="button" data-m="${m.id}" data-redo="${esc(i.id)}" aria-label="${esc(i.name)} ผ่าน แตะเพื่อแก้"><b>✓</b><span>${esc(i.name)}</span><i>ผ่าน</i></button>`).join('')}
+      ${passed.length > 5 ? `<button type="button" class="more" data-more="${m.id}">${opened[m.id] ? 'พับข้อที่ผ่านแล้ว' : `อีก ${passed.length - 5} ข้อที่ผ่านแล้ว`}</button>` : ''}</div>` : ''}
+    ${m.items.filter(i => !passed.includes(i)).map(i => itemCard(m, i)).join('')}`}`;
 }
 
 function renderCheck() {
-  head(data.title, thaiDate(data.date));
-  const names = data.staff;
   const saved = keep('localStorage', 'checker') || '';
   if (!form.by && saved) form.by = saved;
-  const other = form.by && !names.includes(form.by);
-  $('#app').innerHTML = `
-    <label for="who">ชื่อผู้เช็ก</label>
-    <select id="who"><option value="">เลือกชื่อ</option>${names.map(n => `<option ${n === form.by ? 'selected' : ''}>${esc(n)}</option>`).join('')}<option value="*" ${other ? 'selected' : ''}>ชื่ออื่น (พิมพ์เอง)</option></select>
-    <input id="other" class="note" placeholder="พิมพ์ชื่อ" value="${other ? esc(form.by) : ''}" ${other ? '' : 'hidden'}>
-    ${data.machines.map(m => `
-      <h2>${esc(m.name)}</h2>
-      ${m.status !== 'ok' ? `<div class="banner ${m.status}"><b>${WORD[m.status]}</b> (แจ้งไว้แล้ว รอซ่อม)<br>${m.open.map(t => esc(t.text)).join('<br>')}</div>` : ''}
-      ${m.last ? `<div class="banner">เช็กแล้ววันนี้ ${esc(m.last.time)} น. โดย ${esc(m.last.by)} ส่งซ้ำได้ถ้าพบปัญหาเพิ่ม</div>` : ''}
-      ${m.skippable ? `<button type="button" class="unused" data-u="${m.id}" aria-pressed="${!!form.unused[m.id]}">ไม่ได้ใช้วันนี้</button>` : ''}
-      <div id="items-${m.id}" ${form.unused[m.id] ? 'hidden' : ''}>${m.items.map(i => itemHtml(m, i)).join('')}</div>`).join('')}
-    <div class="send"><div id="err" role="alert"></div><button id="send" class="main"></button></div>`;
+  const pick = !form.by || form.picking;
+  const other = form.by && !data.staff.includes(form.by);
+  const items = used().reduce((n, m) => n + m.items.length, 0);
+  const done = used().reduce((n, m) => n + m.items.filter(i => answered(m, i)).length, 0);
+  const bad = used().reduce((n, m) => n + m.items.filter(i => failed(m, i)).length, 0);
+  top_('teal', `<div class="row"><span class="small">เช็กเครื่องประจำวัน · ${day(data.date)}</span><span class="pill">เปิดจาก QR</span></div>
+    <h1>${esc(data.title)}</h1>
+    ${pick ? `<div class="who"><div class="grow"><label class="small" for="who">ชื่อผู้เช็ก</label>
+        <select id="who"><option value="">เลือกชื่อ</option>${data.staff.map(n => `<option ${n === form.by ? 'selected' : ''}>${esc(n)}</option>`).join('')}<option value="*" ${other ? 'selected' : ''}>ชื่ออื่น (พิมพ์เอง)</option></select>
+        <input id="other" placeholder="พิมพ์ชื่อ" aria-label="พิมพ์ชื่อ" value="${other ? esc(form.by) : ''}" ${other ? '' : 'hidden'}></div></div>`
+      : `<div class="who"><div class="av">${esc(form.by.charAt(0))}</div><div class="grow"><b>${esc(form.by)}</b><div class="small">มือถือเครื่องนี้จำชื่อไว้แล้ว</div></div><button type="button" id="change">เปลี่ยน</button></div>`}
+    <div><div class="row small"><span id="done">ตอบแล้ว ${done} จาก ${items} ข้อ</span><span id="bad">ไม่ผ่าน ${bad} ข้อ</span></div>
+      <div class="bar"><div id="fill" style="width:${items ? done / items * 100 : 100}%"></div></div></div>`);
+  page(data.machines.map(machineHtml).join(''),
+    `<div class="send"><div class="col"><div id="err" role="alert"></div><button type="button" id="send" class="primary"></button>
+     ${data.machines.length > 1 ? `<span class="muted" style="text-align:center">ส่งครั้งเดียวทุกเครื่องในห้องนี้</span>` : ''}</div></div>`);
+  $$('input[data-num]').forEach(judge);
   progress();
+  bindCheck();
+}
 
-  $('#who').onchange = e => {
-    const o = e.target.value === '*';
-    $('#other').hidden = !o;
-    form.by = o ? $('#other').value : e.target.value;
-    save();
-  };
-  $('#other').oninput = e => { form.by = e.target.value; save(); };
-  $('#app').querySelectorAll('button[data-v]').forEach(b => b.onclick = () => {
-    const { m, i, v } = b.dataset;
-    (form.answers[m] ||= {})[i] = v;
-    b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
-    b.closest('.item').querySelector('.note').hidden = v !== 'fail';
-    save(); progress();
+function judge(n) {
+  const m = data.machines.find(x => x.id === n.dataset.m);
+  const out = n.closest('.card').querySelector('.verdict');
+  const ok = Number(n.value) >= m.floor;
+  out.textContent = n.value === '' ? '' : ok ? 'ผ่าน แสงแรงพอ' : 'ไม่ผ่าน แสงอ่อนเกินเกณฑ์';
+  out.style.color = ok ? 'var(--ok)' : 'var(--red)';
+  const bad = n.value !== '' && !ok;
+  n.closest('.card').querySelector('.extra').hidden = !bad;
+  n.closest('.card').querySelector('.badge').hidden = !bad;
+  n.closest('.card').classList.toggle('failed', bad);
+}
+
+/* อัปเดตตัวเลขโดยไม่วาดหน้าใหม่ เพื่อไม่ให้ช่องที่กำลังพิมพ์หลุดโฟกัส */
+function progress() {
+  let items = 0, done = 0, bad = 0;
+  used().forEach(m => m.items.forEach(i => { items++; if (answered(m, i)) done++; if (failed(m, i)) bad++; }));
+  data.machines.forEach(m => { $('#count-' + m.id).textContent = `${m.items.length} ข้อ · ตอบแล้ว ${m.items.filter(i => answered(m, i)).length}`; });
+  $('#done').textContent = `ตอบแล้ว ${done} จาก ${items} ข้อ`;
+  $('#bad').textContent = `ไม่ผ่าน ${bad} ข้อ`;
+  $('#fill').style.width = (items ? done / items * 100 : 100) + '%';
+  const left = todo().length;
+  $('#send').textContent = `ส่งผล${data.title}` + (left ? ` (เหลือ ${left} ข้อ)` : '');
+  $('#send').classList.toggle('wait', !!left);
+}
+
+function bindCheck() {
+  const redraw = () => { const y = scrollY; renderCheck(); scrollTo(0, y); };
+  if ($('#who')) {
+    $('#who').onchange = e => {
+      const o = e.target.value === '*';
+      $('#other').hidden = !o;
+      form.by = o ? $('#other').value : e.target.value;
+      form.picking = o;
+      save();
+      if (!o && form.by) redraw();
+    };
+    $('#other').oninput = e => { form.by = e.target.value; form.picking = true; save(); };
+  }
+  if ($('#change')) $('#change').onclick = () => { form.picking = true; redraw(); };
+  $$('button[data-v]').forEach(b => b.onclick = () => {
+    /* หลังข้อหนึ่งพับขึ้นไป ข้อถัดไปเลื่อนมาแทน กันแตะซ้ำโดยไม่ได้ตั้งใจ */
+    if (Date.now() < lockUntil) return;
+    lockUntil = Date.now() + 400;
+    put(form.answers, b.dataset.m, b.dataset.i, b.dataset.v);
+    save(); redraw();
   });
-  $('#app').querySelectorAll('input[data-nm]').forEach(n => n.oninput = () => {
-    (form.notes[n.dataset.nm] ||= {})[n.dataset.ni] = n.value;
-    save();
-  });
-  $('#app').querySelectorAll('input[data-floor]').forEach(n => {
-    verdict(n);
-    n.oninput = () => { (form.answers[n.dataset.m] ||= {})[n.dataset.i] = n.value; verdict(n); save(); progress(); };
-  });
-  $('#app').querySelectorAll('button[data-u]').forEach(b => b.onclick = () => {
-    const id = b.dataset.u;
-    form.unused[id] = !form.unused[id];
-    b.setAttribute('aria-pressed', form.unused[id]);
-    document.getElementById('items-' + id).hidden = form.unused[id];
-    save(); progress();
-  });
+  $$('button[data-redo]').forEach(b => b.onclick = () => { delete form.answers[b.dataset.m][b.dataset.redo]; save(); redraw(); });
+  $$('button[data-more]').forEach(b => b.onclick = () => { opened[b.dataset.more] = !opened[b.dataset.more]; redraw(); });
+  $$('button[data-u]').forEach(b => b.onclick = () => { form.unused[b.dataset.u] = !form.unused[b.dataset.u]; save(); redraw(); });
+  $$('input[data-num]').forEach(n => n.oninput = () => { put(form.answers, n.dataset.m, n.dataset.i, n.value); save(); judge(n); progress(); });
+  $$('textarea[data-m]').forEach(n => n.oninput = () => { put(form.notes, n.dataset.m, n.dataset.i, n.value); save(); progress(); });
+  $$('input[type=file]').forEach(f => f.onchange = () => shrink(f.files[0]).then(url => { put(photos, f.dataset.m, f.dataset.i, url); redraw(); },
+    () => { $('#err').innerHTML = '<div class="err">เปิดรูปนี้ไม่ได้ ลองถ่ายใหม่</div>'; }));
   $('#send').onclick = submit;
 }
 
-function progress() {
-  const n = left();
-  $('#send').textContent = n ? `ยังเหลือ ${n} ข้อ` : 'ส่งผลการเช็ก';
+/* ย่อรูปในมือถือก่อนส่ง ให้ด้านยาวไม่เกิน 1280 พิกเซล */
+function shrink(file) {
+  return new Promise((res, rej) => {
+    if (!file) return rej();
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1280 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = img.width * k; c.height = img.height * k;
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      res(c.toDataURL('image/jpeg', 0.7));
+    };
+    img.onerror = rej;
+    img.src = url;
+  });
 }
 
 function submit() {
   const err = t => { $('#err').innerHTML = `<div class="err">${esc(t)}</div>`; };
-  if (!form.by.trim()) { err('กรุณาเลือกชื่อผู้เช็ก'); $('#who').focus(); return; }
-  for (const m of used()) for (const i of m.items) {
-    if (!answered(m, i)) {
-      err('ยังมีข้อที่ไม่ได้เลือก');
-      document.getElementById(`it-${m.id}-${i.id}`).scrollIntoView({ block: 'center' });
-      return;
-    }
+  if (!form.by.trim()) { err('กรุณาเลือกชื่อผู้เช็ก'); scrollTo(0, 0); return; }
+  const left = todo();
+  if (left.length) {
+    err('ยังมีข้อที่ไม่ได้เลือก หรือข้อไม่ผ่านที่ยังไม่ได้อธิบาย');
+    document.getElementById(left[0]).scrollIntoView({ block: 'center' });
+    return;
   }
   const b = $('#send');
   b.disabled = true; b.textContent = 'กำลังบันทึก…';
-  call('apiSubmit', data.loc, BOOT.k, form).then(r => {
+  call('apiSubmit', data.loc, BOOT.k, { by: form.by, answers: form.answers, notes: form.notes, unused: form.unused, photos }).then(r => {
     keep('localStorage', 'checker', form.by.trim());
     keep('sessionStorage', draftKey(), '');
     renderDone(r);
   }, e => { b.disabled = false; progress(); err((e.message || e) + ' (คำตอบยังอยู่ กดส่งอีกครั้งได้)'); });
 }
 
+/* ---------- 2. ส่งผลแล้ว ---------- */
 function renderDone(r) {
-  head('บันทึกแล้ว', `${r.title} เวลา ${r.time} น.`);
-  $('#app').innerHTML = r.machines.map(m => `
-    <div class="banner ${m.status}"><h3>${esc(m.name)}</h3><p class="big" style="font-size:30px;margin:4px 0">${m.unused && m.status === 'ok' ? 'ไม่ได้ใช้วันนี้' : WORD[m.status]}</p>
-    ${m.open.map(t => `• ${esc(t.text)}`).join('<br>')}</div>`).join('')
-    + (r.notices.length ? `<div class="banner repair"><b>แจ้งทันตแพทย์ก่อนใช้</b><br>${r.notices.map(esc).join('<br>')}</div>` : '')
-    + (r.machines.some(m => m.status === 'stop') ? '<p><b>ติดป้าย "ห้ามใช้" ที่เครื่อง และบอกทันตแพทย์ในห้องทันที</b></p>' : '')
-    + '<p class="muted">เสร็จแล้ว ปิดหน้านี้ได้เลย</p>';
+  const stop = r.machines.filter(m => m.status === 'stop'), fix = r.machines.filter(m => m.status === 'repair');
+  const worst = stop.length ? 'bad' : fix.length ? 'fix' : 'good';
+  const title = stop.length ? stop.map(m => m.name).join(', ') + ' ห้ามใช้' : fix.length ? fix.map(m => m.name).join(', ') + ' แจ้งซ่อม' : r.machines.every(m => m.unused) ? 'ไม่ได้ใช้วันนี้' : 'พร้อมใช้ทุกเครื่อง';
+  const told = r.notified === 'line' ? 'ระบบแจ้งทันตแพทย์และหัวหน้าฝ่ายในกลุ่ม LINE แล้ว'
+    : r.notified === 'demo' ? 'หน้าทดลองไม่ส่งข้อความ ระบบจริงจะแจ้งกลุ่ม LINE ตอนนี้'
+    : r.notified === 'email' ? 'ระบบแจ้งทางอีเมลแล้ว (ไม่ได้ส่ง LINE)'
+    : r.added.some(t => t.level === 'stop') ? 'ยังส่งแจ้งเตือนไม่ได้ กรุณาบอกทันตแพทย์ด้วยตัวเอง'
+    : r.added.length ? 'บันทึกเรื่องแจ้งซ่อมแล้ว ระบบจะรวมแจ้งในสรุปประจำวัน' : '';
+  top_(worst, `<div style="text-align:center"><div class="small">ส่งผล${esc(r.title)} แล้ว เวลา ${esc(r.time)}</div><h1>${esc(title)}</h1><div class="small">${esc(told)}</div></div>`);
+  const next = [...stop.map(m => `ติดป้าย "ห้ามใช้" ที่${m.name} และบอกทันตแพทย์ประจำห้องด้วยปาก`), ...r.notices.map(n => 'แจ้งทันตแพทย์ก่อนใช้: ' + n)];
+  page(`${r.machines.map(m => `<div class="card"><div class="between"><b>${esc(m.name)}</b><span class="badge ${m.unused && m.status === 'ok' ? 'none' : m.status}">${m.unused && m.status === 'ok' ? 'ไม่ได้ใช้' : WORD[m.status]}</span></div>
+      ${m.open.map(t => `<div class="muted">${esc(t.text)}${t.note ? ': ' + esc(t.note) : ''}</div>`).join('')}
+      ${m.light !== '' ? `<div class="muted">แสง ${Number(m.light).toLocaleString('th-TH')} mW/cm²</div>` : ''}</div>`).join('')}
+    ${next.length ? `<div class="warn"><b>สิ่งที่ต้องทำต่อ</b>${next.map(n => `<div>${esc(n)}</div>`).join('')}</div>` : ''}
+    <div style="text-align:center"><b>เช็กของคุณเสร็จแล้วสำหรับวันนี้</b><div class="muted">ปิดหน้านี้ได้เลย</div>
+      <button type="button" class="link" id="edit">แก้ผลการเช็ก${esc(r.title)}</button>
+      <div class="muted">ถ้ากดไม่ผ่านผิด ให้บอกทันตแพทย์ปิดเรื่องในหน้าสรุป</div></div>`);
+  $('#edit').onclick = () => call('apiCheckData', data.loc, BOOT.k).then(d => { data = d; renderCheck(); scrollTo(0, 0); }, fail);
   scrollTo(0, 0);
 }
 
-/* ---------- หน้าสรุปของทันตแพทย์และหัวหน้าฝ่าย ---------- */
-let pin = '';
+/* ---------- 3–4. หน้าของทันตแพทย์และหัวหน้าฝ่าย ---------- */
+let pin = '', tab = 'repair', filter = 'all', dash, manager = keep('localStorage', 'manager') || '';
 function renderLogin(msg) {
-  head('สรุปอุปกรณ์', 'สำหรับทันตแพทย์และหัวหน้าฝ่าย');
-  $('#app').innerHTML = `<form id="login"><label for="pin">รหัส PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="off">
-    ${msg ? `<div class="err">${esc(msg)}</div>` : ''}<p><button class="main">เปิดดู</button></p></form>`;
+  top_('navy', '<span class="small">สำหรับทันตแพทย์และหัวหน้าฝ่าย</span><h1>สรุปอุปกรณ์</h1>');
+  page(`<form id="login" class="card"><label for="pin">รหัส PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="off">
+    ${msg ? `<div class="err">${esc(msg)}</div>` : ''}<button class="primary">เปิดดู</button></form>`);
   $('#login').onsubmit = e => {
     e.preventDefault();
     pin = $('#pin').value;
-    $('#app').textContent = 'กำลังโหลด…';
+    page('กำลังโหลด…');
     loadDash();
   };
 }
 const loadDash = () => call('apiDashboard', pin).then(renderDash, e => { pin = ''; renderLogin(e.message || String(e)); });
+const tabs = () => `<div class="tabs tools"><button type="button" data-tab="repair" aria-pressed="${tab === 'repair'}">ส่งซ่อม</button><button type="button" data-tab="rooms" aria-pressed="${tab === 'rooms'}">ภาพรวมวันนี้</button></div>`;
+const tools = () => `<div class="chips tools"><button type="button" id="reload">โหลดใหม่</button><button type="button" id="showqr">พิมพ์ QR ติดห้อง</button></div>`;
+const who = () => `<div class="card"><label for="me">ชื่อผู้บันทึก</label><input id="me" maxlength="60" value="${esc(manager)}"><div id="err" role="alert"></div></div>`;
 
 function renderDash(d) {
-  head('สรุปอุปกรณ์', thaiDate(d.date));
-  const all = d.locations.flatMap(l => l.machines);
-  const n = s => all.filter(m => m.status === s).length;
-  const waiting = d.locations.filter(l => !l.checked).length;
-  const box = (num, label, cls) => `<div class="${num ? cls : 'none'}"><span class="big">${num}</span>${label}</div>`;
-  $('#app').innerHTML = `
-    <div class="counts">${box(n('stop'), 'เครื่องห้ามใช้', 'stop')}${box(n('repair'), 'เครื่องรอซ่อม', 'repair')}${box(waiting, 'จุดยังไม่เช็ก', 'none')}</div>
-    ${d.problems.length ? `<div class="banner repair"><b>ต้องแก้ในชีต</b><br>${d.problems.map(esc).join('<br>')}</div>` : ''}
-    <h2>แต่ละห้องและเครื่องวันนี้</h2>
-    <div class="rooms">${d.locations.map(l => `<div class="room ${l.checked ? '' : 'un'}"><h3>${esc(l.title)}</h3>
-      <div class="muted">${l.checked ? `เช็ก ${esc(l.checked.time)} น. ${esc(l.checked.by)}` : 'ยังไม่เช็ก'}</div>
-      ${l.machines.map(m => {
-        const label = esc(m.label);
-        if (m.status !== 'ok') return `<span class="${m.status}">${label}: ${m.status === 'stop' ? 'ห้ามใช้' : 'แจ้งซ่อม'}</span>`;
-        if (m.unused) return `<span class="none">${label}: ไม่ได้ใช้</span>`;
-        return l.checked ? `<span class="ok">${label}: ปกติ</span>` : `<span class="none">${label}: รอเช็ก</span>`;
-      }).join('')}</div>`).join('')}</div>
-    <h2>เรื่องที่ต้องส่งซ่อม</h2>
-    <label for="me">ชื่อผู้บันทึก (ใช้เมื่อกดปุ่มด้านล่าง)</label><input id="me" maxlength="60" value="${esc(keep('localStorage', 'manager') || '')}">
-    <div id="err" role="alert"></div>
-    ${d.tickets.map(t => `<div class="ticket"><span class="tag ${t.level}">${WORD[t.level]}</span>
-      <h3>${esc(t.name)}</h3><div>${esc(t.text)}${t.note ? ` — ${esc(t.note)}` : ''}</div>
-      <div class="muted">พบ ${esc(t.openedAt)} โดย ${esc(t.openedBy)}${t.status === 'sent' ? `<br>ส่งซ่อมแล้ว ${esc(t.sentAt)}` : ''}</div>
-      <div class="two">${t.status === 'open' ? `<button data-id="${esc(t.id)}" data-a="sent">ส่งซ่อมแล้ว</button>` : ''}<button data-id="${esc(t.id)}" data-a="done">ซ่อมเสร็จ</button></div></div>`).join('') || '<p class="banner ok">ไม่มีเรื่องค้าง</p>'}
-    <h2>ค่าตั้งต้นความเข้มแสง</h2>
-    <p class="muted">วัดตอนเครื่องปกติดีหรือหลังซ่อม แล้วบันทึก (mW/cm²) ใช้ชื่อผู้บันทึกจากช่องด้านบน</p>
-    ${d.lights.map(l => `<div class="base"><div><b>${esc(l.name)}</b><div class="muted">${l.last ? `วัดล่าสุด ${l.last.value} (${esc(l.last.date)})` : 'ยังไม่มีค่าวัด'}</div></div>
-      <input type="number" inputmode="numeric" min="1" id="base-${l.id}" aria-label="ค่าตั้งต้น ${esc(l.name)}" value="${l.baseline || ''}"><button data-base="${l.id}">บันทึก</button></div>`).join('')}
-    <p class="tools"><button id="reload">โหลดใหม่</button><button id="showqr">พิมพ์ QR ติดห้อง</button></p>`;
+  dash = d;
+  tab === 'rooms' ? renderRooms(d) : renderRepair(d);
+  $$('button[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; renderDash(dash); });
+  if ($('#me')) $('#me').oninput = e => { manager = e.target.value; keep('localStorage', 'manager', manager); };
   $('#reload').onclick = loadDash;
   $('#showqr').onclick = () => call('apiQr', pin).then(renderQr, fail);
-  $('#app').querySelectorAll('button[data-base]').forEach(b => b.onclick = () => {
-    const me = $('#me').value.trim();
-    const err = t => { $('#err').innerHTML = `<div class="err">${esc(t)}</div>`; $('#err').scrollIntoView({ block: 'center' }); };
-    if (!me) return err('กรุณาใส่ชื่อผู้บันทึกก่อน');
-    keep('localStorage', 'manager', me);
+}
+
+/* คืนชื่อผู้บันทึก หรือ '' พร้อมข้อความเตือน */
+function me() {
+  const v = $('#me').value.trim();
+  if (!v) { $('#err').innerHTML = '<div class="err">กรุณาใส่ชื่อผู้บันทึกก่อน</div>'; $('#me').scrollIntoView({ block: 'center' }); $('#me').focus(); }
+  return v;
+}
+function send(b, name, ...args) {
+  b.disabled = true;
+  call(name, pin, ...args).then(renderDash, e => { b.disabled = false; $('#err').innerHTML = `<div class="err">${esc(e.message || e)}</div>`; $('#err').scrollIntoView({ block: 'center' }); });
+}
+
+function renderRepair(d) {
+  const machines = new Set(d.tickets.map(t => t.machine));
+  const level = l => new Set(d.tickets.filter(t => t.level === l).map(t => t.machine));
+  const stop = level('stop'), fix = [...level('repair')].filter(m => !stop.has(m));
+  const sent = d.tickets.filter(t => t.status === 'sent').length;
+  top_('navy', `<span class="small">สำหรับทันตแพทย์และหัวหน้าฝ่าย · ${day(d.date)}</span>
+    <h1>${machines.size ? `เครื่องที่ต้องส่งซ่อม ${machines.size} เครื่อง` : 'ไม่มีเครื่องต้องส่งซ่อม'}</h1>
+    <div class="counts"><div class="c1"><b>${stop.size}</b>ห้ามใช้</div><div class="c2"><b>${fix.length}</b>ใช้ได้ แจ้งซ่อม</div><div><b>${sent}</b>เรื่องส่งซ่อมแล้ว</div></div>`);
+  const list = d.tickets.filter(t => filter === 'all' || t.status === filter);
+  const chip = (k, label, n) => `<button type="button" data-f="${k}" aria-pressed="${filter === k}">${label} ${n}</button>`;
+  page(`${tabs()}
+    <div class="chips">${chip('all', 'ทั้งหมด', d.tickets.length)}${chip('open', 'รอส่งซ่อม', d.tickets.length - sent)}${chip('sent', 'ส่งซ่อมแล้ว', sent)}</div>
+    ${d.tickets.length ? who() : '<div id="err"></div>'}
+    ${list.map(t => `<div class="card"><div class="between"><div><div class="muted">${esc(t.place)}</div><b style="font-size:18px">${esc(t.name)}</b></div><span class="badge ${t.level}">${WORD[t.level]}</span></div>
+      <div>${esc(t.text)}${t.note ? ': ' + esc(t.note) : ''}</div>
+      <div class="muted">${t.days ? `พบ ${day(t.openedAt.slice(0, 10))} · รอมา ${t.days} วัน` : `พบวันนี้ ${esc(t.openedAt.slice(11))}`} · ${esc(t.openedBy)}${t.status === 'sent' ? `<br>ส่งช่างแล้ว ${esc(t.sentAt)}` : ''}</div>
+      ${t.photo ? `<button type="button" class="link" data-photo="${esc(t.id)}">ดูรูปที่แนบ</button>` : ''}
+      <div class="steps"><span class="s on">พบปัญหา</span>›<span class="s ${t.status === 'sent' ? 'on' : ''}">ส่งซ่อม</span>›<span class="s">ซ่อมเสร็จ</span></div>
+      <button type="button" class="act" data-id="${esc(t.id)}" data-a="${t.status === 'sent' ? 'done' : 'sent'}">${t.status === 'sent' ? 'บันทึกว่าซ่อมเสร็จ' : 'บันทึกว่าส่งซ่อมแล้ว'}</button>
+      ${t.status === 'sent' ? '' : `<button type="button" class="link" data-id="${esc(t.id)}" data-a="done">ซ่อมเสร็จเลย ไม่ต้องส่งช่าง</button>`}</div>`).join('')}
+    ${tools()}`);
+  $$('button[data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; renderDash(dash); });
+  $$('button[data-photo]').forEach(b => b.onclick = () => {
     b.disabled = true;
-    call('apiBaseline', pin, b.dataset.base, document.getElementById('base-' + b.dataset.base).value, me)
-      .then(renderDash, e => { b.disabled = false; err(e.message || String(e)); });
+    call('apiPhoto', pin, b.dataset.photo).then(url => {
+      const img = new Image(); img.className = 'shot'; img.alt = 'รูปที่แนบ'; img.src = url; b.replaceWith(img);
+    }, e => { b.disabled = false; b.textContent = e.message || 'เปิดรูปไม่ได้'; });
   });
-  $('#app').querySelectorAll('button[data-a]').forEach(b => b.onclick = () => {
-    const me = $('#me').value.trim();
-    const err = t => { $('#err').innerHTML = `<div class="err">${esc(t)}</div>`; $('#me').focus(); };
-    if (!me) return err('กรุณาใส่ชื่อผู้บันทึกก่อน');
+  $$('button[data-a]').forEach(b => b.onclick = () => {
+    const name = me();
+    if (!name) return;
     if (b.dataset.a === 'done' && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'กดอีกครั้งเพื่อปิดเรื่อง'; return; }
-    keep('localStorage', 'manager', me);
-    b.disabled = true;
-    call('apiTicket', pin, b.dataset.id, b.dataset.a, me).then(renderDash, e => { b.disabled = false; err(e.message || String(e)); });
+    send(b, 'apiTicket', b.dataset.id, b.dataset.a, name);
   });
 }
 
+function renderRooms(d) {
+  const rooms = d.locations.filter(l => !l.central), central = d.locations.filter(l => l.central);
+  const missing = d.locations.filter(l => !l.checked);
+  const icon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></svg>';
+  top_('', `<span class="muted">ภาพรวมวันนี้ · ${day(d.date)}</span><h1>เช็กแล้ว ${rooms.length - rooms.filter(l => !l.checked).length} จาก ${rooms.length} ห้อง</h1>
+    ${missing.length ? `<div class="alert">${esc(missing.map(l => l.title).join(', '))} ยังไม่ได้เช็ก</div>` : ''}`);
+  page(`${tabs()}
+    ${d.problems.length ? `<div class="warn"><b>ต้องแก้ในชีต</b>${d.problems.map(p => `<div>${esc(p)}</div>`).join('')}</div>` : ''}
+    <div class="rooms">${rooms.map(l => l.checked
+      ? `<div class="room"><h3>${esc(l.title)}<span class="muted">${esc(l.checked.time)}</span></h3>${l.machines.map(m => `<div class="line"><span class="dot d-${m.status}"></span>${esc(m.label)} · ${WORD[m.status]}</div>`).join('')}</div>`
+      : `<div class="room miss"><h3>${esc(l.title)}${icon}</h3><b>ยังไม่ได้เช็ก</b><div class="muted">${esc(l.machines.map(m => m.label).join(' และ '))}</div>
+         ${l.machines.filter(m => m.status !== 'ok').map(m => `<div class="muted">${esc(m.label)}: ${WORD[m.status]} ค้างอยู่</div>`).join('')}</div>`).join('')}</div>
+    ${central.length ? '<div class="head"><h2>ส่วนกลาง</h2></div>' : ''}
+    ${central.map(l => {
+      const m = l.machines[0];
+      const badge = m.status !== 'ok' ? [m.status, WORD[m.status]] : !l.checked ? ['stop', 'ยังไม่เช็ก'] : m.unused ? ['none', 'ไม่ได้ใช้'] : ['ok', 'พร้อมใช้'];
+      const sub = !l.checked ? 'ยังไม่ได้เช็ก' : m.sentAt ? 'ส่งช่างแล้ว ' + m.sentAt : m.unused ? 'ไม่มีเคสวันนี้' : 'เช็ก ' + l.checked.time + ' น.';
+      return `<div class="central ${l.checked ? '' : 'miss'}"><div><b>${esc(l.title)}</b><div class="muted">${esc(sub)}</div></div><span class="badge ${badge[0]}">${badge[1]}</span></div>`;
+    }).join('')}
+    <div class="legend"><span><i class="dot d-ok"></i>พร้อมใช้</span><span><i class="dot d-repair"></i>แจ้งซ่อม</span><span><i class="dot d-stop"></i>ห้ามใช้</span><span><i style="width:18px;height:12px;border-radius:4px;background:var(--red)"></i>ยังไม่เช็ก</span></div>
+    ${d.lights.length ? `<div class="head"><h2>ค่าตั้งต้นความเข้มแสง</h2></div><p class="muted">วัดตอนเครื่องปกติดีหรือหลังซ่อม แล้วบันทึก (mW/cm²)</p>${who()}
+    ${d.lights.map(l => `<div class="card"><div class="base"><div><b>${esc(l.name)}</b><div class="muted">${l.last ? `วัดล่าสุด ${l.last.value} (${day(l.last.date)})` : 'ยังไม่มีค่าวัด'}</div></div>
+      <input type="number" inputmode="numeric" min="1" id="base-${l.id}" aria-label="ค่าตั้งต้น ${esc(l.name)}" value="${l.baseline || ''}"><button type="button" data-base="${l.id}">บันทึก</button></div></div>`).join('')}` : ''}
+    ${tools()}`);
+  $$('button[data-base]').forEach(b => b.onclick = () => {
+    const name = me();
+    if (name) send(b, 'apiBaseline', b.dataset.base, document.getElementById('base-' + b.dataset.base).value, name);
+  });
+}
+
+/* ---------- 5. ป้าย QR ---------- */
 function renderQr(list) {
-  head('QR ติดห้อง', 'สแกนแล้วเข้าหน้าเช็กของจุดนั้นทันที');
-  $('#app').innerHTML = `<p class="tools"><button id="back">กลับหน้าสรุป</button></p>
-    <p class="muted">พิมพ์ด้วยคำสั่งพิมพ์ของเบราว์เซอร์ (Ctrl+P หรือ เมนู > พิมพ์)</p>
-    <div class="qr">${list.map((q, i) => `<div class="card"><h3>${esc(q.title)}</h3><div class="code" id="q${i}"></div><div>สแกนเพื่อเช็กประจำวัน</div></div>`).join('')}</div>`;
+  top_('teal', '<h1>ป้าย QR ติดห้อง</h1>');
+  page(`<div class="chips tools"><button type="button" id="back">กลับหน้าสรุป</button></div>
+    <p class="muted tools">พิมพ์ด้วยคำสั่งพิมพ์ของเบราว์เซอร์ (Ctrl+P หรือ เมนู แล้วเลือก พิมพ์)</p>
+    <div class="qr">${list.map((q, i) => `<div class="label"><b>เช็กเครื่องมือประจำวัน ฝ่ายทันตกรรม</b><h3>${esc(q.title)}</h3><div class="code" id="q${i}"></div><b>สแกนด้วยกล้องมือถือ</b><span class="muted">สแกนแล้วเข้าหน้าเช็กทันที ไม่ต้องเลือกห้อง</span></div>`).join('')}</div>`);
   list.forEach((q, i) => {
     const box = document.getElementById('q' + i);
-    if (window.QRCode) new QRCode(box, { text: q.url, width: 160, height: 160 });
-    else { box.textContent = q.url; box.style.overflowWrap = 'anywhere'; }
+    if (window.QRCode) new QRCode(box, { text: q.url, width: 180, height: 180 });
+    else box.textContent = q.url;
   });
   $('#back').onclick = loadDash;
   scrollTo(0, 0);
@@ -272,13 +423,13 @@ function renderQr(list) {
 function show(boot) {
   Object.assign(BOOT, boot);
   if (BOOT.page !== 'check') return pin ? loadDash() : renderLogin();
-  head('เช็กอุปกรณ์');
-  $('#app').textContent = 'กำลังโหลด…';
+  top_('teal', '<h1>เช็กอุปกรณ์</h1>');
+  page('กำลังโหลด…');
   call('apiCheckData', BOOT.loc, BOOT.k).then(d => {
-    data = d;
+    data = d; photos = {}; opened = {};
     let old = null;
     try { old = JSON.parse(keep('sessionStorage', draftKey())); } catch (e) {}
-    form = Object.assign({ by: '', answers: {}, notes: {}, unused: {} }, old);
+    form = Object.assign({ by: '', answers: {}, notes: {}, unused: {} }, old, { picking: false });
     renderCheck();
   }, fail);
 }

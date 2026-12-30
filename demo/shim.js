@@ -27,19 +27,19 @@
       .forEach(([loc, s, time]) => machinesFor(cfg, loc).forEach(m => db.checks.push({ date: t, time, loc, machine: m.id, by: staff[s], result: 'ok', fails: '', light: m.type === 'light' ? 960 : '' })));
     const add = (machine, item, note, status, who) => {
       const i = list[{ U: 'unit', L: 'light', S: 'surg' }[machine[0]]].find(x => x.id === item);
-      db.tickets.push({ id: 'seed-' + machine + item, machine, item, text: i.name, level: i.level, note, openedAt: t + ' 08:15', openedBy: who, status, sentAt: status === 'sent' ? t + ' 08:40 หัวหน้าสมมติ' : '', closedAt: '', closedBy: '', notified: '' });
+      db.tickets.push({ id: 'seed-' + machine + item, machine, item, text: i.name, level: i.level, note, openedAt: t + ' 08:15', openedBy: who, status, sentAt: status === 'sent' ? t + ' 08:40 หัวหน้าสมมติ' : '', closedAt: '', closedBy: '', notified: '', photo: '' });
     };
-    add('U2', 'u8', 'ดูดแรงสูงเบามาก', 'open', staff[1]);
-    add('L5', 'l3', 'ปลายแท่งร้าว', 'sent', staff[3]);
-    add('U7', 'u12', 'โคมไฟติด ๆ ดับ ๆ', 'open', staff[0]);
+    add('U2', 'U07', 'ดูดแรงสูงเบามาก', 'open', staff[1]);
+    add('L5', 'L03', 'ปลายแท่งร้าว', 'sent', staff[3]);
+    add('U7', 'U10', 'โคมไฟติด ๆ ดับ ๆ', 'open', staff[0]);
     return db;
   };
   let db;
-  try { db = JSON.parse(sessionStorage.getItem('demo-db3')); } catch (e) {}
+  try { db = JSON.parse(sessionStorage.getItem('demo-db5')); } catch (e) {}
   if (!db || db.day !== now().date) { db = seed(); db.day = now().date; }
   if (db.extra) addExample();
   window.demoAddExample = () => { addExample(); db.extra = true; persist(); };
-  const persist = () => { try { sessionStorage.setItem('demo-db3', JSON.stringify(db)); } catch (e) {} };
+  const persist = () => { try { sessionStorage.setItem('demo-db5', JSON.stringify(db)); } catch (e) {} };
   const store = {
     getConfig: () => cfg,
     getChecklist: () => list,
@@ -55,7 +55,14 @@
   };
   const api = {
     apiCheckData: loc => svcCheckData(store, loc, now()),
-    apiSubmit: (loc, k, payload) => svcSubmit(store, loc, payload, now()),
+    apiSubmit: (loc, k, payload) => {
+      const out = svcSubmit(store, loc, payload, now());
+      out.photos.forEach(p => store.updateTicket(p.id, { photo: p.data }));
+      delete out.photos;
+      if (out.added.some(t => t.level === 'stop')) out.notified = 'demo';
+      return out;
+    },
+    apiPhoto: (pin, id) => db.tickets.find(t => t.id === id).photo,
     apiDashboard: pin => { if (pin !== '1234') throw new Error('PIN ไม่ถูกต้อง (หน้าทดลองใช้ 1234)'); return svcDashboard(store, now()); },
     apiTicket: (pin, id, action, by) => { svcTicket(store, id, action, by, now()); return svcDashboard(store, now()); },
     apiBaseline: (pin, machine, value, by) => { svcBaseline(store, machine, value, by, now()); return svcDashboard(store, now()); },

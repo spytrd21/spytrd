@@ -7,7 +7,7 @@ var SHEETS = {
   Machines: ['id', 'type', 'no', 'name', 'active'],
   Checks: ['date', 'time', 'loc', 'machine', 'by', 'result', 'fails', 'light'],
   Baseline: ['machine', 'value', 'date', 'by'],
-  Tickets: ['id', 'machine', 'item', 'text', 'level', 'note', 'openedAt', 'openedBy', 'status', 'sentAt', 'closedAt', 'closedBy', 'notified'],
+  Tickets: ['id', 'machine', 'item', 'text', 'level', 'note', 'openedAt', 'openedBy', 'status', 'sentAt', 'closedAt', 'closedBy', 'notified', 'photo'],
   Checklist: ['type', 'id', 'name', 'pass', 'level', 'input'],
   Staff: ['name'],
   Holidays: ['date'],
@@ -137,6 +137,8 @@ function apiCheckData(loc, k) {
 function apiSubmit(loc, k, payload) {
   requireKey_(k);
   var result = locked_(function () { return svcSubmit(store_(), String(loc), payload, now_()); });
+  savePhotos_(result.photos);
+  delete result.photos;
   if (result.added.some(function (t) { return t.level === 'stop'; })) {
     /* บันทึกสำเร็จแล้ว ถ้าแจ้งเตือนพลาดต้องไม่ทำให้ผู้ช่วยเห็นว่าบันทึกไม่ได้ */
     try {
@@ -146,6 +148,36 @@ function apiSubmit(loc, k, payload) {
     }
   }
   return result;
+}
+
+/* รูปเก็บในไดรฟ์ของเจ้าของสคริปต์ ไม่แชร์ให้ใคร หน้าสรุปดึงผ่าน apiPhoto ที่ต้องใช้ PIN */
+function photoFolder_() {
+  var id = prop_('PHOTO_FOLDER');
+  if (id) return DriveApp.getFolderById(id);
+  var folder = DriveApp.createFolder('รูปอุปกรณ์ชำรุด');
+  setProp_('PHOTO_FOLDER', folder.getId());
+  return folder;
+}
+
+/* รูปบันทึกไม่ได้ต้องไม่ทำให้ผลเช็กหาย */
+function savePhotos_(photos) {
+  photos.forEach(function (p) {
+    try {
+      var bytes = Utilities.base64Decode(p.data.slice(p.data.indexOf(',') + 1));
+      var file = photoFolder_().createFile(Utilities.newBlob(bytes, 'image/jpeg', p.id + '.jpg'));
+      locked_(function () { store_().updateTicket(p.id, { photo: file.getId() }); });
+    } catch (e) {
+      log_('บันทึกรูปไม่สำเร็จ: ' + e.message);
+    }
+  });
+}
+
+function apiPhoto(pin, ticketId) {
+  requirePin_(pin);
+  var t = read_('Tickets').filter(function (x) { return x.id === ticketId; })[0];
+  if (!t || !t.photo) throw new Error('ไม่มีรูป');
+  var blob = DriveApp.getFileById(t.photo).getBlob();
+  return 'data:image/jpeg;base64,' + Utilities.base64Encode(blob.getBytes());
 }
 
 function apiDashboard(pin) {

@@ -3,8 +3,8 @@
 /* ค่าเริ่มต้นที่ setup เขียนลงชีต หลังจากนั้นแก้ในชีตได้เลย
    Types: [ชนิด, ชื่อ, ชื่อสั้น, room = ประจำห้อง / central = ส่วนกลาง, กด "ไม่ได้ใช้วันนี้" ได้, ใช้งาน] */
 var DEFAULT_TYPES = [
-  ['unit', 'ยูนิตทันตกรรม', 'ยูนิต', 'room', 'no', 'yes'],
-  ['light', 'เครื่องฉายแสง', 'ฉายแสง', 'room', 'no', 'yes'],
+  ['unit', 'ยูนิต', 'ยูนิต', 'room', 'no', 'yes'],
+  ['light', 'Light cure', 'Light cure', 'room', 'no', 'yes'],
   ['surg', 'เครื่องผ่าฟันคุด', 'เครื่องผ่า', 'central', 'yes', 'yes']
 ];
 
@@ -19,38 +19,34 @@ var DEFAULT_MACHINES = (function () {
 /* [ชนิด, รหัส, รายการ, ผ่านเมื่อ, ระดับเมื่อไม่ผ่าน, ชนิดช่องกรอก]
    ระดับ: stop = ห้ามใช้, repair = แจ้งซ่อม, tell = แจ้งทันตแพทย์ก่อนใช้ (ไม่เปิดเรื่องซ่อม) */
 var DEFAULT_CHECKLIST = [
-  ['unit', 'u1', 'เปิดสวิตช์หลัก', 'แผงควบคุมติด ไม่มีไฟหรือเสียงเตือน', 'stop', ''],
-  ['unit', 'u2', 'แรงดันลมและน้ำ', 'เข็มเกจอยู่ในช่วงปกติ ไม่มีเสียงลมรั่ว', 'stop', ''],
-  ['unit', 'u3', 'ขวดน้ำของยูนิต', 'เติมน้ำสะอาดตามที่ฝ่ายกำหนด ขันแน่น ไม่รั่ว', 'repair', ''],
-  ['unit', 'u4', 'ไล่น้ำในสาย', 'เปิดน้ำหัวกรอ 3-way syringe และที่เติมน้ำบ้วนปาก นาน 2 นาที', 'repair', ''],
-  ['unit', 'u5', '3-way syringe', 'ลม น้ำ และสเปรย์ออกปกติ ไม่มีน้ำปนในลม', 'repair', ''],
-  ['unit', 'u6', 'หัวกรอเร็วและช้า: น้ำสเปรย์', 'น้ำสเปรย์ออก', 'stop', ''],
-  ['unit', 'u7', 'หัวกรอเร็วและช้า: การหมุนและไฟ', 'หมุนเรียบ ไม่มีเสียงผิดปกติ ไฟที่หัวติด (ถ้ามี)', 'repair', ''],
-  ['unit', 'u8', 'ที่ดูดน้ำลายและที่ดูดแรง', 'แรงดูดดีทั้งสองสาย', 'stop', ''],
-  ['unit', 'u9', 'ตัวกรองดูดและกระโถน', 'สะอาด ไม่อุดตัน น้ำไหลลงดี', 'repair', ''],
-  ['unit', 'u10', 'เก้าอี้และแป้นเท้า: การหยุด', 'หยุดทันทีเมื่อปล่อยปุ่ม', 'stop', ''],
-  ['unit', 'u11', 'เก้าอี้และแป้นเท้า: การปรับ', 'ขึ้นลง เอนหลัง กลับตำแหน่งเดิมได้', 'repair', ''],
-  ['unit', 'u12', 'ไฟส่องปาก', 'ติด ปรับความสว่างและตำแหน่งได้', 'repair', ''],
-  ['unit', 'u13', 'รอยรั่วใกล้ไฟฟ้า', 'ไม่มีน้ำหรือลมรั่วใกล้สายไฟและอุปกรณ์ไฟฟ้า', 'stop', ''],
-  ['unit', 'u14', 'รอยรั่วซึมจุดอื่น', 'ไม่มีน้ำหรือลมรั่วใต้ยูนิตและตามข้อต่อ', 'repair', ''],
-  ['unit', 'u15', 'ความสะอาด', 'เช็ดฆ่าเชื้อพื้นผิวและติดแผ่นกันเปื้อนแล้ว', 'repair', ''],
-  ['light', 'l1', 'แบตเตอรี่และแท่นชาร์จ', 'ชาร์จเต็ม ไฟแท่นชาร์จติด', 'repair', ''],
-  ['light', 'l2', 'ปุ่มและตัวตั้งเวลา', 'ฉายได้ทุกโหมด ตั้งเวลาตรง มีเสียงสัญญาณครบ', 'repair', ''],
-  ['light', 'l3', 'ปลายแท่งนำแสง: รอยแตก', 'ไม่แตก', 'stop', ''],
-  ['light', 'l4', 'ปลายแท่งนำแสง: บิ่นหรือคราบ', 'ไม่บิ่น ไม่มีคราบเรซินติด', 'repair', ''],
-  ['light', 'l5', 'ความเข้มแสง (radiometer)', 'กรอกค่าที่วัดได้ หน่วย mW/cm²', 'stop', 'number'],
-  ['light', 'l6', 'ปลอกพลาสติกคลุม', 'ใส่ปลอกใหม่ เช็ดฆ่าเชื้อตัวเครื่องแล้ว', 'repair', ''],
-  ['light', 'l7', 'แผ่นกรองแสงหรือแว่นสีส้ม', 'อยู่ครบ ไม่แตก', 'repair', ''],
-  ['surg', 's1', 'เปิดเครื่อง', 'จอติด ไม่มีรหัสข้อผิดพลาด (error)', 'stop', ''],
-  ['surg', 's2', 'แป้นเท้า', 'เดินหน้า ถอยหลัง เปลี่ยนโปรแกรม และเปิดปิดปั๊มน้ำได้ครบ', 'stop', ''],
-  ['surg', 's3', 'สายมอเตอร์และปลั๊ก', 'ไม่มีรอยแตกหรือฉีก ข้อต่อแน่น', 'stop', ''],
-  ['surg', 's4', 'มอเตอร์', 'เดินตัวเปล่า 10 วินาที หมุนเรียบ ไม่สั่น ไม่มีเสียงผิด ไม่ร้อน', 'stop', ''],
-  ['surg', 's5', 'หัวกรอผ่าตัด', 'นึ่งแล้ว ซองไม่ขาด แถบบ่งชี้เปลี่ยนสี ยังไม่หมดอายุ', 'stop', ''],
-  ['surg', 's6', 'อัตราทดของหัว', 'ค่าบนเครื่องตรงกับหัวกรอที่จะใช้', 'tell', ''],
-  ['surg', 's7', 'สายน้ำเกลือ', 'ใส่ชุดใหม่ ไม่ซ้ำคนไข้ ปลายสายไม่หักพับ', 'stop', ''],
-  ['surg', 's8', 'ปั๊มน้ำเกลือ', 'น้ำเกลือไหลออกปลายหัว ปรับระดับได้ ไม่รั่ว', 'stop', ''],
-  ['surg', 's9', 'น้ำเกลือสำรอง (ไม่ผ่าน = เบิกเพิ่ม)', 'มีขวดสำรองพอ ยังไม่หมดอายุ', 'repair', ''],
-  ['surg', 's10', 'ความสะอาด', 'เช็ดฆ่าเชื้อตัวเครื่องและแป้นเท้า คลุมพลาสติกแล้ว', 'repair', '']
+  ['unit', 'U01', 'เปิดสวิตช์หลัก', 'แผงควบคุมติด ไม่มีไฟหรือเสียงเตือน', 'stop', ''],
+  ['unit', 'U02', 'แรงดันลมและน้ำ', 'เข็มเกจอยู่ในช่วงปกติ ไม่มีเสียงลมรั่ว', 'stop', ''],
+  ['unit', 'U03', 'ขวดน้ำของยูนิต', 'เติมน้ำสะอาดตามที่ฝ่ายกำหนด ขันแน่น ไม่รั่ว', 'repair', ''],
+  ['unit', 'U04', 'ไล่น้ำในสาย 2 นาที', 'เปิดน้ำหัวกรอ 3-way syringe และที่เติมน้ำบ้วนปาก ครบ 2 นาที', 'repair', ''],
+  ['unit', 'U05', '3-way syringe', 'ลม น้ำ และสเปรย์ออกปกติ ไม่มีน้ำปนในลม', 'repair', ''],
+  ['unit', 'U06', 'หัวกรอเร็วและหัวกรอช้า', 'หมุนเรียบ ไม่มีเสียงผิด น้ำสเปรย์ออก ไฟที่หัวติด (ถ้ามี)', 'stop', ''],
+  ['unit', 'U07', 'ที่ดูดน้ำลายและที่ดูดแรง', 'แรงดูดดีทั้งสองสาย', 'stop', ''],
+  ['unit', 'U08', 'ตัวกรองดูดและกระโถน', 'สะอาด ไม่อุดตัน น้ำไหลลงดี', 'repair', ''],
+  ['unit', 'U09', 'เก้าอี้และแป้นเท้า', 'ขึ้นลง เอนหลัง กลับตำแหน่ง และหยุดทันทีเมื่อปล่อยปุ่ม', 'stop', ''],
+  ['unit', 'U10', 'ไฟส่องปาก', 'ติด ปรับความสว่างและตำแหน่งได้', 'repair', ''],
+  ['unit', 'U11', 'รอยรั่วซึม', 'ไม่มีน้ำหรือลมรั่วใต้ยูนิตและตามข้อต่อ', 'stop', ''],
+  ['unit', 'U12', 'ความสะอาด', 'เช็ดฆ่าเชื้อพื้นผิวและติดแผ่นกันเปื้อนแล้ว', 'repair', ''],
+  ['light', 'L01', 'แบตเตอรี่และแท่นชาร์จ', 'ชาร์จเต็ม ไฟแท่นชาร์จติด', 'repair', ''],
+  ['light', 'L02', 'ปุ่มและตัวตั้งเวลา', 'ฉายได้ทุกโหมด ตั้งเวลาตรง มีเสียงสัญญาณครบ', 'repair', ''],
+  ['light', 'L03', 'ปลายแท่งนำแสง', 'ไม่แตก ไม่บิ่น ไม่มีคราบเรซินติด', 'stop', ''],
+  ['light', 'L04', 'ค่าความเข้มแสง (เครื่องวัดแสง)', 'กรอกค่าที่วัดได้ ระบบตัดสินให้', 'stop', 'number'],
+  ['light', 'L05', 'ปลอกพลาสติกคลุม', 'ใส่ปลอกใหม่ เช็ดฆ่าเชื้อตัวเครื่องแล้ว', 'repair', ''],
+  ['light', 'L06', 'แผ่นกรองแสงหรือแว่นสีส้ม', 'อยู่ครบ ไม่แตก', 'repair', ''],
+  ['surg', 'S01', 'เปิดเครื่อง', 'จอติด ไม่มีรหัสข้อผิดพลาด (error)', 'stop', ''],
+  ['surg', 'S02', 'แป้นเท้า', 'เดินหน้า ถอยหลัง เปลี่ยนโปรแกรม และเปิดปิดปั๊มน้ำได้ครบ', 'stop', ''],
+  ['surg', 'S03', 'สายมอเตอร์และปลั๊ก', 'ไม่มีรอยแตกหรือฉีก ข้อต่อแน่น', 'stop', ''],
+  ['surg', 'S04', 'มอเตอร์', 'เดินตัวเปล่า 10 วินาที หมุนเรียบ ไม่สั่น ไม่มีเสียงผิด ไม่ร้อน', 'stop', ''],
+  ['surg', 'S05', 'หัวกรอผ่าตัด', 'นึ่งแล้ว ซองไม่ขาด แถบบ่งชี้เปลี่ยนสี ยังไม่หมดอายุ', 'stop', ''],
+  ['surg', 'S06', 'อัตราทดของหัว', 'ค่าบนเครื่องตรงกับหัวกรอที่จะใช้', 'repair', ''],
+  ['surg', 'S07', 'สายน้ำเกลือ', 'ใส่ชุดใหม่ ไม่ซ้ำคนไข้ ปลายสายไม่หักพับ', 'stop', ''],
+  ['surg', 'S08', 'ปั๊มน้ำเกลือ', 'น้ำเกลือไหลออกปลายหัว ปรับระดับได้ ไม่รั่ว', 'stop', ''],
+  ['surg', 'S09', 'น้ำเกลือ', 'มีขวดสำรองพอ ยังไม่หมดอายุ', 'repair', ''],
+  ['surg', 'S10', 'ความสะอาด', 'เช็ดฆ่าเชื้อตัวเครื่องและแป้นเท้า คลุมพลาสติกแล้ว', 'repair', '']
 ];
 
 function checklistFromRows(rows) {
@@ -123,7 +119,7 @@ function configFrom(typeRows, machineRows, checklist) {
     }
     cfg.machines.push({
       id: id, type: code, no: no, place: type.place, active: active,
-      name: trim(r[3]) || type.name + (type.place === 'room' ? ' ห้อง ' : ' ') + no
+      name: trim(r[3]) || type.name + ' ' + no
     });
   });
   cfg.machines.sort(function (a, b) { return cfg.order.indexOf(a.type) - cfg.order.indexOf(b.type) || a.no - b.no; });
@@ -199,7 +195,7 @@ function svcSubmit(store, loc, payload, now) {
   var by = cleanText(payload && payload.by, 60);
   if (!by) throw new Error('กรุณาระบุชื่อผู้เช็ก');
   var cfg = store.getConfig(), list = store.getChecklist(), tickets = store.getTickets();
-  var rows = [], added = [], notices = [];
+  var rows = [], added = [], notices = [], photos = [];
   machinesFor(cfg, loc).forEach(function (m) {
     var row = { date: now.date, time: now.time, loc: loc, machine: m.id, by: by, result: 'ok', fails: '', light: '' };
     rows.push(row);
@@ -224,6 +220,7 @@ function svcSubmit(store, loc, payload, now) {
           throw new Error('ยังเช็กไม่ครบ: ' + m.name + ' - ' + item.name);
         }
         failed = ans[item.id] === 'fail';
+        if (failed && !note) throw new Error('กรุณาอธิบายอาการ: ' + m.name + ' - ' + item.name);
       }
       if (!failed) return;
       fails.push(item.name + (note ? ' (' + note + ')' : ''));
@@ -233,14 +230,20 @@ function svcSubmit(store, loc, payload, now) {
       }
       if (item.level === 'stop') row.result = 'stop';
       else if (row.result === 'ok') row.result = 'repair';
-      var already = tickets.some(function (t) {
+      var photo = String(((payload.photos || {})[m.id] || {})[item.id] || '');
+      if (photo && (photo.indexOf('data:image/jpeg;base64,') !== 0 || photo.length > 2000000)) photo = '';
+      var already = tickets.filter(function (t) {
         return t.machine === m.id && t.item === item.id && t.status !== 'done';
-      });
-      if (already) return;
+      })[0];
+      if (already) {
+        if (photo && !already.photo) photos.push({ id: already.id, data: photo });
+        return;
+      }
+      if (photo) photos.push({ id: now.stamp + '-' + m.id + '-' + item.id, data: photo });
       added.push({
         id: now.stamp + '-' + m.id + '-' + item.id, machine: m.id, item: item.id, text: item.name,
         level: item.level, note: note, openedAt: now.date + ' ' + now.time, openedBy: by,
-        status: 'open', sentAt: '', closedAt: '', closedBy: '', notified: ''
+        status: 'open', sentAt: '', closedAt: '', closedBy: '', notified: '', photo: ''
       });
     });
     row.fails = fails.join('; ');
@@ -255,11 +258,14 @@ function svcSubmit(store, loc, payload, now) {
       return {
         name: machineName(cfg, r.machine),
         unused: r.result === 'unused',
+        light: r.light,
         status: machineStatus(r.machine, all),
         open: all.filter(function (t) { return t.machine === r.machine && t.status !== 'done'; })
       };
     }),
     added: added,
+    photos: photos,
+    notified: '',
     notices: notices
   };
 }
@@ -274,11 +280,15 @@ function svcDashboard(store, now) {
       var last = null;
       checks.forEach(function (c) { if (c.loc === loc && c.date === now.date) last = c; });
       return {
-        loc: loc, title: locTitle(cfg, loc), checked: last && { time: last.time, by: last.by },
+        loc: loc, title: locTitle(cfg, loc), central: loc.indexOf('room-') !== 0, checked: last && { time: last.time, by: last.by },
         machines: machinesFor(cfg, loc).map(function (m) {
           var row = null;
           checks.forEach(function (c) { if (c.machine === m.id && c.date === now.date) row = c; });
-          return { id: m.id, label: cfg.types[m.type].short, status: machineStatus(m.id, tickets), unused: !!row && row.result === 'unused' };
+          var sent = tickets.filter(function (t) { return t.machine === m.id && t.status === 'sent'; })[0];
+          return {
+            id: m.id, label: cfg.types[m.type].short, status: machineStatus(m.id, tickets),
+            unused: !!row && row.result === 'unused', sentAt: sent ? sent.sentAt.slice(0, 10) : ''
+          };
         })
       };
     }),
@@ -294,7 +304,10 @@ function svcDashboard(store, now) {
       .map(function (t) {
         var o = {};
         for (var k in t) o[k] = t[k];
-        var gone = !cfg.machines.some(function (m) { return m.id === t.machine && m.active; });
+        var mine = cfg.machines.filter(function (m) { return m.id === t.machine; })[0];
+        var gone = !mine || !mine.active;
+        o.place = mine && mine.place === 'room' ? 'ห้อง ' + mine.no : 'ส่วนกลาง';
+        o.days = Math.max(0, Math.round((Date.parse(now.date) - Date.parse(String(t.openedAt).slice(0, 10))) / 86400000)) || 0;
         o.name = machineName(cfg, t.machine) + (gone ? ' (ไม่อยู่ในรายการใช้งาน)' : '');
         return o;
       })
