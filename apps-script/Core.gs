@@ -176,13 +176,11 @@ function cleanText(v, max) {
 
 function svcCheckData(store, loc, now) {
   var cfg = store.getConfig(), list = store.getChecklist(), tickets = store.getTickets(), checks = store.getChecks();
-  var who = checkersFor(store.getStaff(), loc);
   return {
     loc: loc,
     title: locTitle(cfg, loc),
     date: now.date,
-    staff: who.names,
-    home: who.home,
+    staff: store.getStaff().checkers,
     machines: machinesFor(cfg, loc).map(function (m) {
       var last = null;
       checks.forEach(function (c) { if (c.machine === m.id && c.date === now.date) last = c; });
@@ -410,7 +408,7 @@ var SETTING_COLS = {
   Types: ['type', 'name', 'short', 'place', 'skippable', 'active'],
   Machines: ['id', 'type', 'no', 'name', 'active', 'asset', 'model', 'since'],
   Checklist: ['type', 'id', 'name', 'pass', 'level', 'input'],
-  Staff: ['name', 'role', 'fullName', 'initials', 'room', 'phone', 'email', 'rights', 'active']
+  Staff: ['name', 'role', 'fullName', 'initials', 'phone', 'email', 'rights', 'active']
 };
 
 function svcSettings(store, now) {
@@ -560,14 +558,13 @@ function svcSaveStaff(store, input) {
   var mine = old && raw.filter(function (s) { return s.name === old.name && s.role === old.role; })[0];
   if (old && !mine) throw new Error('ไม่พบชื่อนี้ กรุณาโหลดหน้าใหม่');
   var take = taker(input, mine), row = {
-    name: take('name', 60), role: take('role', 40), fullName: take('fullName', 100), initials: take('initials', 4), room: take('room', 4),
+    name: take('name', 60), role: take('role', 40), fullName: take('fullName', 100), initials: take('initials', 4),
     phone: take('phone', 30), email: take('email', 100), active: take('active'),
     rights: input.rights === undefined ? (mine ? mine.rights : '') : RIGHTS.filter(function (r) { return input.rights.indexOf(r) >= 0; }).join(',') || '-'
   };
   if (!row.name) throw new Error('กรุณาใส่ชื่อ');
   if (!row.role) throw new Error('กรุณาเลือกตำแหน่ง');
   if (raw.some(function (s) { return s !== mine && trim(s.name) === row.name; })) throw new Error('มีชื่อ "' + row.name + '" แล้ว');
-  if (row.room && !/^[1-9]\d*$/.test(row.room)) throw new Error('ห้องประจำต้องเป็นตัวเลข');
   if (row.email && !EMAIL.test(row.email)) throw new Error('รูปแบบอีเมลไม่ถูกต้อง');
   if (!row.email && rightsOf(row).indexOf('email') >= 0) throw new Error('กรุณาใส่อีเมล หรือเอาเครื่องหมายรับแจ้งทางอีเมลออก');
   keepEditor(raw, raw.map(function (s) { return s === mine ? row : s; }).concat(mine ? [] : [row]));
@@ -582,7 +579,7 @@ function svcDeleteStaff(store, input) {
   var mine = raw.filter(function (s) { return s.name === match.name && s.role === match.role; })[0];
   if (!mine || !trim(match.name)) throw new Error('ไม่พบชื่อนี้ กรุณาโหลดหน้าใหม่');
   keepEditor(raw, raw.filter(function (s) { return s !== mine; }));
-  store.editRow('Staff', match, { name: '', fullName: '', initials: '', room: '', phone: '', email: '', rights: '', active: '' });
+  store.editRow('Staff', match, { name: '', fullName: '', initials: '', phone: '', email: '', rights: '', active: '' });
 }
 
 function keepEditor(before, after) {
@@ -612,14 +609,14 @@ function svcNewKind(store, input) {
 function isChecker(role) { return !trim(role) || trim(role).indexOf('ผู้ช่วย') >= 0; }
 
 /* สิทธิ์รายคน ช่อง rights: ว่าง = ตามตำแหน่ง, - = ไม่มีสิทธิ์ใด
-   own = เช็กห้องประจำ, other = เช็กแทนห้องอื่น, repair = เลื่อนขั้นงานซ่อม, settings = ตั้งค่า, email = รับแจ้งทางอีเมล
+   check = เช็กอุปกรณ์, repair = เลื่อนขั้นงานซ่อม, settings = ตั้งค่า, email = รับแจ้งทางอีเมล
    ทุกคนใช้ PIN เดียวกัน ระบบจึงดูสิทธิ์จากชื่อที่เลือก ไม่ใช่การยืนยันตัวตน */
-var RIGHTS = ['own', 'other', 'repair', 'settings', 'email'];
+var RIGHTS = ['check', 'repair', 'settings', 'email'];
 var EMAIL = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
 
 function rightsOf(s) {
   var v = trim(s.rights);
-  if (!v) return isChecker(s.role) ? ['own', 'other'] : ['repair', 'settings'];
+  if (!v) return isChecker(s.role) ? ['check'] : ['repair', 'settings'];
   return RIGHTS.filter(function (r) { return v.split(/[\s,]+/).indexOf(r) >= 0; });
 }
 
@@ -628,22 +625,12 @@ function staffFrom(rows) {
   rows.forEach(function (r) {
     var name = trim(r.name), rights = rightsOf(r), has = function (x) { return rights.indexOf(x) >= 0; };
     if (!name || off(r.active)) return;
-    if (has('own') || has('other')) out.checkers.push({ name: name, room: trim(r.room), own: has('own'), other: has('other') });
+    if (has('check')) out.checkers.push(name);
     if (has('repair')) out.viewers.push(name);
     if (has('settings')) out.editors.push(name);
     if (has('email') && EMAIL.test(trim(r.email))) out.emails.push(trim(r.email));
   });
   return out;
-}
-
-/* รายชื่อในหน้าเช็ก: คนประจำห้องขึ้นก่อน แล้วตามด้วยคนที่เช็กแทนได้ */
-function checkersFor(staff, loc) {
-  var home = [], rest = [];
-  staff.checkers.forEach(function (c) {
-    if (c.room && 'room-' + c.room === loc) (c.own ? home : rest).push(c.name);
-    else if (c.other || !c.room) rest.push(c.name);
-  });
-  return { names: home.concat(rest), home: home };
 }
 
 /* ถ้ายังไม่มีใครมีสิทธิ์นั้นเลย ให้พิมพ์ชื่อเองได้ จะได้เริ่มตั้งค่าครั้งแรกได้ */

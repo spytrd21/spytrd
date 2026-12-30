@@ -10,7 +10,7 @@ var SHEETS = {
   Baseline: ['machine', 'value', 'date', 'by'],
   Tickets: ['id', 'machine', 'item', 'text', 'level', 'note', 'openedAt', 'openedBy', 'status', 'sentAt', 'closedAt', 'closedBy', 'notified', 'photo'],
   Checklist: ['type', 'id', 'name', 'pass', 'level', 'input'],
-  Staff: ['name', 'role', 'fullName', 'initials', 'room', 'phone', 'email', 'rights', 'active'],
+  Staff: ['name', 'role', 'fullName', 'initials', 'phone', 'email', 'rights', 'active'],
   Holidays: ['date'],
   Log: ['time', 'message']
 };

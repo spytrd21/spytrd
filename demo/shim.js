@@ -22,7 +22,7 @@
   const names = who => [...'กขคงจฉชซฌญฎฏ'].map(c => who + 'สมมติ ' + c);
   const staff = names('ผู้ช่วย');
   const viewers = [...names('ทันตแพทย์'), 'หัวหน้าสมมติ'];
-  raw.Staff = [...staff.map((n, i) => [n, 'ผู้ช่วย', '', n.slice(-1), i < 8 ? String(i + 1) : '']), ...viewers.map(n => [n, n.startsWith('หัวหน้า') ? 'หัวหน้า' : 'ทันตแพทย์'])];
+  raw.Staff = [...staff.map(n => [n, 'ผู้ช่วย', '', n.slice(-1)]), ...viewers.map(n => [n, n.startsWith('หัวหน้า') ? 'หัวหน้า' : 'ทันตแพทย์'])];
   const seed = () => {
     const t = now().date;
     const back = n => { const d = new Date(t + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
@@ -47,11 +47,11 @@
     return db;
   };
   let db;
-  try { db = JSON.parse(sessionStorage.getItem('demo-db9')); } catch (e) {}
+  try { db = JSON.parse(sessionStorage.getItem('demo-db10')); } catch (e) {}
   if (!db || db.day !== now().date) { db = seed(); db.day = now().date; }
   if (db.raw) { raw = db.raw; reload(); }
   window.demoAddExample = () => { addExample(); db.raw = raw; persist(); };
-  const persist = () => { try { sessionStorage.setItem('demo-db9', JSON.stringify(db)); } catch (e) {} };
+  const persist = () => { try { sessionStorage.setItem('demo-db10', JSON.stringify(db)); } catch (e) {} };
   const store = {
     getConfig: () => cfg,
     getChecklist: () => list,

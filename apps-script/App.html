@@ -281,14 +281,13 @@ function renderCheck() {
   if (!form.by && saved) form.by = saved;
   const pick = !form.by || form.picking;
   const other = form.by && !data.staff.includes(form.by);
-  const names = (list, head) => { const o = list.map(n => `<option ${n === form.by ? 'selected' : ''}>${esc(n)}</option>`).join(''); return head && o ? `<optgroup label="${head}">${o}</optgroup>` : o; };
   const items = used().reduce((n, m) => n + m.items.length, 0);
   const done = used().reduce((n, m) => n + m.items.filter(i => answered(m, i)).length, 0);
   const bad = used().reduce((n, m) => n + m.items.filter(i => failed(m, i)).length, 0);
   top_('teal', `<div class="row"><span class="small">เช็กเครื่องประจำวัน · ${day(data.date)}</span>${pin ? '<button type="button" id="home" class="pill" style="border:0;color:#fff">กลับหน้าหลัก</button>' : '<span class="pill">เปิดจาก QR</span>'}</div>
     <h1>${esc(data.title)}</h1>
     ${pick ? `<div class="who"><div class="grow"><label class="small" for="who">ชื่อผู้เช็ก</label>
-        <select id="who"><option value="">เลือกชื่อ</option>${names(data.home, 'ประจำห้องนี้')}${names(data.staff.filter(n => !data.home.includes(n)), data.home.length ? 'เช็กแทน' : '')}<option value="*" ${other ? 'selected' : ''}>ชื่ออื่น (พิมพ์เอง)</option></select>
+        <select id="who"><option value="">เลือกชื่อ</option>${data.staff.map(n => `<option ${n === form.by ? 'selected' : ''}>${esc(n)}</option>`).join('')}<option value="*" ${other ? 'selected' : ''}>ชื่ออื่น (พิมพ์เอง)</option></select>
         <input id="other" placeholder="พิมพ์ชื่อ" aria-label="พิมพ์ชื่อ" value="${other ? esc(form.by) : ''}" ${other ? '' : 'hidden'}></div></div>`
       : `<div class="who"><div class="av">${esc(initial(form.by))}</div><div class="grow"><b>${esc(form.by)}</b><div class="small">มือถือเครื่องนี้จำชื่อไว้แล้ว</div></div><button type="button" id="change">เปลี่ยน</button></div>`}
     <div><div class="row small"><span id="done">ตอบแล้ว ${done} จาก ${items} ข้อ</span><span id="bad">ไม่ผ่าน ${bad} ข้อ</span></div>
@@ -933,33 +932,30 @@ const editItem = (t, i, shared) => form_('item', `${i ? 'แก้ไขข้�
   <label>ถ้าไม่ผ่าน<select name="level">${levels(i && i.level)}</select></label>`, x => ({ ...x, type: t.type, id: i ? i.id : '' }), i && ['delete-item', shared ? 'ลบข้อนี้จากทุกเครื่องในหมวด' : 'ลบข้อนี้', { type: t.type, id: i.id, name: i.name }]);
 
 /* ---------- ผู้ใช้งาน ---------- */
-const RIGHTS = { own: 'เช็กอุปกรณ์ห้องที่ประจำ', other: 'เช็กแทนห้องอื่น และจุดส่วนกลาง', repair: 'เลื่อนขั้นงานซ่อม', settings: 'ตั้งค่าอุปกรณ์และผู้ใช้งาน', email: 'รับแจ้งเตือนทางอีเมล' };
+const RIGHTS = { check: 'เช็กอุปกรณ์ (ทุกห้องและส่วนกลาง)', repair: 'เลื่อนขั้นงานซ่อม', settings: 'ตั้งค่าอุปกรณ์และผู้ใช้งาน', email: 'รับแจ้งเตือนทางอีเมล' };
 const helper = role => !/ทันตแพทย์|หัวหน้า/.test(role.replace('ผู้ช่วยทันตแพทย์', 'ผู้ช่วย'));
-const preset = role => helper(role) ? ['own', 'other'] : ['repair', 'settings'];
-const roomNos = () => [...new Set(conf.machines.filter(m => m.place.startsWith('ห้อง ')).map(m => m.no))].sort((a, b) => a - b);
+const preset = role => helper(role) ? ['check'] : ['repair', 'settings'];
 
 function peopleView(c) {
-  const live = c.staff.filter(s => s.checker && s.active), bare = roomNos().filter(n => !live.some(s => s.room === n));
-  const row = s => `<button type="button" class="go" data-v="person" data-id="${esc(s.name)}"><span class="face ${s.checker ? '' : 'dr'}">${esc(initial(s.name))}</span><span class="grow"><b>${esc(s.name)}</b><br><span class="muted">${s.checker ? s.room ? 'ประจำห้อง ' + esc(s.room) : 'ยังไม่ระบุห้องประจำ' : [s.rights.includes('repair') && 'งานซ่อม', s.rights.includes('settings') && 'ตั้งค่า', s.rights.includes('email') && 'รับอีเมล'].filter(Boolean).join(' · ') || 'ดูรายงานอย่างเดียว'}</span></span>${s.checker ? '' : `<span class="solid" style="background:${s.role.includes('หัวหน้า') ? 'var(--teal2)' : 'var(--mute)'}">${esc(s.role)}</span>`}${s.checker || !s.active ? usage(s.active) : ''}${svg(ICON.more, 16)}</button>`;
+  const row = s => `<button type="button" class="go" data-v="person" data-id="${esc(s.name)}"><span class="face ${s.checker ? '' : 'dr'}">${esc(initial(s.name))}</span><span class="grow"><b>${esc(s.name)}</b><br><span class="muted">${s.checker ? `เช็กเดือนนี้ ${s.stat.days} วัน` : [s.rights.includes('repair') && 'งานซ่อม', s.rights.includes('settings') && 'ตั้งค่า', s.rights.includes('email') && 'รับอีเมล'].filter(Boolean).join(' · ') || 'ดูรายงานอย่างเดียว'}</span></span>${s.checker ? '' : `<span class="solid" style="background:${s.role.includes('หัวหน้า') ? 'var(--teal2)' : 'var(--mute)'}">${esc(s.role)}</span>`}${s.checker || !s.active ? usage(s.active) : ''}${svg(ICON.more, 16)}</button>`;
   const card = (on, head, sub, add, role) => { const list = c.staff.filter(s => s.checker === on); return `<section class="box"><div><h2>${head}</h2><span class="muted" style="font-size:13px">${list.length} คน${sub}</span></div><div>${list.map(row).join('') || '<div class="muted">ยังไม่มีชื่อ</div>'}</div><button type="button" class="dash" data-addp="${role}">${add}</button></section>`; };
   return `${seg()}${shell('ผู้ใช้งาน', 'ผู้ช่วยเช็กเครื่อง ทันตแพทย์และหัวหน้าดูภาพรวมและงานซ่อม', '<button type="button" class="primary" data-addp="ผู้ช่วย">+ เพิ่มผู้ใช้งาน</button>')}
-    <div class="cats">${card(true, 'ผู้ช่วยทันตแพทย์', bare.length ? ` · ยังไม่มีผู้ช่วยประจำห้อง ${esc(bare.join(', '))}` : ' · ทุกห้องมีผู้ช่วยประจำแล้ว', '+ เพิ่มผู้ช่วย', 'ผู้ช่วย')}${card(false, 'ทันตแพทย์และหัวหน้ากลุ่มงาน', '', '+ เพิ่มทันตแพทย์', 'ทันตแพทย์')}</div>`;
+    <div class="cats">${card(true, 'ผู้ช่วยทันตแพทย์', ' · เช็กได้ทุกห้อง', '+ เพิ่มผู้ช่วย', 'ผู้ช่วย')}${card(false, 'ทันตแพทย์และหัวหน้ากลุ่มงาน', '', '+ เพิ่มทันตแพทย์', 'ทันตแพทย์')}</div>`;
 }
 const bindPeople = () => $$('[data-addp]').forEach(b => b.onclick = () => { V.role = b.dataset.addp; openConf('person'); });
 
 function personView(s) {
-  const roles = ['ผู้ช่วย', 'ทันตแพทย์', 'หัวหน้า'], role = s.role || 'ผู้ช่วย', rooms = roomNos(), v = k => s[k] || '';
+  const roles = ['ผู้ช่วย', 'ทันตแพทย์', 'หัวหน้า'], role = s.role || 'ผู้ช่วย', v = k => s[k] || '';
   if (!roles.includes(role)) roles.push(role);
-  if (s.room && !rooms.includes(s.room)) rooms.push(s.room);
-  const title = s.name || 'เพิ่มผู้ใช้งาน', sub = s.name ? `${role === 'ผู้ช่วย' ? 'ผู้ช่วยทันตแพทย์' : role}${s.room ? ' · ประจำห้อง ' + s.room : ''}${s.active ? '' : ' · ปิดไว้'}` : 'ใส่ชื่อที่แสดงอย่างเดียวก็บันทึกได้';
+  const title = s.name || 'เพิ่มผู้ใช้งาน', sub = s.name ? `${role === 'ผู้ช่วย' ? 'ผู้ช่วยทันตแพทย์' : role}${s.active ? '' : ' · ปิดไว้'}` : 'ใส่ชื่อที่แสดงอย่างเดียวก็บันทึกได้';
   shell(title, sub);
   return `<div class="pc">${crumb([['ผู้ใช้งาน', '']], title)}</div><button type="button" class="link m" style="align-self:flex-start;text-decoration:none;font-weight:600" data-v="">‹ กลับไปรายชื่อ</button>
     ${headed(`<span class="face big ${helper(role) ? '' : 'dr'}">${esc(s.name ? initial(s.name) : '+')}</span>`, title, esc(sub), SAVE)}
     <div class="dev even" style="align-items:start"><section class="box pad f"><h2>ข้อมูลผู้ใช้งาน</h2><div class="half">
       ${fld('ชื่อที่แสดง *', 'name', v('name'), 'maxlength="60"')}${fld('ตัวย่อในใบพิมพ์', 'initials', v('initials'), 'maxlength="4"')}
       ${fld('ชื่อ-นามสกุล', 'fullName', v('fullName'), 'maxlength="100"')}<label>บทบาท<select data-f="role">${roles.map(r => `<option ${r === role ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select></label>
-      <label>ห้องประจำ<select data-f="room"><option value="">ไม่ระบุ</option>${rooms.map(n => `<option value="${esc(n)}" ${n === s.room ? 'selected' : ''}>ห้อง ${esc(n)}</option>`).join('')}</select></label>${fld('เบอร์โทร', 'phone', v('phone'), 'type="tel" maxlength="30"')}</div>
-      ${fld('อีเมล', 'email', v('email'), 'type="email" maxlength="100"')}${tick('เปิดใช้งาน', 'active', s.active)}${saver()}<div id="err" role="alert"></div><button type="button" class="primary m" data-save>บันทึก</button>
+      ${fld('เบอร์โทร', 'phone', v('phone'), 'type="tel" maxlength="30"')}${fld('อีเมล', 'email', v('email'), 'type="email" maxlength="100"')}</div>
+      ${tick('เปิดใช้งาน', 'active', s.active)}${saver()}<div id="err" role="alert"></div><button type="button" class="primary m" data-save>บันทึก</button>
       ${s.name ? '<span class="muted" style="font-size:13px">ถ้าเปลี่ยนชื่อที่แสดง ผลเช็กที่ส่งไว้แล้วจะยังเป็นชื่อเดิม</span>' : ''}</section>
     <section class="box pad f"><h2>สิทธิ์การใช้งาน</h2><span class="muted" style="font-size:13px">ค่าเริ่มต้นตามบทบาท ปรับรายคนได้</span>${Object.entries(RIGHTS).map(([k, t]) => tick(t, 'r-' + k, s.rights.includes(k))).join('')}
       <span class="muted" style="font-size:13px">สิทธิ์นี้กำหนดว่าชื่อใครเลือกได้ในหน้าไหน ทุกคนยังใช้ PIN เดียวกัน จึงไม่ใช่การยืนยันตัวตน · ผู้ที่มี PIN ดูภาพรวมได้ทุกห้อง · ข้อความ LINE ส่งเข้ากลุ่ม เลือกรายคนไม่ได้</span></section></div>

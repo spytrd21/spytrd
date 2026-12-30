@@ -461,26 +461,24 @@ test('ตั้งค่ารายเครื่อง: ข้อมูลเ
   assert.throws(() => save('toString', {}), /คำสั่ง/);
 });
 
-test('ผู้ใช้งาน: ห้องประจำ สิทธิ์รายคน อีเมล และสถิติ', () => {
+test('ผู้ใช้งาน: สิทธิ์รายคน อีเมล และสถิติ', () => {
   const w = world(), save = (x, by = 'หมอ') => plain(w.gs.apiSave('4321', 'staff', x, by)).staff;
   const names = loc => plain(w.gs.apiCheckData(loc, w.key)).staff;
   w.sheets.Staff.rows[0].length = 2;
   save({ name: 'หมอ', role: 'ทันตแพทย์' });
-  save({ name: 'ก', role: 'ผู้ช่วย', room: '1', phone: '000-secret', email: 'k@x.example', initials: 'กก' });
-  save({ name: 'ข', role: 'ผู้ช่วย', room: '2', rights: ['own'] });
+  save({ name: 'ก', role: 'ผู้ช่วย', phone: '000-secret', email: 'k@x.example', initials: 'กก' });
+  save({ name: 'ข', role: 'ผู้ช่วย', rights: ['check'] });
   save({ name: 'ค', role: 'ผู้ช่วย' });
-  assert.deepStrictEqual([names('room-1'), names('room-2'), names('surg-1')], [['ก', 'ค'], ['ข', 'ก', 'ค'], ['ก', 'ค']]);
-  assert.deepStrictEqual(plain(w.gs.apiCheckData('room-2', w.key)).home, ['ข']);
+  assert.deepStrictEqual([names('room-1'), names('room-2'), names('surg-1')], [['ก', 'ข', 'ค'], ['ก', 'ข', 'ค'], ['ก', 'ข', 'ค']]);
   assert.ok(!JSON.stringify(w.gs.apiCheckData('room-1', w.key)).includes('secret'));
   assert.ok(!JSON.stringify(w.sheets.Log.rows).includes('secret') && !JSON.stringify(w.sheets.Log.rows).includes('k@x'));
   const old = { name: 'ค', role: 'ผู้ช่วย' };
   save({ old, active: false });
-  assert.deepStrictEqual(names('room-1'), ['ก']);
-  assert.throws(() => save({ old, room: 'หนึ่ง' }), /ตัวเลข/);
+  assert.deepStrictEqual(names('room-1'), ['ก', 'ข']);
   assert.throws(() => save({ old, email: 'a@b.co,evil' }), /อีเมล/);
   assert.throws(() => save({ old, rights: ['email'] }), /ใส่อีเมล/);
 
-  save({ old: { name: 'ก', role: 'ผู้ช่วย' }, rights: ['own', 'repair', 'email', 'ปลอม'] });
+  save({ old: { name: 'ก', role: 'ผู้ช่วย' }, rights: ['check', 'repair', 'email', 'ปลอม'] });
   submit(w, 'room-1', ['U07']);
   const id = w.gs.apiDashboard('4321').tickets[0].id;
   assert.throws(() => w.gs.apiTicket('4321', id, 'done', 'ข'), /ไม่มีสิทธิ์/);
