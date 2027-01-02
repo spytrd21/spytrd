@@ -584,7 +584,7 @@ test('ใบพิมพ์รายวันและรายเดือน',
 
 test('ประวัติ: ต้องมี PIN และชีตรุ่นก่อนยังส่งผลได้', () => {
   const w = world();
-  for (const f of ['apiHistory', 'apiHistoryDetail', 'apiReport', 'apiSettings', 'apiSave']) assert.throws(() => w.gs[f]('0000', '2027-01-04', '2027-01-04'), /PIN/);
+  for (const f of ['apiHistory', 'apiHistoryDetail', 'apiReport', 'apiStart', 'apiSettings', 'apiSave']) assert.throws(() => w.gs[f]('0000', '2027-01-04', '2027-01-04'), /PIN/);
   delete w.sheets.History;
   w.sheets.Checks.rows[0].length = 8;
   assert.strictEqual(itemsAt(w, '2027-01-04', 'U1').length, 0);
@@ -632,7 +632,7 @@ test('แคช: ผลเหมือนไม่ใช้แคชทุกข
   const run = cold => {
     const w = world(), out = [], g = w.gs, P = '4321';
     w.cold = cold;
-    const look = () => out.push(plain([g.apiCheckData('room-1', w.key), g.apiDashboard(P), g.apiHistory(P, '2027-01-04', '2027-01-31'), g.apiSettings(P), g.apiReport(P, 'month', '2027-01', 'L1')]));
+    const look = () => out.push(plain([g.apiCheckData('room-1', w.key), g.apiDashboard(P), g.apiHistory(P, '2027-01-04', '2027-01-31'), g.apiSettings(P), g.apiStart(P), g.apiReport(P, 'month', '2027-01', 'L1')]));
     look(); look();
     submit(w, 'room-1', ['U07', 'L04']); look();
     g.apiTicket(P, g.apiDashboard(P).tickets[0].id, 'done', 'หัวหน้า'); look();
@@ -681,4 +681,20 @@ test('หน้าเช็ก: ข้อมูลมากับหน้าเ
   assert.strictEqual(boot({ loc: 'room-1', k: w.key }).data.machines.length, 2);
   assert.strictEqual(boot({ loc: 'room-1', k: 'x' }).data, undefined);
   assert.strictEqual(boot({}).data, undefined);
+});
+
+test('เปิดครั้งแรก: ชุดรวมเท่ากับเรียกแยก แม้มีผลเช็กเป็นปี', () => {
+  const w = world(), g = w.gs, P = '4321', rows = w.sheets.Checks.rows;
+  for (let t = Date.parse('2026-01-01'); t < Date.parse('2027-01-20'); t += 864e5) for (const m of w.sheets.Machines.rows.slice(1)) {
+    if (m[0] === 'S2' && t > Date.parse('2026-03-01')) continue;
+    rows.push([new Date(t).toISOString().slice(0, 10), '08:00', m[1] === 'surg' ? 'surg-' + m[2] : 'room-' + m[2], m[0], 'ก', 'ok', '', m[1] === 'light' ? '900' : '', '5', '5']);
+  }
+  w.date = '2027-01-20';
+  const all = () => plain([g.apiStart(P), g.apiDashboard(P), g.apiHistory(P, '2027-01-14', '2027-01-20'), g.apiSettings(P), g.apiHistory(P, '2026-12-01', '2027-01-20')]);
+  const [start, ...each] = all();
+  assert.deepStrictEqual([start.dash, start.hist, start.conf], each.slice(0, 3));
+  assert.strictEqual(start.conf.machines.find(m => m.id === 'S2').last.length, 3);
+  const noN = x => JSON.parse(JSON.stringify(x, (k, v) => k === 'n' ? 0 : v));
+  w.gs.recent_ = f => f();
+  assert.deepStrictEqual(noN(all().slice(1)), noN(each));
 });

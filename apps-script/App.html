@@ -461,13 +461,16 @@ const jobs = d => JSON.stringify([d.tickets, d.closed]);
 function loadDash() {
   const mine = ++asked;
   waiting = true;
-  call('apiDashboard', pin).then(d => {
+  (dash ? call('apiDashboard', pin) : call('apiStart', pin).then(s => {
+    if (mine === asked) { keepHist(s.hist); conf = s.conf; }
+    return s.dash;
+  })).then(d => {
     if (mine !== asked) return;
     const old = dash;
     waiting = false; dash = d;
+    if (!old) ahead();
     if (BOOT.page === 'check') return;
     if (!old || tab === 'home' || (tab === 'repair' && jobs(old) !== jobs(d) && !$('[data-sure], [data-a]:disabled'))) renderDash(d);
-    if (!old) ahead();
   }, e => {
     if (mine !== asked) return;
     waiting = false;
@@ -477,12 +480,10 @@ function loadDash() {
     else if (tab === 'home' || tab === 'repair') $('#app').insertAdjacentHTML('afterbegin', `<div class="err">อัปเดตไม่ได้ กำลังแสดงข้อมูลเวลา ${esc(dash.time)} น. (${esc(msg)})</div>`);
   });
 }
-/* เมื่อหน้าหลักขึ้นแล้ว โหลดประวัติ 7 วันและหน้าตั้งค่าไว้ล่วงหน้าเพียงครั้งเดียว */
+/* ประวัติ 7 วันและตั้งค่ามาพร้อมหน้าหลักแล้ว โหลดประวัติเดือนนี้กับเดือนที่แล้วไว้ล่วงหน้าด้วย */
 function ahead() {
-  if (conf) return;
-  const to = dash.date, from = shift(to, -6);
-  loadHist(from, to).catch(() => {});
-  call('apiSettings', pin).then(c => { conf ||= c; }, () => {});
+  const to = dash.date;
+  loadHist(shift(to.slice(0, 8) + '01', -1).slice(0, 8) + '01', to).catch(() => {});
 }
 const svg = (d, n) => `<svg width="${n || 22}" height="${n || 22}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICON = {
@@ -636,8 +637,16 @@ const RESULT = { ok: ['ok', 'พร้อมใช้', 'ผ่าน', 'ผ'], 
 const shift = (d, n) => { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
 const H = { from: '', to: '', place: '', result: '', by: '', more: 30, open: false };
 let ask = 0;
+const same = h => JSON.stringify([h.days, h.rows.map(r => ({ ...r, n: 0 }))]);
 const hist = {}, results_ = {};
-const loadHist = (from, to) => call('apiHistory', pin, from, to).then(h => { hist[from + to] = { h, at: Date.now() }; return h; });
+const keepHist = h => { hist[h.from + h.to] = { h, at: Date.now() }; return h; };
+const loadHist = (from, to) => call('apiHistory', pin, from, to).then(keepHist);
+/* ชุดที่โหลดไว้ซึ่งครอบคลุมช่วงที่เลือก ใช้ชุดใหม่ที่สุดแล้วตัดเฉพาะช่วงนั้น */
+function findHist(from, to) {
+  const first = shift(to, -6) < from ? shift(to, -6) : from;
+  const x = Object.values(hist).filter(x => x.h.from <= from && x.h.to >= to && x.h.days[0].date <= first).sort((a, b) => b.at - a.at)[0];
+  return x && { at: x.at, h: { ...x.h, from, to, days: x.h.days.filter(d => d.date >= first && d.date <= to), rows: x.h.rows.filter(r => r.date >= from && r.date <= to) } };
+}
 function renderHistory(d) {
   const today = d.date, last = shift(today.slice(0, 8) + '01', -1);
   if (!H.from) { H.from = shift(today, -6); H.to = today; }
@@ -664,10 +673,10 @@ function renderHistory(d) {
   $$('button[data-r]').forEach(b => b.onclick = () => set({ result: b.dataset.r }));
   const mine = ++ask, live = () => mine === ask && $('#list');
   /* เปลี่ยนห้องหรือผลเป็นการกรองในเครื่อง ไม่ต้องขอข้อมูลใหม่ */
-  const hit = hist[H.from + H.to];
+  const hit = findHist(H.from, H.to);
   if (hit) historyList(hit.h);
   if (hit && Date.now() - hit.at < 30000) return;
-  loadHist(H.from, H.to).then(h => { if (live() && (!hit || JSON.stringify(h) !== JSON.stringify(hit.h))) historyList(h); }, e => { if (live() && !hit) $('#list').innerHTML = `<div class="err">${esc(e.message || e)}</div>`; });
+  loadHist(H.from, H.to).then(h => { if (live() && (!hit || same(h) !== same(hit.h))) historyList(h); }, e => { if (live() && !hit) $('#list').innerHTML = `<div class="err">${esc(e.message || e)}</div>`; });
 }
 
 function historyList(h) {
@@ -796,7 +805,8 @@ function renderSettings() {
   const mine = ++ask, live = () => mine === ask && $('#conf');
   if (conf) drawConf();
   else { shell('ตั้งค่า', ''); page('<div id="conf">กำลังโหลด…</div>', nav(), true); }
-  call('apiSettings', pin).then(c => { if (live()) confList(c); }, e => { if (live()) $('#conf').innerHTML = `<div class="err">${esc(e.message || e)}</div>`; });
+  const shown = JSON.stringify(conf);
+  call('apiSettings', pin).then(c => { if (live() && JSON.stringify(c) !== shown) confList(c); }, e => { if (live()) $('#conf').innerHTML = `<div class="err">${esc(e.message || e)}</div>`; });
 }
 
 function confList(c) {

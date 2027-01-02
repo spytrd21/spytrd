@@ -388,12 +388,18 @@ function worstResult(rows) {
 }
 
 /* days มีอย่างน้อย 7 วันสำหรับตาราง 7 วันล่าสุด, rows เฉพาะช่วงที่เลือก ใหม่สุดอยู่บน */
+/* ใช้ผลช่วงล่าสุดถ้าครอบคลุมตั้งแต่วันที่ต้องการ ไม่เช่นนั้นอ่านทั้งหมด */
+function checksSince(store, date) {
+  var recent = store.getRecent();
+  return recent.length && recent[0].date < date ? recent : store.getChecks();
+}
+
 function svcHistory(store, from, to, now) {
   needDate(from); needDate(to);
   if (to > now.date) to = now.date;
   if (from > to) from = to;
   if (addDays(from, 92) < to) throw new Error('เลือกได้ไม่เกิน 3 เดือนต่อครั้ง');
-  var cfg = store.getConfig(), checks = store.getChecks(), holidays = store.getHolidays(), list = store.getChecklist();
+  var cfg = store.getConfig(), checks = checksSince(store, addDays(to, -6) < from ? addDays(to, -6) : from), holidays = store.getHolidays(), list = store.getChecklist();
   var start = startDate(checks, now), latest = {}, days = [];
   checks.forEach(function (c) { latest[c.date + '|' + c.machine] = c; });
   var locs = locations(cfg);
@@ -486,7 +492,9 @@ var SETTING_COLS = {
 };
 
 function svcSettings(store, now) {
-  var cfg = store.getConfig(), list = store.getChecklist(), checks = store.getChecks(), tickets = store.getTickets();
+  var cfg = store.getConfig(), list = store.getChecklist(), checks = checksSince(store, now.date.slice(0, 8) + '01'), tickets = store.getTickets();
+  /* เครื่องที่มีผลล่าสุดไม่ครบ 3 ครั้ง ต้องค้นย้อนทั้งหมด */
+  if (cfg.machines.some(function (m) { return !m.deleted && checks.filter(function (c) { return c.machine === m.id; }).length < 3; })) checks = store.getChecks();
   var month = now.date.slice(0, 7), start = startDate(checks, now), holidays = store.getHolidays(), workdays = 0;
   for (var d = month + '-01' < start ? start : month + '-01'; d <= now.date; d = addDays(d, 1)) if (isOpen(d, holidays)) workdays++;
   return {

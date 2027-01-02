@@ -287,6 +287,13 @@ function apiDashboard(pin) {
   return board_(store_());
 }
 
+/* เปิดครั้งแรกส่งหน้าหลัก ประวัติ 7 วัน และตั้งค่าไปพร้อมกัน ใช้ข้อมูลที่อ่านชุดเดียว */
+function apiStart(pin) {
+  requirePin_(pin);
+  var store = store_(), now = now_();
+  return { dash: board_(store), hist: svcHistory(store, addDays(now.date, -6), now.date, now), conf: settings_(store) };
+}
+
 /* ผู้ที่มี PIN เปิดหน้าเช็กจากหน้าหลักได้ จึงได้กุญแจลิงก์เดียวกับใน QR */
 function board_(store) {
   var d = svcDashboard(store, now_());

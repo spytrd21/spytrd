@@ -93,6 +93,7 @@
     },
     apiPhoto: (pin, id) => db.tickets.find(t => t.id === id).photo,
     apiDashboard: pin => { if (pin !== '1234') throw new Error('PIN ไม่ถูกต้อง (หน้าทดลองใช้ 1234)'); return svcDashboard(store, now()); },
+    apiStart: pin => { const t = now().date; return { dash: api.apiDashboard(pin), hist: svcHistory(store, addDays(t, -6), t, now()), conf: api.apiSettings() }; },
     apiHistory: (pin, from, to) => svcHistory(store, from, to, now()),
     apiHistoryDetail: (pin, date, time, machine, by) => itemsOf(db.details, { date, time, machine, by }),
     apiReport: (pin, kind, period, machine) => svcReport(store, kind, period, machine, now()),
