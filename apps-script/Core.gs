@@ -188,20 +188,29 @@ function nextRound(freq, m, date, holidays) {
 /* คืนฟังก์ชันหาข้อที่ต้องเช็กวันนี้ของเครื่อง
    ข้อที่พลาดวันครบรอบยังขึ้นจนกว่าจะเช็ก และข้อที่ไม่ผ่านกลับมาให้เช็กซ้ำหลังซ่อมเสร็จ */
 function dueFinder(store, now) {
-  var list = store.getChecklist(), tickets = store.getTickets(), holidays, details;
+  var list = store.getChecklist(), tickets = store.getTickets(), holidays, last;
   return function (m) {
     return itemsFor(list, m).filter(function (item) {
-      var freq = freqOf(m, item), from, seen = null;
+      var freq = freqOf(m, item), seen;
       if (freq === 'day') return true;
       holidays = holidays || store.getHolidays();
-      details = details || store.getDetails(addDays(now.date, -70), addDays(now.date, -1));
-      from = lastRound(freq, m, now.date, holidays);
-      details.forEach(function (d) { if (d.machine === m.id && d.item === item.id && d.date >= from && d.date < now.date) seen = d; });
-      if (!seen) return true;
-      return seen.result !== 'ผ่าน' && !tickets.some(function (t) { return t.machine === m.id && t.item === item.id && t.status !== 'done'; });
+      last = last || store.getSeen(now.date);
+      seen = last[m.id + '|' + item.id];
+      if (!seen || seen[0] < lastRound(freq, m, now.date, holidays)) return true;
+      return !seen[1] && !tickets.some(function (t) { return t.machine === m.id && t.item === item.id && t.status !== 'done'; });
     });
   };
 }
+/* ผลครั้งล่าสุดของแต่ละข้อ: [วันที่, ผ่านหรือไม่] */
+function lastSeen(details) {
+  var out = {};
+  details.forEach(function (d) {
+    var k = d.machine + '|' + d.item;
+    if (d.item && (!out[k] || d.date >= out[k][0])) out[k] = [d.date, d.result === 'ผ่าน' ? 1 : 0];
+  });
+  return out;
+}
+
 /* เครื่องที่มีข้อรายวันต้องเช็กเสมอ ไม่ต้องอ่านประวัติ */
 function needsCheck(list, due, m) {
   return itemsFor(list, m).some(function (i) { return freqOf(m, i) === 'day'; }) || due(m).length > 0;
@@ -236,7 +245,7 @@ function cleanText(v, max) {
 }
 
 function svcCheckData(store, loc, now) {
-  var cfg = store.getConfig(), due = dueFinder(store, now), tickets = store.getTickets(), checks = store.getChecks();
+  var cfg = store.getConfig(), due = dueFinder(store, now), tickets = store.getTickets(), checks = store.getRecent();
   return {
     loc: loc,
     title: locTitle(cfg, loc),
@@ -728,7 +737,9 @@ function defaultStaff() {
 }
 
 function svcDashboard(store, now) {
-  var cfg = store.getConfig(), tickets = store.getTickets(), checks = store.getChecks();
+  var cfg = store.getConfig(), tickets = store.getTickets(), checks = store.getRecent();
+  /* เครื่องที่ไม่ได้วัดแสงในช่วงล่าสุด ต้องค้นย้อนทั้งหมด */
+  if (cfg.machines.some(function (m) { return m.active && m.type === 'light' && !checks.some(function (c) { return c.machine === m.id && c.light !== ''; }); })) checks = store.getChecks();
   var list = store.getChecklist(), due = dueFinder(store, now);
   var rank = { stop: 0, repair: 1 };
   return {
@@ -828,7 +839,7 @@ function buildMessage(cfg, heading, tickets, unchecked, url) {
 }
 
 function uncheckedToday(store, now) {
-  var cfg = store.getConfig(), checks = store.getChecks(), list = store.getChecklist(), due = dueFinder(store, now);
+  var cfg = store.getConfig(), checks = store.getRecent(), list = store.getChecklist(), due = dueFinder(store, now);
   return locations(cfg).filter(function (loc) {
     return !checks.some(function (c) { return c.loc === loc && c.date === now.date; }) && machinesFor(cfg, loc).some(function (m) { return needsCheck(list, due, m); });
   });

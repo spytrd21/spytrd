@@ -58,11 +58,7 @@ function details_(from, to) {
     if (i && d >= from && d <= to) { first = first || i + 1; last = i + 1; }
   });
   if (!first) return [];
-  return s.getRange(first, 1, last - first + 1, head.length).getValues().map(function (row) {
-    var o = {};
-    head.forEach(function (h, i) { o[h] = cell_(row[i]); });
-    return o;
-  }).filter(function (o) { return o.date >= from && o.date <= to; });
+  return s.getRange(first, 1, last - first + 1, head.length).getValues().map(function (row) { return toObject_(head, row); }).filter(function (o) { return o.date >= from && o.date <= to; });
 }
 
 function cell_(v) {
@@ -73,11 +69,13 @@ function cell_(v) {
 function read_(name) {
   var values = sheet_(name).getDataRange().getValues();
   var head = SHEETS[name];
-  return values.slice(1).map(function (row) {
-    var o = {};
-    head.forEach(function (h, i) { o[h] = cell_(row[i] === undefined ? '' : row[i]); });
-    return o;
-  });
+  return values.slice(1).map(function (row) { return toObject_(head, row); });
+}
+
+function toObject_(head, row) {
+  var o = {};
+  head.forEach(function (h, i) { o[h] = cell_(row[i] === undefined ? '' : row[i]); });
+  return o;
 }
 
 /* เขียนเป็นข้อความล้วนเสมอ กันชีตแปลงวันที่เอง และกันข้อความที่ขึ้นต้นด้วย = กลายเป็นสูตร */
@@ -96,36 +94,87 @@ function heads_(s, head) {
   if (top.getValues()[0].some(function (v) { return v === ''; })) top.setNumberFormat('@').setValues([head]);
 }
 
-function rows_(name) {
-  return read_(name).map(function (o) { return SHEETS[name].map(function (h) { return o[h]; }); });
+/* ---------- แคช: ชีตตั้งค่าเปลี่ยนไม่บ่อย จึงเก็บไว้ในแคชของสคริปต์ ----------
+   ทุกค่าติดเลขรุ่นที่อ่านไว้ก่อนเปิดชีต เมื่อแก้จากหน้าเว็บหรือพิมพ์ในชีต เลขรุ่นเปลี่ยนและค่าเดิมใช้ไม่ได้ทันที
+   ลบทั้งแถวในชีตไม่เรียก onEdit จึงมีผลภายใน 10 นาที */
+var CONF = ['Types', 'Machines', 'Checklist', 'Staff', 'Holidays', 'Baseline'];
+
+function cached_(key, seconds, make) {
+  var cache = CacheService.getScriptCache(), hit = cache.getAll([key, 'rev']), rev = hit.rev;
+  if (rev && hit[key]) {
+    var old = JSON.parse(hit[key]);
+    if (old.rev === rev) return old.data;
+  }
+  if (!rev) { rev = Utilities.getUuid(); cache.put('rev', rev, 21600); }
+  var data = make();
+  try { cache.put(key, JSON.stringify({ rev: rev, data: data }), seconds); } catch (e) { /* ใหญ่เกินแคช ใช้ค่าที่อ่านได้ต่อ */ }
+  return data;
+}
+/* ต้องเขียนลงชีตให้เสร็จก่อนเปลี่ยนรุ่น ไม่เช่นนั้นคำขออื่นอาจเก็บค่าเก่าในรุ่นใหม่ */
+function stale_() {
+  SpreadsheetApp.flush();
+  CacheService.getScriptCache().put('rev', Utilities.getUuid(), 21600);
+}
+function onEdit() { stale_(); }
+
+function readConf_() {
+  var out = {};
+  CONF.forEach(function (name) { out[name] = read_(name); });
+  return out;
 }
 
-function config_() {
-  return configFrom(rows_('Types'), rows_('Machines'), checklistFromRows(rows_('Checklist')));
+function config_() { return store_().getConfig(); }
+
+/* ผลเช็กล่าสุดราว 3 เดือน ถ้าแถวไม่ได้เรียงตามวันที่จะอ่านทั้งแท็บแทน */
+var RECENT = 1200;
+function recent_(all) {
+  var s = sheet_('Checks'), n = s.getLastRow(), head = SHEETS.Checks;
+  if (n <= RECENT + 1) return all();
+  var rows = s.getRange(n - RECENT + 1, 1, RECENT, head.length).getValues().map(function (row) { return toObject_(head, row); });
+  return rows.every(function (r, i) { return !i || rows[i - 1].date <= r.date; }) ? rows : all();
 }
 
-function store_() {
-  return {
-    getConfig: config_,
-    getChecklist: function () {
-      return checklistFromRows(rows_('Checklist'));
-    },
-    getStaff: function () { return staffFrom(read_('Staff')); },
-    getSettings: function () { return { min: Number(prop_('LIGHT_MIN') || 400), drop: Number(prop_('LIGHT_DROP') || 20) }; },
-    getBaselines: function () { return read_('Baseline'); },
-    addBaseline: function (row) { append_('Baseline', [row]); },
-    getChecks: function () { return read_('Checks'); },
-    getTickets: function () { return read_('Tickets'); },
-    addChecks: function (rows) { append_('Checks', rows); },
+/* อ่านแต่ละแท็บไม่เกินหนึ่งครั้งต่อคำขอ fresh = ไม่ใช้แคช สำหรับงานที่จะเขียนชีตตั้งค่า */
+function store_(fresh) {
+  var memo = {}, conf = null, cfg = null, list = null;
+  function get(name) {
+    if (CONF.indexOf(name) < 0) return memo[name] || (memo[name] = read_(name));
+    conf = conf || (fresh ? readConf_() : cached_('conf', 600, readConf_));
+    return conf[name];
+  }
+  function rows(name) { return get(name).map(function (o) { return SHEETS[name].map(function (h) { return o[h]; }); }); }
+  function wrote(name) {
+    delete memo[name];
+    if (CONF.indexOf(name) < 0) return;
+    stale_();
+    conf = cfg = list = null;
+    fresh = true;
+  }
+  var store = {
+    getConfig: function () { return cfg || (cfg = configFrom(rows('Types'), rows('Machines'), store.getChecklist())); },
+    getChecklist: function () { return list || (list = checklistFromRows(rows('Checklist'))); },
+    getStaff: function () { return staffFrom(get('Staff')); },
+    getSettings: function () { return memo.light || (memo.light = { min: Number(prop_('LIGHT_MIN') || 400), drop: Number(prop_('LIGHT_DROP') || 20) }); },
+    getBaselines: function () { return get('Baseline'); },
+    addBaseline: function (row) { append_('Baseline', [row]); wrote('Baseline'); },
+    getChecks: function () { return get('Checks'); },
+    getRecent: function () { return memo.Checks || memo.recent || (memo.recent = recent_(store.getChecks)); },
+    getTickets: function () { return get('Tickets'); },
+    addChecks: function (rows) { append_('Checks', rows); wrote('Checks'); delete memo.recent; },
     addDetails: addDetails_,
-    addTickets: function (rows) { append_('Tickets', rows); },
-    updateTicket: function (id, patch) { update_('Tickets', { id: id }, patch); },
+    addTickets: function (rows) { append_('Tickets', rows); wrote('Tickets'); },
+    updateTicket: function (id, patch) { update_('Tickets', { id: id }, patch); wrote('Tickets'); },
     getDetails: details_,
-    getHolidays: function () { return read_('Holidays').map(function (h) { return h.date; }); },
-    getRaw: read_,
-    addRow: function (name, row) { append_(name, [row]); },
-    editRow: update_
+    /* ผลก่อนวันนี้ไม่เปลี่ยนแล้ว อ่าน History ครั้งเดียวแล้วใช้ร่วมกันทุกห้อง */
+    getSeen: function (date) {
+      return cached_('seen' + date, 3600, function () { return lastSeen(details_(addDays(date, -70), addDays(date, -1))); });
+    },
+    getHolidays: function () { return get('Holidays').map(function (h) { return h.date; }); },
+    getRaw: get,
+    addRow: function (name, row) { append_(name, [row]); wrote(name); },
+    editRow: function (name, match, patch) { update_(name, match, patch); wrote(name); }
   };
+  return store;
 }
 
 /* แก้เฉพาะช่องใน patch ของแถวแรกที่ทุกคอลัมน์ใน match ตรงกัน */
@@ -152,14 +201,16 @@ function locked_(fn) {
 }
 
 function requireKey_(k) {
-  if (!prop_('CHECK_KEY') || k !== prop_('CHECK_KEY')) throw new Error('ลิงก์ไม่ถูกต้อง กรุณาสแกน QR ที่ติดในห้อง');
+  var key = prop_('CHECK_KEY');
+  if (!key || k !== key) throw new Error('ลิงก์ไม่ถูกต้อง กรุณาสแกน QR ที่ติดในห้อง');
 }
 
 function requirePin_(pin) {
   var cache = CacheService.getScriptCache();
   var fails = Number(cache.get('pinFails') || 0);
   if (fails >= 10) throw new Error('ใส่ PIN ผิดหลายครั้ง กรุณารอ 10 นาที');
-  if (!prop_('PIN') || String(pin) !== prop_('PIN')) {
+  var right = prop_('PIN');
+  if (!right || String(pin) !== right) {
     cache.put('pinFails', String(fails + 1), 600);
     throw new Error('PIN ไม่ถูกต้อง');
   }
@@ -168,12 +219,17 @@ function requirePin_(pin) {
 function doGet(e) {
   var p = (e && e.parameter) || {};
   var boot = p.loc ? { page: 'check', loc: p.loc, k: p.k || '' } : { page: 'dash' };
+  /* ส่งข้อมูลหน้าเช็กมากับหน้าเว็บเลย ถ้าไม่ได้ หน้าเว็บจะขอเองและแสดงข้อผิดพลาด */
+  if (boot.page === 'check') try { boot.data = apiCheckData(boot.loc, boot.k); } catch (err) { console.log(err.message); }
   var t = HtmlService.createTemplateFromFile('App');
   t.boot = JSON.stringify(boot).replace(/</g, '\\u003c');
   return t.evaluate()
     .setTitle('เช็กอุปกรณ์ทันตกรรม')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
+
+/* อุ่นแคชระหว่างที่ผู้ใช้พิมพ์ PIN ไม่คืนข้อมูลใด */
+function apiWarm() { config_(); }
 
 function apiCheckData(loc, k) {
   requireKey_(k);
@@ -228,12 +284,12 @@ function apiPhoto(pin, ticketId) {
 
 function apiDashboard(pin) {
   requirePin_(pin);
-  return board_();
+  return board_(store_());
 }
 
 /* ผู้ที่มี PIN เปิดหน้าเช็กจากหน้าหลักได้ จึงได้กุญแจลิงก์เดียวกับใน QR */
-function board_() {
-  var d = svcDashboard(store_(), now_());
+function board_(store) {
+  var d = svcDashboard(store, now_());
   d.key = prop_('CHECK_KEY');
   return d;
 }
@@ -253,8 +309,10 @@ function apiReport(pin, kind, period, machine) {
   return svcReport(store_(), String(kind), String(period), String(machine || ''), now_());
 }
 
-function settings_() {
-  var out = svcSettings(store_(), now_());
+function settings_(store) {
+  store = store || store_();
+  var out = svcSettings(store, now_());
+  out.qr = qr_(store.getConfig());
   out.line = !!(prop_('LINE_TOKEN') && prop_('GROUP_ID'));
   out.emails = emails_().length;
   return out;
@@ -271,37 +329,35 @@ function apiSave(pin, kind, input, by) {
   by = cleanText(by, 60);
   if (!by) throw new Error('กรุณาระบุชื่อผู้บันทึก');
   return locked_(function () {
-    svcSave(store_(), String(kind), input, by);
+    var store = store_(true);
+    svcSave(store, String(kind), input, by);
     /* ไม่บันทึกเบอร์โทรและอีเมลลง Log */
     log_('ตั้งค่า: ' + by + ' แก้ ' + kind + ' ' + cleanText([input.type, input.id, input.name || (input.newType && input.newType.name) || (input.old && input.old.name)].filter(Boolean).join(' '), 200));
-    SpreadsheetApp.flush();
-    return settings_();
+    return settings_(store);
   });
 }
 
 function apiTicket(pin, id, action, by) {
   requirePin_(pin);
   return locked_(function () {
-    svcTicket(store_(), String(id), String(action), by, now_());
-    SpreadsheetApp.flush();
-    return board_();
+    var store = store_();
+    svcTicket(store, String(id), String(action), by, now_());
+    return board_(store);
   });
 }
 
 function apiBaseline(pin, machine, value, by) {
   requirePin_(pin);
   return locked_(function () {
-    svcBaseline(store_(), String(machine), value, by, now_());
-    SpreadsheetApp.flush();
-    return board_();
+    var store = store_();
+    svcBaseline(store, String(machine), value, by, now_());
+    return board_(store);
   });
 }
 
-function apiQr(pin) {
-  requirePin_(pin);
-  var base = prop_('WEBAPP_URL') || ScriptApp.getService().getUrl();
-  var cfg = config_();
+function qr_(cfg) {
+  var base = prop_('WEBAPP_URL') || ScriptApp.getService().getUrl(), key = encodeURIComponent(prop_('CHECK_KEY'));
   return locations(cfg).map(function (loc) {
-    return { title: locTitle(cfg, loc), url: base + '?loc=' + loc + '&k=' + encodeURIComponent(prop_('CHECK_KEY')) };
+    return { title: locTitle(cfg, loc), url: base + '?loc=' + loc + '&k=' + key };
   });
 }

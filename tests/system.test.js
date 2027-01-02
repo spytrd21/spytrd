@@ -7,7 +7,7 @@ const vm = require('vm');
 
 function world(opts = {}) {
   const sheets = {}, props = {}, sent = { line: [], mail: [] }, cache = {};
-  const w = { sheets, props, sent, quota: 300, used: 0, members: 13, pushFails: false, date: '2027-01-04', weekday: 1, email: 'owner@x' };
+  const w = { sheets, props, sent, quota: 300, used: 0, members: 13, pushFails: false, date: '2027-01-04', weekday: 1, email: 'owner@x', cold: true };
   const sheet = () => {
     const rows = [];
     const api = {
@@ -48,14 +48,15 @@ function world(opts = {}) {
     },
     SpreadsheetApp: { getActive: () => ({ getSheetByName: n => sheets[n] || null, insertSheet: n => (sheets[n] = sheet()) }), flush() {} },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] ?? null, setProperty: (k, v) => { props[k] = v; } }) },
-    CacheService: { getScriptCache: () => ({ get: k => cache[k], put: (k, v) => { cache[k] = v; } }) },
+    /* ปกติปิดแคช เพราะหลายข้อแก้ชีตตรง ๆ โดยไม่ผ่าน onEdit ข้อที่ทดสอบแคชตั้ง w.cold = false */
+    CacheService: { getScriptCache: () => ({ get: k => cache[k] ?? null, put: (k, v) => { cache[k] = v; }, getAll: ks => w.cold ? {} : Object.fromEntries(ks.filter(k => k in cache).map(k => [k, cache[k]])) }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     Session: { getActiveUser: () => ({ getEmail: () => w.email }), getEffectiveUser: () => ({ getEmail: () => 'owner@x' }) },
     Utilities: {
       base64Decode: x => Buffer.from(x, 'base64'),
       base64Encode: x => Buffer.from(x).toString('base64'),
       newBlob: bytes => bytes,
-      getUuid: () => '1234abcd-1234-abcd-1234-abcd1234abcd',
+      getUuid: () => (++w.ids || (w.ids = 1)) + '234abcd-1234-abcd-1234-abcd1234abcd',
       formatDate: (d, tz, f) => ({ 'yyyy-MM-dd': w.date, 'HH:mm': '08:10', yyyyMMddHHmmss: w.date.replace(/-/g, '') + '081000', u: String(w.weekday) })[f]
     },
     ScriptApp: {
@@ -109,7 +110,7 @@ test('ไม่มีกุญแจหรือ PIN ผิด เข้าไ�
   assert.throws(() => w.gs.apiCheckData('room-1', 'x'));
   assert.throws(() => w.gs.apiSubmit('room-1', '', {}));
   assert.throws(() => w.gs.apiDashboard('0000'));
-  assert.throws(() => w.gs.apiQr('0000'));
+  assert.throws(() => w.gs.apiSettings('0000'));
   for (let i = 0; i < 10; i++) assert.throws(() => w.gs.apiDashboard('0000'));
   assert.throws(() => w.gs.apiDashboard('4321'), /รอ 10 นาที/);
 });
@@ -286,7 +287,7 @@ test('เพิ่มเครื่อง ห้อง และชนิดใ
   addRows(w, 'Checklist', ['rotary', 'r1', 'เปิดเครื่อง', 'ติด', 'stop', '']);
   addRows(w, 'Machines', ['S3', 'surg', '3', '', 'yes'], ['R1', 'rotary', '1', '', 'yes'], ['U9', 'unit', '9', '', 'yes'], ['L9', 'light', '9', '', 'yes']);
   assert.deepStrictEqual(locs(w).slice(8), ['room-9', 'surg-1', 'surg-2', 'surg-3', 'rotary-1']);
-  assert.strictEqual(w.gs.apiQr('4321').length, 13);
+  assert.strictEqual(w.gs.apiSettings('4321').qr.length, 13);
   const r = submit(w, 'rotary-1', ['r1']);
   assert.strictEqual(r.machines[0].status, 'stop');
   assert.match(w.sent.line[0].body.messages[0].text, /เครื่อง Rotary 1/);
@@ -625,4 +626,59 @@ test('ตั้งค่า: เพิ่มเครื่อง ชนิด �
   assert.throws(() => save('item', { type: 'unit', name: 'x', level: 'อื่น' }));
   assert.throws(() => w.gs.apiSave('4321', 'item', {}, ''), /ผู้บันทึก/);
   assert.ok(w.sheets.Log.rows.some(r => String(r[1]).includes('หัวหน้า')));
+});
+
+test('แคช: ผลเหมือนไม่ใช้แคชทุกขั้น และแก้ชีตแล้วเห็นทันที', () => {
+  const run = cold => {
+    const w = world(), out = [], g = w.gs, P = '4321';
+    w.cold = cold;
+    const look = () => out.push(plain([g.apiCheckData('room-1', w.key), g.apiDashboard(P), g.apiHistory(P, '2027-01-04', '2027-01-31'), g.apiSettings(P), g.apiReport(P, 'month', '2027-01', 'L1')]));
+    look(); look();
+    submit(w, 'room-1', ['U07', 'L04']); look();
+    g.apiTicket(P, g.apiDashboard(P).tickets[0].id, 'done', 'หัวหน้า'); look();
+    g.apiBaseline(P, 'L2', 900, 'หัวหน้า'); look();
+    for (const [k, x] of [['machine', { id: 'U1', freq: 'week', model: 'x' }], ['item', { type: 'unit', id: 'U02', name: 'ใหม่', level: 'stop' }], ['staff', { name: 'ผู้ช่วยใหม่', role: 'ผู้ช่วยทันตแพทย์' }]]) { g.apiSave(P, k, x, 'หัวหน้า'); look(); }
+    setCell(w, 'Checklist', 'unit', 'name', 'พิมพ์ในชีต'); g.onEdit(); look();
+    Object.assign(w, { date: '2027-01-05', weekday: 2 }); look();
+    submit(w, 'room-1'); look();
+    return out;
+  };
+  const a = run(true), b = run(false);
+  a.forEach((x, i) => assert.deepStrictEqual(b[i], x, 'ขั้นที่ ' + i));
+});
+
+test('แคช: คำขอที่อ่านชีตก่อนการแก้ไข ไม่ทำให้ค่าเก่าค้าง และค่าที่ใหญ่เกินไม่ทำให้พัง', () => {
+  const w = world(), g = w.gs, rows = w.sheets.Machines.rows;
+  w.cold = false;
+  let n = 0;
+  const v = g.cached_('x', 60, () => { n++; g.stale_(); return 'เก่า'; });
+  assert.strictEqual(v, 'เก่า');
+  assert.strictEqual(g.cached_('x', 60, () => { n++; return 'ใหม่'; }), 'ใหม่');
+  assert.strictEqual(g.cached_('x', 60, () => { n++; }), 'ใหม่');
+  assert.strictEqual(n, 2);
+  assert.strictEqual(g.apiWarm(), undefined);
+  assert.ok(rows.length);
+});
+
+test('ผลเช็กจำนวนมาก: อ่านเฉพาะช่วงล่าสุด แต่แถวไม่เรียงหรือแสงเก่ายังถูกต้อง', () => {
+  const w = world(), rows = w.sheets.Checks.rows, L = id => plain(w.gs.apiDashboard('4321')).lights.find(x => x.id === id);
+  rows.push(['2026-01-05', '08:00', 'room-1', 'L1', 'ก', 'ok', '', '777', '6', '6']);
+  for (let i = 0; i < 1500; i++) rows.push(['2026-12-01', '08:00', 'room-2', 'U2', 'ก', 'ok', '', '', '12', '12']);
+  assert.strictEqual(L('L1').last.value, 777);
+  submit(w, 'room-1');
+  assert.strictEqual(w.gs.recent_(() => 'ทั้งหมด').length, 1200);
+  assert.ok(w.gs.apiDashboard('4321').locations[0].checked);
+  rows.splice(1, 0, rows.pop());
+  rows.push(['2026-11-01', '08:00', 'room-2', 'U2', 'ก', 'ok', '', '', '12', '12']);
+  assert.strictEqual(w.gs.recent_(() => 'ทั้งหมด'), 'ทั้งหมด');
+});
+
+test('หน้าเช็ก: ข้อมูลมากับหน้าเว็บเมื่อกุญแจถูกเท่านั้น', () => {
+  const w = world();
+  let t;
+  w.gs.HtmlService = { createTemplateFromFile: () => (t = { evaluate: () => ({ setTitle() { return this; }, addMetaTag() { return this; } }) }) };
+  const boot = p => { w.gs.doGet({ parameter: p }); return JSON.parse(t.boot); };
+  assert.strictEqual(boot({ loc: 'room-1', k: w.key }).data.machines.length, 2);
+  assert.strictEqual(boot({ loc: 'room-1', k: 'x' }).data, undefined);
+  assert.strictEqual(boot({}).data, undefined);
 });

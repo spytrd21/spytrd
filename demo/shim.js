@@ -30,8 +30,9 @@
     const bad = { U2: ['U07', 'ดูดแรงสูงเบามาก'], L5: ['L03', 'ปลายแท่งร้าว'], U7: ['U10', 'โคมไฟติด ๆ ดับ ๆ'] };
     const round = lastRound('month', {}, t, []);
     const check = (date, loc, s, time) => machinesFor(cfg, loc).forEach(m => {
-      const items = itemsFor(list, m).filter(i => !i.input || date === round);
-      const f = date === t && bad[m.id], light = m.type === 'light' && date === round ? 960 : '';
+      const measured = date === round && loc !== 'room-3';
+      const items = itemsFor(list, m).filter(i => !i.input || measured);
+      const f = date === t && bad[m.id], light = m.type === 'light' && measured ? 960 : '';
       const item = f && items.find(i => i.id === f[0]);
       db.checks.push({ date, time, loc, machine: m.id, by: staff[s], result: item ? item.level : 'ok', fails: item ? `${item.name} (${f[1]})` : '', light, passed: items.length - (item ? 1 : 0), total: items.length });
       items.forEach(i => db.details.push({ date, time, loc, machine: m.id, machineName: m.name, item: i.id, itemName: i.name, result: i === item ? 'ไม่ผ่าน' : 'ผ่าน', note: i === item ? f[1] : i.input ? light + ' mW/cm²' : '', by: staff[s] }));
@@ -73,6 +74,8 @@
       db.raw = raw; reload();
     },
     getChecks: () => db.checks,
+    getRecent: () => db.checks,
+    getSeen: date => lastSeen(db.details.filter(d => d.date < date)),
     getTickets: () => db.tickets.map(t => ({ ...t })),
     addChecks: r => db.checks.push(...r),
     addDetails: r => db.details.push(...r),
@@ -93,16 +96,17 @@
     apiHistory: (pin, from, to) => svcHistory(store, from, to, now()),
     apiHistoryDetail: (pin, date, time, machine, by) => itemsOf(db.details, { date, time, machine, by }),
     apiReport: (pin, kind, period, machine) => svcReport(store, kind, period, machine, now()),
-    apiSettings: () => ({ ...svcSettings(store, now()), line: false, emails: 0, demo: true }),
+    apiSettings: () => ({ ...svcSettings(store, now()), qr: qr(), line: false, emails: 0, demo: true }),
+    apiWarm: () => {},
     apiSave: (pin, kind, input, by) => {
       svcSave(store, kind, input, by);
       return api.apiSettings();
     },
     apiTicket: (pin, id, action, by) => { svcTicket(store, id, action, by, now()); return svcDashboard(store, now()); },
-    apiBaseline: (pin, machine, value, by) => { svcBaseline(store, machine, value, by, now()); return svcDashboard(store, now()); },
-    apiQr: () => locations(cfg).map(loc => ({ title: locTitle(cfg, loc), url: 'https://example.invalid/demo?loc=' + loc }))
+    apiBaseline: (pin, machine, value, by) => { svcBaseline(store, machine, value, by, now()); return svcDashboard(store, now()); }
   };
+  const qr = () => locations(cfg).map(loc => ({ title: locTitle(cfg, loc), url: 'https://example.invalid/demo?loc=' + loc }));
   window.demoBackend = (name, ...args) => new Promise((res, rej) => setTimeout(() => {
     try { const out = api[name](...JSON.parse(JSON.stringify(args))); persist(); res(out); } catch (e) { rej(e); }
-  }, 150));
+  }, window.demoDelay || 150));
 }
