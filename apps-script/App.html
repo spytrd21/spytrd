@@ -102,7 +102,7 @@ body.wide .col{max-width:1200px}
 .solid{color:#fff;font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;white-space:nowrap}
 .s-ok{background:var(--ok)}.s-repair{background:var(--fix)}.s-stop,.s-miss{background:var(--bad)}.s-none{background:var(--mute)}
 .pair{display:flex;justify-content:space-between;gap:8px;font-size:15px}
-.t-ok{color:var(--ok)}.t-repair{color:var(--fix)}.t-stop{color:var(--bad)}.t-none{color:var(--mute)}
+.t-ok{color:var(--ok)}.t-repair{color:var(--fix)}.t-stop{color:var(--bad)}.t-none{color:var(--mute)}.t-sent{color:var(--teal2)}
 .split{display:grid;grid-template-columns:1fr 2fr;gap:16px;align-items:start}
 .rowline{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-top:1px solid #E3EAEE}
 .rowline>div:first-child{flex:1 1 180px}
@@ -167,6 +167,23 @@ dialog{border:0;border-radius:16px;padding:20px;width:min(440px,calc(100vw - 32p
 dialog::backdrop{background:rgba(16,35,63,.5)}
 .f{display:flex;flex-direction:column;gap:12px}.f[hidden]{display:none}#nt{border-left:4px solid var(--teal);padding-left:12px}.f .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .f label.ck{flex-direction:row;align-items:center;gap:10px;color:var(--ink);font-size:16px}.f .ck input{width:22px;min-height:22px}
+#nav div{grid-template-columns:repeat(var(--n,4),minmax(0,1fr))}
+.acct{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.12);border-radius:999px;padding:4px 4px 4px 14px;font-size:15px;font-weight:600;max-width:100%}
+.acct span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px}.acct button{background:rgba(255,255,255,.18);border:0;color:#fff;font-size:14px;border-radius:999px;padding:4px 14px;min-height:38px}
+.login{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px;max-width:960px;width:100%;margin:0 auto}
+.login .box{padding:24px;gap:16px;border-radius:16px}.login .box.my{border:2px solid var(--teal)}.login h2{font-size:21px}.login input[type=password]{font-size:18px;letter-spacing:4px}
+.login button{min-height:50px;font-size:17px}.login .alt{border-color:var(--teal);color:var(--teal2)}.login label{color:var(--ink);font-size:15px;font-weight:600}.login label.ck{font-weight:400;font-size:15px}
+.rec{background:#EEF3F5;border-radius:10px;padding:10px 14px;font-size:14px;color:var(--mute)}.rec b{color:var(--ink)}
+.do{border:0;color:#fff;border-radius:10px;padding:10px 16px;font-size:15px;white-space:nowrap}.do.sent{background:var(--fix)}.do.done{background:var(--ok)}
+dialog.big{width:min(520px,calc(100vw - 24px));padding:24px;border-radius:18px}.mh{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #E3EAEE;padding-bottom:14px}.mh .x{width:44px;height:44px;flex:none;padding:0;border:0;border-radius:50%;background:#EEF3F5;font-size:18px}
+dialog.big label:not(.ck){color:var(--ink);font-size:15px;font-weight:600}dialog.big .do{min-height:50px;font-size:17px;border-radius:12px}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid #E3EAEE;min-height:44px}.opt b{display:block;font-size:16px;font-weight:600}.opt small{color:var(--mute);font-size:13px}.opt input{width:22px;min-height:22px;flex:none}.opt select{width:auto;flex:none}
+.hint{font-size:13px;color:var(--mute);font-weight:400}.inrow{display:flex;gap:8px}.inrow input{flex:1}.inrow button{white-space:nowrap;flex:none}
+.hol{display:grid;grid-template-columns:minmax(0,2fr) minmax(300px,1fr);gap:18px;align-items:start}.hol>div{display:flex;flex-direction:column;gap:18px}.hol .t td{vertical-align:middle;padding:8px 14px}
+.tag2{font-size:13px;padding:3px 10px;border-radius:999px;background:#E1F1F2;color:var(--teal2);white-space:nowrap}.tag2.own2{background:#FDF1E4;color:var(--fix)}
+.pick{max-height:52vh;overflow:auto;border:1px solid #DCE3E8;border-radius:12px;padding:4px 14px}.pick label.ck{padding:8px 0;border-bottom:1px solid #E3EAEE;font-size:15px}
+@media(max-width:760px){.hol{grid-template-columns:minmax(0,1fr)}.acct{padding-left:12px;font-size:14px}.acct span{max-width:110px}.homehead>div:first-child{flex:1 1 0}#conf .seg button{font-size:14px;padding:8px 2px}
+.t .do{width:100%}.t small.ln{display:block}.login .box{padding:18px}.t.hd tr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:4px 10px;padding:10px 14px;margin-bottom:8px}.t.hd td{padding:0}.t.hd td:nth-child(2){grid-column:1/-1;grid-row:2}}
 /* ใบพิมพ์ A4: ขนาดเป็น pt แบบเดียวกับใน Word */
 #sheets{overflow-x:auto;display:flex;flex-direction:column;gap:16px}
 .a4{background:#fff;color:var(--ink);font-family:'THSN','TH Sarabun New','TH SarabunPSK','Sarabun',sans-serif;font-size:15pt;line-height:1.1;display:flex;flex-direction:column;gap:12px;flex:none}
@@ -279,7 +296,7 @@ const toStep = n => { form.step = n; save(); renderCheck(); scrollTo(0, $('#app'
 
 function renderCheck() {
   const saved = keep('localStorage', 'checker') || '';
-  if (!form.by && saved) form.by = saved;
+  if (!form.by && (my().name || saved)) form.by = my().name || saved;
   const pick = !form.by || form.picking;
   const other = form.by && !data.staff.includes(form.by);
   const items = used().reduce((n, m) => n + m.items.length, 0);
@@ -408,7 +425,7 @@ function submit() {
   const b = $('#send');
   b.disabled = true; b.textContent = 'กำลังบันทึก…';
   call('apiSubmit', data.loc, BOOT.k, { by: form.by, answers: form.answers, notes: form.notes, unused: form.unused, photos }).then(r => {
-    keep('localStorage', 'checker', form.by.trim());
+    if (form.by.trim() !== my().name) keep('localStorage', 'checker', form.by.trim());
     keep('sessionStorage', draftKey(), '');
     renderDone(r);
     /* ผลเปลี่ยนแล้ว เตรียมหน้าหลักชุดใหม่ไว้ก่อนผู้ใช้กดกลับ */
@@ -423,6 +440,7 @@ function renderDone(r) {
   const title = stop.length ? stop.map(m => m.name).join(', ') + ' ห้ามใช้' : fix.length ? fix.map(m => m.name).join(', ') + ' แจ้งซ่อม' : r.machines.every(m => m.unused) ? 'ไม่ได้ใช้วันนี้' : 'พร้อมใช้ทุกเครื่อง';
   const told = r.notified === 'line' ? 'ระบบแจ้งทันตแพทย์และหัวหน้ากลุ่มงานในกลุ่ม LINE แล้ว'
     : r.notified === 'demo' ? 'หน้าทดลองไม่ส่งข้อความ ระบบจริงจะแจ้งกลุ่ม LINE ตอนนี้'
+    : r.notified === 'off' ? 'ปิดการแจ้งทันทีไว้ กรุณาบอกทันตแพทย์ด้วยตัวเอง'
     : r.notified === 'email' ? 'ระบบแจ้งทางอีเมลแล้ว (ไม่ได้ส่ง LINE)'
     : r.added.some(t => t.level === 'stop') ? 'ยังส่งแจ้งเตือนไม่ได้ กรุณาบอกทันตแพทย์ด้วยตัวเอง'
     : r.added.length ? 'บันทึกเรื่องแจ้งซ่อมแล้ว ระบบจะรวมแจ้งในสรุปประจำวัน' : '';
@@ -442,17 +460,57 @@ function renderDone(r) {
 }
 
 /* ---------- 3–4. หน้าของทันตแพทย์และหัวหน้ากลุ่มงาน ---------- */
-let tab = 'home', filter = 'all', dash, manager = keep('localStorage', 'manager') || '';
-function renderLogin(msg) {
-  top_('navy', '<span class="small">สำหรับทันตแพทย์และหัวหน้ากลุ่มงาน</span><h1>ระบบเช็กอุปกรณ์ทันตกรรม</h1>');
-  page(`<form id="login" class="card"><label for="pin">รหัส PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="off">
-    ${msg ? `<div class="err">${esc(msg)}</div>` : ''}<button class="primary">เปิดดู</button></form>`);
-  call('apiWarm').catch(() => {});
+let tab = 'home', filter = 'all', dash, manager = keep('localStorage', 'manager') || '', names;
+/* my() = สิทธิ์ของผู้ที่เข้าระบบอยู่ name ว่าง = ใช้ PIN ของฝ่าย */
+const my = () => (dash && dash.me) || {};
+const keyOf = () => keep('localStorage', 'key') || keep('sessionStorage', 'key') || '';
+function setKey(k, long) { keep('localStorage', 'key', long ? k : ''); keep('sessionStorage', 'key', long ? '' : k); }
+/* ล้างข้อมูลในหน่วยความจำด้วย คนถัดไปในเครื่องเดียวกันจะได้ไม่เห็นของเดิม */
+function signOut(msg) {
+  asked++; waiting = false;
+  pin = ''; dash = null; conf = null; lineInfo = null;
+  [hist, results_].forEach(o => Object.keys(o).forEach(k => delete o[k]));
+  setKey('');
+  tab = 'home'; BOOT.page = 'dash';
+  Object.assign(V, { tab: 'gear', view: '', id: '', q: '' });
+  renderLogin(msg);
+}
+function renderLogin(msg, staffSide) {
+  const last = keep('localStorage', 'account') || '';
+  const opts = list => `<option value="">เลือกชื่อ</option>${list.map(n => `<option ${n === last ? 'selected' : ''}>${esc(n)}</option>`).join('')}`;
+  const err = on => `<div class="out" role="alert">${msg && on ? `<div class="err">${esc(msg)}</div>` : ''}</div>`;
+  top_('home', `<b style="font-size:19px">${BRAND}</b><div class="small">กลุ่มงานทันตกรรม โรงพยาบาลแม่สาย</div>`);
+  page(`<div style="text-align:center"><h1 style="font-size:30px">เข้าสู่ระบบ</h1><div class="muted">เลือกตามตำแหน่งของคุณ</div></div>
+    <div class="login"><form id="mine" class="box f my"><div><h2>ทันตแพทย์ / หัวหน้า</h2><span class="muted">เข้าด้วยบัญชีของตัวเอง ระบบบันทึกชื่อคุณในงานซ่อมให้เอง</span></div>
+      <label>ชื่อผู้ใช้<select id="acc" required>${opts(names || (last ? [last] : []))}</select></label>
+      <label>PIN ส่วนตัว<input id="mypin" type="password" inputmode="numeric" autocomplete="off" required></label>
+      <label class="ck"><input type="checkbox" id="stay" style="accent-color:var(--teal)" checked>จำการเข้าระบบในเครื่องนี้ 30 วัน</label>
+      ${err(!staffSide)}<button class="primary">เข้าสู่ระบบ</button><span class="hint">ลืม PIN ให้หัวหน้าตั้งใหม่ในหน้าตั้งค่ารายคน</span></form>
+    <form id="login" class="box f"><div><h2>ผู้ช่วยทันตแพทย์</h2><span class="muted">ใช้ PIN ของฝ่ายเหมือนเดิม แล้วเลือกชื่อผู้บันทึกตอนเช็ก</span></div>
+      <label>PIN ของฝ่าย<input id="pin" type="password" inputmode="numeric" autocomplete="off" required></label>
+      ${err(staffSide)}<button class="alt">เข้าหน้าเช็กอุปกรณ์</button>
+      <div class="rec"><b>สแกน QR หน้าห้องก็เข้าได้เลย</b><br>ไม่ต้องใส่ PIN ระบบพาไปหน้าเช็กห้องนั้นทันที</div></form></div>`, '', true);
+  call('apiNames').then(list => { names = list; const box = $('#acc'); if (box) { const now = box.value; box.innerHTML = opts(list); if (list.includes(now)) box.value = now; } }).catch(() => {});
   $('#login').onsubmit = e => {
     e.preventDefault();
     pin = $('#pin').value;
     page('กำลังโหลด…');
     loadDash();
+  };
+  $('#mine').onsubmit = e => {
+    e.preventDefault();
+    const name = $('#acc').value, stay = $('#stay').checked, b = $('#mine button'), mine = ++asked;
+    b.disabled = true; b.textContent = 'กำลังเข้าสู่ระบบ…';
+    call('apiLogin', name, $('#mypin').value, stay).then(r => {
+      if (mine !== asked) return;
+      pin = r.key; setKey(pin, stay); keep('localStorage', 'account', name);
+      keepHist(r.hist); conf = r.conf; dash = r.dash; tab = 'home';
+      ahead(); renderDash(dash); scrollTo(0, 0);
+    }, x => {
+      if (!$('#mine')) return;
+      b.disabled = false; b.textContent = 'เข้าสู่ระบบ';
+      $('#mine .out').innerHTML = `<div class="err">${esc(x.message || x)}</div>`; $('#mypin').value = ''; $('#mypin').focus();
+    });
   };
 }
 /* แสดงชุดล่าสุดทันทีแล้วอัปเดตเบื้องหลัง คำตอบที่ช้ากว่าชุดใหม่หรือการบันทึกจะถูกทิ้ง */
@@ -468,15 +526,17 @@ function loadDash() {
     if (mine !== asked) return;
     const old = dash;
     waiting = false; dash = d;
-    if (!old) ahead();
+    if (!old) { ahead(); if (!my().name && !my().first && tab === 'home') tab = 'check'; }
     if (BOOT.page === 'check') return;
-    if (!old || tab === 'home' || (tab === 'repair' && jobs(old) !== jobs(d) && !$('[data-sure], [data-a]:disabled'))) renderDash(d);
+    if (!old || tab === 'home' || (tab === 'repair' && jobs(old) !== jobs(d) )) renderDash(d);
   }, e => {
     if (mine !== asked) return;
     waiting = false;
     if (BOOT.page === 'check') return;
     const msg = e.message || String(e);
-    if (!dash || msg.includes('PIN')) { pin = ''; dash = null; renderLogin(msg); }
+    const personal = pin.includes('.');
+    if (msg.includes('PIN')) { signOut(personal ? msg : ''); if (!personal) renderLogin(msg, true); }
+    else if (!dash) { page(`<div class="err">${esc(msg)}</div><button type="button" id="retry">ลองใหม่</button>`); $('#retry').onclick = () => { page('กำลังโหลด…'); loadDash(); }; }
     else if (tab === 'home' || tab === 'repair') $('#app').insertAdjacentHTML('afterbegin', `<div class="err">อัปเดตไม่ได้ กำลังแสดงข้อมูลเวลา ${esc(dash.time)} น. (${esc(msg)})</div>`);
   });
 }
@@ -496,17 +556,22 @@ const ICON = {
 };
 ICON.settings = '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>';
 ICON.print = '<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>';
-const PAGES = [['home', 'หน้าหลัก', 'หน้าหลัก'], ['repair', 'งานซ่อม', 'สรุปงานซ่อม'], ['history', 'ประวัติ', 'ประวัติการเช็ก'], ['settings', 'ตั้งค่า', 'ตั้งค่าอุปกรณ์']];
+const PAGES = [['home', 'หน้าหลัก', 'หน้าหลัก'], ['repair', 'งานซ่อม', 'สรุปงานซ่อม'], ['history', 'ประวัติ', 'ประวัติการเช็ก'], ['settings', 'ตั้งค่า', 'ตั้งค่า']];
 const here = k => ({ check: 'home', report: 'history' }[tab] || tab) === k ? 'aria-current="page"' : '';
-const nav = () => `<nav id="nav" aria-label="เมนูหลัก"><div>${PAGES.map(([k, t]) => `<button type="button" data-go="${k}" ${here(k)}>${svg(ICON[k])}${t}</button>`).join('')}</div></nav>`;
+const pages = () => PAGES.filter(([k]) => k !== 'settings' || !dash || my().settings);
+const nav = () => `<nav id="nav" aria-label="เมนูหลัก"><div style="--n:${pages().length}">${pages().map(([k, t]) => `<button type="button" data-go="${k}" ${here(k)}>${svg(ICON[k])}${t}</button>`).join('')}</div></nav>`;
 const BRAND = 'ระบบเช็กอุปกรณ์ทันตกรรม';
-const menu = () => `<nav class="topnav pc" aria-label="เมนูหลัก">${PAGES.map(([k, , t]) => `<button type="button" data-go="${k}" ${here(k)}>${t}</button>`).join('')}</nav>`;
+const menu = () => `<nav class="topnav pc" aria-label="เมนูหลัก">${pages().map(([k, , t]) => `<button type="button" data-go="${k}" ${here(k)}>${t}</button>`).join('')}</nav>`;
+const acct = () => dash ? `<div class="acct"><span>${esc(my().name || 'PIN ของฝ่าย')}</span><button type="button" data-out>ออก</button></div>` : '';
 /* แถบบนเหมือนกันทุกหน้า: จอใหญ่เป็นเมนูบน มือถือเป็นชื่อหน้า */
 const shell = (title, sub, acts) => {
-  top_('home', `<div class="homehead"><div><div class="small m">${BRAND}</div><b class="pc" style="font-size:19px">${BRAND}</b><h1 class="m" style="font-size:22px">${esc(title)}</h1><div class="small m">${esc(sub)}</div></div>${menu()}</div>`);
+  top_('home', `<div class="homehead"><div><div class="small m">${BRAND}</div><b class="pc" style="font-size:19px">${BRAND}</b><h1 class="m" style="font-size:22px">${esc(title)}</h1><div class="small m">${esc(sub)}</div></div>${menu()}${acct()}</div>`);
   return `<div class="title tools"><div class="pc"><h1>${esc(title)}</h1><div class="muted">${esc(sub)}</div></div>${acts ? `<div class="acts">${acts}</div>` : ''}</div>`;
 };
-const bindGo = () => $$('button[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+const bindGo = () => {
+  $$('button[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+  $$('button[data-out]').forEach(b => b.onclick = () => signOut());
+};
 const long = d => day(d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const short = d => day(d, { day: 'numeric', month: 'short' });
 const month = p => day(p + '-01', { month: 'long', year: 'numeric' });
@@ -524,7 +589,11 @@ const openCheck = loc => show({ page: 'check', loc, k: dash.key });
 const whoField = (id, names = dash.viewers) => names.length
   ? `<select id="${id}"><option value="">เลือกชื่อ</option>${names.map(n => `<option ${n === manager ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`
   : `<input id="${id}" maxlength="60" value="${esc(manager)}">`;
-const who = () => `<div class="card"><label for="me">ชื่อผู้บันทึก</label>${whoField('me')}<div id="err" role="alert"></div></div>`;
+/* บัญชีส่วนตัวไม่ต้องเลือกชื่อ ระบบใช้ชื่อบัญชีเอง */
+const recorder = (id, list) => my().name ? `<div class="rec"><b>ผู้บันทึก: ${esc(my().name)}</b> ดึงจากบัญชีที่เข้าระบบ ไม่ต้องกรอก</div>` : `<label>ผู้บันทึก${whoField(id, list)}</label>`;
+const recorded = box => my().name || (box || document).querySelector('#by').value.trim();
+const remember = by => { if (!my().name) { manager = by; keep('localStorage', 'manager', by); } };
+const firstNote = () => my().first ? '<div class="warn"><b>ยังไม่มีหัวหน้าคนใดตั้ง PIN ส่วนตัว</b><div>ระหว่างนี้ผู้ที่มี PIN ของฝ่ายยังตั้งค่าได้ทุกอย่าง ตั้ง PIN ของหัวหน้าได้ที่ ตั้งค่า > ผู้ใช้งาน > ชื่อหัวหน้า</div></div>' : '';
 const kpi = (label, n, unit, cls) => `<div class="box"><span class="muted">${label}</span><b class="${n ? cls : ''}">${n} <small>${unit}</small></b></div>`;
 
 function renderDash(d) {
@@ -537,36 +606,37 @@ function renderDash(d) {
 
 /* คืนชื่อผู้บันทึก หรือ '' พร้อมข้อความเตือน */
 function me() {
+  if (my().name) return my().name;
   const v = $('#me').value.trim();
   if (!v) { $('#err').innerHTML = '<div class="err">กรุณาระบุชื่อผู้บันทึกก่อน</div>'; $('#me').scrollIntoView({ block: 'center' }); $('#me').focus(); }
   return v;
 }
-function send(b, name, ...args) {
-  b.disabled = true;
-  call(name, pin, ...args).then(d => { asked++; renderDash(d); }, e => { b.disabled = false; $('#err').innerHTML = `<div class="err">${esc(e.message || e)}</div>`; $('#err').scrollIntoView({ block: 'center' }); });
-}
-
 const STEP = { open: 'พบปัญหา', sent: 'ส่งซ่อม', done: 'ซ่อมเสร็จ' };
+const at = (d, o) => day(d.slice(0, 10), o || { day: 'numeric', month: 'short', year: 'numeric' });
 function renderRepair(d) {
-  const level = l => new Set(d.tickets.filter(t => t.level === l).map(t => t.machine));
-  const stop = level('stop'), fix = [...level('repair')].filter(m => !stop.has(m));
+  const stop = new Set(d.tickets.filter(t => t.level === 'stop').map(t => t.machine));
   const all = [...d.tickets, ...d.closed], n = k => all.filter(t => t.status === k).length;
   const chip = (k, label, c) => `<button type="button" data-f="${k}" aria-pressed="${filter === k}">${label} (${c})</button>`;
   const list = all.filter(t => filter === 'all' || t.status === filter);
-  page(`${shell('สรุปงานซ่อม', `ข้อมูล ณ ${short(d.date)} ${d.time} น.`)}
-    <div class="chips one scroll">${chip('all', 'ทั้งหมด', all.length)}${chip('open', 'พบปัญหา', n('open'))}${chip('sent', 'ส่งซ่อม', n('sent'))}${chip('done', 'ซ่อมเสร็จ', n('done'))}</div>
-    <section class="kpis" aria-label="ตัวเลขสรุป">${kpi('ห้ามใช้ตอนนี้', stop.size, 'เครื่อง', 't-stop')}${kpi('ใช้ได้ แต่แจ้งซ่อม', fix.length, 'เครื่อง', 't-repair')}${kpi('อยู่ระหว่างส่งซ่อม', n('sent'), 'งาน', '')}${kpi('ซ่อมเสร็จเดือนนี้', n('done'), 'งาน', 't-ok')}</section>
-    ${d.tickets.length ? who() : '<div id="err"></div>'}
-    ${list.length ? `<table class="t"><thead><tr><th style="width:17%">เครื่อง</th><th style="width:25%">อาการที่พบ</th><th style="width:11%">ผล</th><th style="width:15%">ขั้นงานซ่อม</th><th style="width:14%">แจ้งเมื่อ / ผู้แจ้ง</th><th>จัดการ</th></tr></thead><tbody>
+  const card = (label, n, unit, cls, hint) => kpi(label, n, unit, cls).replace('</div>', `<span class="hint">${hint}</span></div>`);
+  const more = t => [
+    t.repairer && `ผู้รับซ่อม: ${esc(t.repairer)}${t.result || t.details ? ' · ' + esc(t.result || t.details) : ''}`,
+    t.status === 'done' ? `ปิดงานโดย ${esc(t.closedBy)}${t.repairer || !t.result ? '' : ' · ' + esc(t.result)}` : t.status === 'sent' ? `ส่งซ่อม ${short(t.sentAt.slice(0, 10))} โดย ${esc(t.sentAt.slice(17))}` : t.days ? `รอมา ${t.days} วัน` : ''
+  ].filter(Boolean).map(x => `<small class="ln">${x}</small>`).join('');
+  const act = t => t.status === 'done' ? `<b class="t-ok" style="font-size:14px;font-weight:600">เสร็จ ${at(t.closedAt)}</b>` : !my().repair ? '<span class="muted">-</span>'
+    : t.status === 'sent' ? `<button type="button" class="do done" data-id="${esc(t.id)}" data-a="done">✓ ซ่อมเสร็จ</button>` : `<button type="button" class="do sent" data-id="${esc(t.id)}" data-a="sent">ส่งซ่อม →</button>`;
+  page(`${shell('สรุปงานซ่อม', `ข้อมูล ณ ${at(d.date)} ${d.time} น.`)}
+    <section class="kpis" aria-label="ตัวเลขสรุป">${card('ห้ามใช้ตอนนี้', stop.size, 'เครื่อง', 't-stop', 'ยังไม่ซ่อมเสร็จ')}${card('พบปัญหา รอส่งซ่อม', n('open'), 'งาน', 't-repair', 'ยังไม่ได้ส่งช่าง')}${card('อยู่ระหว่างส่งซ่อม', n('sent'), 'งาน', 't-sent', 'รอช่างซ่อมเสร็จ')}${card('ซ่อมเสร็จเดือนนี้', n('done'), 'งาน', 't-ok', 'ปิดงานแล้ว')}</section>
+    <section class="sec"><h2>รายการงานซ่อม</h2>
+    <div class="chips one scroll" role="group" aria-label="กรองตามขั้นงาน">${chip('all', 'ทั้งหมด', all.length)}${chip('open', 'พบปัญหา', n('open'))}${chip('sent', 'ส่งซ่อม', n('sent'))}${chip('done', 'ซ่อมเสร็จ', n('done'))}</div>
+    ${list.length ? `<table class="t"><thead><tr><th style="width:17%">เครื่อง / ที่ตั้ง</th><th style="width:33%">อาการ / รายละเอียด</th><th style="width:11%">ผลเช็ก</th><th style="width:11%">ขั้นงาน</th><th style="width:13%">ผู้แจ้ง / วันที่</th><th>จัดการ</th></tr></thead><tbody>
     ${list.map(t => `<tr><th scope="row">${esc(t.name)}<small>${esc(t.place)} · ${esc(t.machine)}</small></th>
-      <td>${esc(t.text)}${t.note ? ': ' + esc(t.note) : ''}${t.photo ? `<br><button type="button" class="link" data-photo="${esc(t.id)}">ดูรูปที่แนบ</button>` : ''}</td>
+      <td>${esc(t.text)}${t.note ? ': ' + esc(t.note) : ''}${more(t)}${t.photo ? `<button type="button" class="link" data-photo="${esc(t.id)}">ดูรูปที่แนบ</button>` : ''}</td>
       <td class="tag"><span class="solid s-${t.level}">${WORD[t.level]}</span></td>
-      <td><span class="st ${t.status}">${STEP[t.status]}</span>${t.status === 'done' ? `<small>${short(t.closedAt.slice(0, 10))} · ${esc(t.closedBy)}</small>` : t.status === 'sent' ? `<small>ส่ง ${short(t.sentAt.slice(0, 10))} · ${esc(t.sentAt.slice(17))}</small>` : t.days ? `<small>รอมา ${t.days} วัน</small>` : ''}</td>
-      <td data-l="แจ้ง">${short(t.openedAt.slice(0, 10))} ${esc(t.openedAt.slice(11))}<small>${esc(t.openedBy)}</small></td>
-      <td>${t.status === 'done' ? '' : `<button type="button" class="act" data-id="${esc(t.id)}" data-a="${t.status === 'sent' ? 'done' : 'sent'}">เลื่อนเป็น ${t.status === 'sent' ? 'ซ่อมเสร็จ' : 'ส่งซ่อม'}</button>`}
-        ${t.status === 'open' ? `<button type="button" class="link" data-id="${esc(t.id)}" data-a="done">ซ่อมเสร็จเลย</button>` : ''}</td></tr>`).join('')}</tbody></table>` : '<div class="card">ไม่มีรายการ</div>'}
-    <section class="box"><h2>ขั้นตอนงานซ่อม</h2><div class="steps" style="font-size:15px"><span class="st open">1. พบปัญหา</span>›<span class="st sent">2. ส่งซ่อม</span>›<span class="st done">3. ซ่อมเสร็จ</span></div>
-      <span class="muted">การเลื่อนขั้นไม่ส่ง LINE เพื่อประหยัดโควตา พิมพ์ "สรุป" ในกลุ่ม LINE เพื่อดูสถานะล่าสุดได้ฟรี</span></section>`, nav(), true);
+      <td><span class="st ${t.status}">${STEP[t.status]}</span></td>
+      <td data-l="แจ้ง">${esc(t.openedBy)}<small>${at(t.openedAt)} ${esc(t.openedAt.slice(11))} น.</small></td>
+      <td>${act(t)}</td></tr>`).join('')}</tbody></table>` : '<div class="card">ไม่มีรายการ</div>'}
+    <span class="muted">${my().repair ? `กดปุ่มในช่องจัดการเพื่อบันทึกการเลื่อนขั้น${my().name ? ' ระบบบันทึกชื่อบัญชีที่เข้าระบบอยู่ให้เอง' : ''}` : my().name ? 'บัญชีนี้ดูได้อย่างเดียว ไม่มีสิทธิ์เลื่อนขั้นงานซ่อม' : 'เข้าสู่ระบบด้วยบัญชีทันตแพทย์เพื่อเลื่อนขั้นงานซ่อม'} · พิมพ์ "สรุป" ในกลุ่ม LINE เพื่อดูสถานะล่าสุด ไม่ใช้โควตา</span></section>`, nav(), true);
   $$('button[data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; renderDash(dash); });
   $$('button[data-photo]').forEach(b => b.onclick = () => {
     b.disabled = true;
@@ -574,12 +644,36 @@ function renderRepair(d) {
       const img = new Image(); img.className = 'shot'; img.alt = 'รูปที่แนบ'; img.src = url; b.replaceWith(img);
     }, e => { b.disabled = false; b.textContent = e.message || 'เปิดรูปไม่ได้'; });
   });
-  $$('button[data-a]').forEach(b => b.onclick = () => {
-    const name = me();
-    if (!name) return;
-    if (b.dataset.a === 'done' && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'กดอีกครั้งเพื่อยืนยัน'; return; }
-    send(b, 'apiTicket', b.dataset.id, b.dataset.a, name);
-  });
+  $$('button[data-a]').forEach(b => b.onclick = () => repairForm(d.tickets.find(t => t.id === b.dataset.id), b.dataset.a));
+}
+
+/* หน้าต่างบันทึกส่งซ่อม (sent) หรือซ่อมเสร็จ (done) */
+function repairForm(t, a) {
+  const done = a === 'done', from = (t.status === 'sent' ? t.sentAt : t.openedAt).slice(0, 10), known = [...new Set([...dash.tickets, ...dash.closed].map(x => x.repairer).filter(Boolean))];
+  const box = document.createElement('dialog');
+  box.className = 'big';
+  box.innerHTML = `<form class="f"><div class="mh"><div><h2 style="font-size:22px">${done ? 'บันทึกซ่อมเสร็จ' : 'บันทึกส่งซ่อม'}: ${esc(t.name)}</h2><span class="muted">${t.status === 'sent' ? `ส่งซ่อม ${short(from)} · ${esc(t.repairer || t.text)}` : `${esc(t.place)} · ${esc(t.text)}${t.note ? ': ' + esc(t.note) : ''}`}</span></div><button type="button" class="x" aria-label="ปิด">✕</button></div>
+    <label>${done ? 'วันที่ซ่อมเสร็จ' : 'วันที่ส่งซ่อม'}<input type="date" name="date" required value="${dash.date}" min="${from}" max="${dash.date}"></label>
+    <label>ผู้รับซ่อม (ช่าง รพ. / บริษัท)<input name="repairer" maxlength="100" list="fixers" value="${esc(t.repairer)}" placeholder="เช่น ช่างซ่อมบำรุง รพ.แม่สาย" ${done ? '' : 'required'}><datalist id="fixers">${known.map(x => `<option value="${esc(x)}">`).join('')}</datalist></label>
+    <label>${done ? 'ผลการซ่อม / อะไหล่ที่เปลี่ยน' : 'รายละเอียด / หมายเหตุ'}<textarea name="note" rows="3" maxlength="300" placeholder="${done ? 'เช่น เปลี่ยนแบตเตอรี่ วัดแสงผ่านแล้ว' : 'เช่น อาการที่แจ้งช่าง เลขใบส่งซ่อม'}"></textarea></label>
+    ${recorder('by')}<div class="out" role="alert"></div>
+    <button class="do ${a}">${done ? '✓ บันทึกซ่อมเสร็จ' : 'บันทึกส่งซ่อม'}</button>
+    ${done ? '' : '<button type="button" class="link skip" style="text-align:center">ซ่อมเสร็จแล้ว หรือกดแจ้งผิด: ปิดงานเลย</button>'}</form>`;
+  document.body.append(box);
+  box.onclose = () => box.remove();
+  box.querySelector('.x').onclick = () => box.close();
+  if (!done) box.querySelector('.skip').onclick = () => { box.close(); repairForm(t, 'done'); };
+  box.querySelector('form').onsubmit = e => {
+    e.preventDefault();
+    const by = recorded(box), out = box.querySelector('.out'), b = box.querySelector('.do'), val = k => box.querySelector(`[name=${k}]`).value;
+    if (!by) { out.innerHTML = '<div class="err">กรุณาระบุชื่อผู้บันทึกก่อน</div>'; return; }
+    b.disabled = true;
+    call('apiTicket', pin, t.id, a, { by, date: val('date'), repairer: val('repairer'), note: val('note') }).then(d => {
+      asked++; waiting = false; remember(by); dash = d; box.close();
+      if (BOOT.page !== 'check' && tab === 'repair') renderDash(d);
+    }, x => { b.disabled = false; out.innerHTML = `<div class="err">${esc(x.message || x)}</div>`; });
+  };
+  box.showModal();
 }
 
 /* สถานะรวมของจุดเช็ก: เครื่องที่แย่ที่สุดเป็นตัวกำหนด */
@@ -593,9 +687,9 @@ function renderHome(d) {
   const stop = names('stop'), fix = names('repair').filter(n => !stop.includes(n));
   const few = list => esc(list.slice(0, 3).join(' · ') + (list.length > 3 ? ` และอีก ${list.length - 3}` : ''));
   const act = l => l.rest ? '' : l.checked ? `<button type="button" data-result="${l.loc}">ดูผลการเช็ก</button>` : `<button type="button" data-check="${l.loc}">เช็กเลย</button>`;
-  top_('home', `<div class="homehead"><div class="brand"><div class="logo">${svg(ICON.tooth, 26)}</div><div><h1>${BRAND}</h1><div class="small">กลุ่มงานทันตกรรม · โรงพยาบาลแม่สาย</div></div></div>${menu()}</div>
+  top_('home', `<div class="homehead"><div class="brand"><div class="logo">${svg(ICON.tooth, 26)}</div><div><h1>${BRAND}</h1><div class="small">กลุ่มงานทันตกรรม · โรงพยาบาลแม่สาย</div></div></div>${menu()}${acct()}</div>
     <div class="homehead"><div class="small">${long(d.date)} · อัปเดต ${esc(d.time)} น.</div><button type="button" class="cta" data-go="check">${svg(ICON.check)}เช็กห้อง</button></div>`);
-  page(`${d.problems.length ? `<div class="warn"><b>ต้องแก้ในชีต</b>${d.problems.map(p => `<div>${esc(p)}</div>`).join('')}</div>` : ''}
+  page(`${firstNote()}${d.problems.length ? `<div class="warn"><b>ต้องแก้ในชีต</b>${d.problems.map(p => `<div>${esc(p)}</div>`).join('')}</div>` : ''}
     <section class="kpis" aria-label="สรุปวันนี้">
       <div class="box"><span class="muted">เช็กแล้ววันนี้</span><b>${done}<small class="muted"> / ${rooms.length} ห้อง</small></b><div class="track"><div style="width:${rooms.length ? done / rooms.length * 100 : 0}%"></div></div></div>
       <div class="box"><span class="muted">ยังไม่ได้เช็ก</span><b class="${todo.length ? 't-stop' : ''}">${todo.length} <small>ห้อง</small></b><span class="muted">${few(todo.map(l => l.title))}</span></div>
@@ -620,9 +714,9 @@ function renderHome(d) {
       <button type="button" class="main dup" data-go="check">เช็กห้อง<small>เลือกห้อง หรือสแกน QR ที่ห้อง</small></button>
       <button type="button" class="dup" data-go="repair">สรุปงานซ่อม<small>บันทึกส่งซ่อมและซ่อมเสร็จ</small></button>
       <button type="button" class="dup" data-go="history">ประวัติการเช็ก<small>ย้อนดูรายวันและรายเครื่อง</small></button>
-      <button type="button" data-go="settings">ตั้งค่าอุปกรณ์<small>ค่าตั้งต้นแสง ป้าย QR และ Checklist</small></button>
+      ${my().settings ? '<button type="button" data-go="settings">ตั้งค่าอุปกรณ์<small>Checklist ผู้ใช้งาน LINE OA และวันหยุด</small></button>' : ''}
     </section>
-    <p class="muted">เรื่อง "ห้ามใช้" แจ้งเข้ากลุ่ม LINE ทันที เรื่องแจ้งซ่อมรวมแจ้งวันละครั้ง และใช้อีเมลเป็นทางสำรอง</p>`, nav(), true);
+    <p class="muted">พิมพ์ "สรุป" ในกลุ่ม LINE เพื่อดูสถานะล่าสุดได้ ไม่ใช้โควตาข้อความ</p>`, nav(), true);
   $$('button[data-result]').forEach(b => b.onclick = () => { Object.assign(H, { from: d.date, to: d.date, place: b.dataset.result, result: '', open: true }); go('history'); });
 }
 
@@ -785,8 +879,8 @@ ICON.disc = '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 1.5"/>';
 ICON.spin = '<path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4.5h4.5"/>';
 ICON.more = '<path d="M9 6l6 6-6 6"/>';
 /* V = หน้าย่อยที่เปิดอยู่: '' = รายการ, cat = หมวด, device = รายเครื่อง, person = รายคน */
-const V = { tab: 'gear', view: '', id: '', q: '', role: '' };
-let conf;
+const V = { tab: 'gear', view: '', id: '', q: '', role: '', year: 0, token: false };
+let conf, lineInfo;
 const typeIcon = type => svg(({ unit: ICON.tooth, light: ICON.lamp, surg: ICON.disc })[type] || ICON.spin, 24);
 const stateBadge = (s, lead = '') => s === 'stop' || s === 'repair' ? `<span class="solid s-${s}">${lead}${LEVEL[s]}</span>` : '';
 const FREQ = { day: 'ทุกวัน', week: 'อาทิตย์ละครั้ง', month: 'เดือนละครั้ง' };
@@ -796,7 +890,7 @@ const usage = on => `<span class="sm ${on ? 't-ok' : 't-none'}">${on ? 'ใช�
 const levelText = l => `<b class="${l === 'stop' ? 't-stop' : l === 'repair' ? 't-repair' : ''}" style="font-size:13px">${LEVEL[l]}</b>`;
 const fld = (label, name, value, more = '') => `<label>${label}<input data-f="${name}" value="${esc(value)}" ${more}></label>`;
 const tick = (label, name, on) => `<label class="ck"><input type="checkbox" data-f="${name}" ${on ? 'checked' : ''}>${label}</label>`;
-const saver = () => `<label>ชื่อผู้บันทึก${whoField('me', dash.editors)}</label>`;
+const saver = () => recorder('me', dash.editors);
 const crumb = (list, now) => `<nav class="crumb" aria-label="ตำแหน่งหน้า">${list.map(([t, view, id]) => `<button type="button" class="link" data-v="${view}" data-id="${esc(id || '')}">${esc(t)}</button> › `).join('')}${esc(now)}</nav>`;
 const headed = (pic, title, sub, acts) => `<div class="title pc"><div class="hd2">${pic}<div><h1>${esc(title)}</h1><div class="muted" style="font-size:15px;margin-top:6px">${sub}</div></div></div><div class="acts">${acts}</div></div>`;
 const SAVE = '<button type="button" data-v="">ยกเลิก</button><button type="button" class="primary" data-save>บันทึก</button>';
@@ -806,13 +900,14 @@ function renderSettings() {
   if (conf) drawConf();
   else { shell('ตั้งค่า', ''); page('<div id="conf">กำลังโหลด…</div>', nav(), true); }
   const shown = JSON.stringify(conf);
-  call('apiSettings', pin).then(c => { if (live() && JSON.stringify(c) !== shown) confList(c); }, e => { if (live()) $('#conf').innerHTML = `<div class="err">${esc(e.message || e)}</div>`; });
+  call('apiSettings', pin).then(c => { if (live() && JSON.stringify(c) !== shown) confList(c); }, e => { if (!live()) return; if (String(e.message || e).includes('PIN')) signOut(e.message); else $('#conf').innerHTML = `<div class="err">${esc(e.message || e)}</div>`; });
 }
 
 function confList(c) {
   conf = c;
-  const can = r => c.staff.filter(s => s.active && s.rights.includes(r)).map(s => s.name.trim());
-  dash.viewers = can('repair'); dash.editors = can('settings');
+  if (c.key) { pin = c.key; setKey(pin, !!keep('localStorage', 'key')); delete c.key; }
+  if (!c.me || !c.me.settings) return signOut(pin.includes('.') ? 'สิทธิ์ของบัญชีนี้เปลี่ยนแล้ว กรุณาเข้าสู่ระบบใหม่' : 'ตั้ง PIN ของหัวหน้าแล้ว จากนี้เข้าสู่ระบบด้วยชื่อและ PIN ส่วนตัว');
+  Object.assign(dash, { me: c.me, viewers: c.me.viewers, editors: c.me.editors });
   drawConf(true);
 }
 
@@ -821,19 +916,21 @@ function openConf(view, id = '') { V.view = view; V.id = id; scrollTo(0, 0); dra
 /* วาดหน้าเดิมซ้ำต้องไม่ทิ้งสิ่งที่พิมพ์ค้างไว้ */
 function drawConf(again) {
   const c = conf, fields = again && $('#conf') ? [...$$('#conf [data-f]')].filter(n => n.dataset.touched).map(n => [n.dataset.f, n.type === 'checkbox' ? n.checked : n.value]) : [];
+  const typed = again && $('#newpin')?.value;
   const m = V.view === 'device' && c.machines.find(x => x.id === V.id), t = V.view === 'cat' && c.types.find(x => x.type === V.id);
   const s = V.view === 'person' && (V.id ? c.staff.find(x => x.name === V.id) : { name: '', role: V.role, rights: preset(V.role), active: true });
   if (V.view && !m && !t && !s) V.view = '';
-  const html = m ? deviceView(m) : t ? catView(t) : s ? personView(s) : V.tab === 'people' ? peopleView(c) : gearView(c);
+  const html = m ? deviceView(m) : t ? catView(t) : s ? personView(s) : (VIEWS[V.tab] || VIEWS.gear)[0](c);
   page(`<div id="conf">${html}</div>`, nav(), true);
   bindGo();
+  if (typed && $('#newpin')) $('#newpin').value = typed;
   fields.forEach(([f, v]) => { const n = $(`#conf [data-f="${f}"]`); if (n) { n[n.type === 'checkbox' ? 'checked' : 'value'] = v; n.dataset.touched = 1; } });
   $$('#conf [data-f]').forEach(n => n.addEventListener('input', () => { n.dataset.touched = 1; }));
   $$('button[data-v]').forEach(b => b.onclick = () => openConf(b.dataset.v, b.dataset.id));
   $$('button[data-tab]').forEach(b => b.onclick = () => { V.tab = b.dataset.tab; openConf(''); });
   $$('button[data-qr]').forEach(b => b.onclick = () => renderQr(conf.qr));
   if ($('#me')) $('#me').oninput = e => { manager = e.target.value; keep('localStorage', 'manager', manager); };
-  (m ? bindDevice : t ? bindCat : s ? bindPerson : V.tab === 'people' ? bindPeople : bindGear)(m || t || s || c);
+  (m ? bindDevice : t ? bindCat : s ? bindPerson : (VIEWS[V.tab] || VIEWS.gear)[1])(m || t || s || c);
 }
 
 /* อ่านฟอร์มในหน้า แล้วบันทึก */
@@ -854,7 +951,7 @@ function store_(kind, input, done, then) {
   });
 }
 const twice = (b, run) => { b.onclick = () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'กดอีกครั้งเพื่อยืนยันลบ'; return; } run(); }; };
-const seg = () => `<nav class="seg" aria-label="หมวดตั้งค่า">${[['gear', 'อุปกรณ์'], ['people', 'ผู้ใช้งาน']].map(([k, t]) => `<button type="button" data-tab="${k}" ${V.tab === k ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav>`;
+const seg = () => `<nav class="seg" aria-label="หมวดตั้งค่า">${[['gear', 'อุปกรณ์'], ['people', 'ผู้ใช้งาน'], ['line', 'LINE OA'], ['days', 'วันหยุด']].map(([k, t]) => `<button type="button" data-tab="${k}" ${V.tab === k ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav>`;
 
 /* ---------- รายการอุปกรณ์แยกตามหมวด ---------- */
 function gearView(c) {
@@ -868,8 +965,7 @@ function gearView(c) {
         <button type="button" class="dash" data-addin="${esc(t.type)}">+ เพิ่มเครื่องในหมวดนี้</button></section>`;
     }).join('')}<button type="button" class="dash wide" data-newcat>+ เพิ่มหมวดอุปกรณ์<br><small style="font-weight:400">เช่น Rotary, Apex locator</small></button></div>
     <div class="muted" id="none" hidden>ไม่พบเครื่องที่ค้นหา</div>
-    <button type="button" class="m" data-qr>พิมพ์ QR ทุกห้อง</button>
-    <section class="box pad"><h2>การแจ้งเตือน</h2><span class="muted">${c.demo ? 'หน้าทดลองไม่ส่งข้อความ' : `กลุ่ม LINE: ${c.line ? 'เชื่อมต่อแล้ว' : 'ยังไม่ได้เชื่อมต่อ'} · อีเมลสำรอง: ${c.emails ? c.emails + ' ที่อยู่' : 'ยังไม่ได้ตั้ง'}`} · สรุปประจำวันราว 09:15 น. วันทำการ</span></section>`;
+    <button type="button" class="m" data-qr>พิมพ์ QR ทุกห้อง</button>`;
 }
 function bindGear(c) {
   const find = () => {
@@ -956,7 +1052,7 @@ function deviceView(m) {
         <span class="muted" style="font-size:13px">รหัสและชนิดแก้ไม่ได้ เพราะประวัติการเช็กผูกกับรหัส</span></section>
       <section class="box pad f"><h2>รอบการเช็ก</h2><div class="half"><label>รอบเริ่มต้นของเครื่องนี้<select data-f="freq">${freqOpts(m.freq)}</select></label>
         <label>รอบอาทิตย์ เช็กทุกวัน<select data-f="weekday">${WEEKDAY.map((d, i) => `<option value="${i + 1}" ${i + 1 === m.weekday ? 'selected' : ''}>${d}</option>`).join('')}</select></label></div>
-        <span class="muted" style="font-size:13px">รอบเดือนเช็กวันทำการแรกของเดือน ถ้าตรงวันหยุดเลื่อนเป็นวันทำการถัดไป · ปรับรายข้อได้ในตาราง checklist แล้วกดบันทึก · ข้อที่ยังไม่ถึงรอบไม่ขึ้นในหน้าเช็ก</span></section>
+        <span class="muted" style="font-size:13px">รอบเดือนเช็กวันที่ 1 ของเดือน ถ้าตรงวันหยุดเลื่อน${conf.rule === 'prev' ? 'มาวันทำการก่อนหน้า' : 'เป็นวันทำการถัดไป'} (ปรับได้ในแท็บวันหยุด) · ปรับรายข้อได้ในตาราง checklist แล้วกดบันทึก · ข้อที่ยังไม่ถึงรอบไม่ขึ้นในหน้าเช็ก</span></section>
       ${m.loc ? `<section class="box pad" style="flex-direction:row;flex-wrap:wrap;gap:16px;align-items:center">${sticker(m.locTitle)}<div style="display:flex;flex-direction:column;gap:8px;flex:1 1 150px"><h2>QR ของ${esc(m.locTitle)}</h2><span class="muted">สแกนแล้วเข้าหน้าเช็กทันที${mates.length ? ` ใช้ร่วมกับ ${esc(mates.join(', '))}` : ''}</span><button type="button" id="oneqr" style="align-self:flex-start">พิมพ์ QR</button></div></section>` : ''}
       ${m.type === 'light' ? lightBox(m.id) : ''}</div>
     <div style="gap:12px"><div class="title"><h2>Checklist ของเครื่องนี้ (${all.length} ข้อ)</h2><span class="muted">${t.items.length} ข้อตามหมวด + ${m.items.length} ข้อเฉพาะเครื่อง</span></div><div class="sumfq" id="fqsum"></div>${itemTable(all, m)}<button type="button" class="line" id="addi">+ เพิ่มข้อเฉพาะเครื่องนี้</button></div></div>
@@ -1013,8 +1109,11 @@ const RIGHTS = { check: 'เช็กอุปกรณ์ (ทุกห้อ�
 const helper = role => !/ทันตแพทย์|หัวหน้า/.test(role.replace('ผู้ช่วยทันตแพทย์', 'ผู้ช่วย'));
 const preset = role => helper(role) ? ['check'] : ['repair', 'settings'];
 
+/* คนที่เข้าระบบด้วย PIN ส่วนตัวได้ */
+const account = s => !s.checker || s.rights.includes('repair') || s.rights.includes('settings');
+
 function peopleView(c) {
-  const row = s => `<button type="button" class="go" data-v="person" data-id="${esc(s.name)}"><span class="face ${s.checker ? '' : 'dr'}">${esc(initial(s.name))}</span><span class="grow"><b>${esc(s.name)}</b><br><span class="muted">${s.checker ? `เช็กเดือนนี้ ${s.stat.days} วัน` : [s.rights.includes('repair') && 'งานซ่อม', s.rights.includes('settings') && 'ตั้งค่า', s.rights.includes('email') && 'รับอีเมล'].filter(Boolean).join(' · ') || 'ดูรายงานอย่างเดียว'}</span></span>${s.checker ? '' : `<span class="solid" style="background:${s.role.includes('หัวหน้า') ? 'var(--teal2)' : 'var(--mute)'}">${esc(s.role)}</span>`}${s.checker || !s.active ? usage(s.active) : ''}${svg(ICON.more, 16)}</button>`;
+  const row = s => `<button type="button" class="go" data-v="person" data-id="${esc(s.name)}"><span class="face ${s.checker ? '' : 'dr'}">${esc(initial(s.name))}</span><span class="grow"><b>${esc(s.name)}</b><br><span class="muted">${s.checker ? `เช็กเดือนนี้ ${s.stat.days} วัน` : [s.rights.includes('repair') && 'งานซ่อม', s.rights.includes('settings') && 'ตั้งค่า', s.rights.includes('email') && 'รับอีเมล'].filter(Boolean).join(' · ') || 'ดูรายงานอย่างเดียว'}</span></span>${s.checker ? '' : `<span class="solid" style="background:${s.role.includes('หัวหน้า') ? 'var(--teal2)' : 'var(--mute)'}">${esc(s.role)}</span>`}${s.active && !s.pin && account(s) ? '<span class="sm t-repair">ยังไม่มี PIN</span>' : ''}${s.checker || !s.active ? usage(s.active) : ''}${svg(ICON.more, 16)}</button>`;
   const card = (on, head, sub, add, role) => { const list = c.staff.filter(s => s.checker === on); return `<section class="box"><div><h2>${head}</h2><span class="muted" style="font-size:13px">${list.length} คน${sub}</span></div><div>${list.map(row).join('') || '<div class="muted">ยังไม่มีชื่อ</div>'}</div><button type="button" class="dash" data-addp="${role}">${add}</button></section>`; };
   return `${seg()}${shell('ผู้ใช้งาน', 'ผู้ช่วยเช็กเครื่อง ทันตแพทย์และหัวหน้าดูภาพรวมและงานซ่อม', '<button type="button" class="primary" data-addp="ผู้ช่วย">+ เพิ่มผู้ใช้งาน</button>')}
     <div class="cats">${card(true, 'ผู้ช่วยทันตแพทย์', ' · เช็กได้ทุกห้อง', '+ เพิ่มผู้ช่วย', 'ผู้ช่วย')}${card(false, 'ทันตแพทย์และหัวหน้ากลุ่มงาน', '', '+ เพิ่มทันตแพทย์', 'ทันตแพทย์')}</div>`;
@@ -1035,12 +1134,15 @@ function personView(s) {
       ${tick('เปิดใช้งาน', 'active', s.active)}${saver()}<div id="err" role="alert"></div><button type="button" class="primary m" data-save>บันทึก</button>
       ${s.name ? '<span class="muted" style="font-size:13px">ถ้าเปลี่ยนชื่อที่แสดง ผลเช็กที่ส่งไว้แล้วจะยังเป็นชื่อเดิม</span>' : ''}</section>
     <section class="box pad f"><h2>สิทธิ์การใช้งาน</h2><span class="muted" style="font-size:13px">ค่าเริ่มต้นตามบทบาท ปรับรายคนได้</span>${Object.entries(RIGHTS).map(([k, t]) => tick(t, 'r-' + k, s.rights.includes(k))).join('')}
-      <span class="muted" style="font-size:13px">สิทธิ์นี้กำหนดว่าชื่อใครเลือกได้ในหน้าไหน ทุกคนยังใช้ PIN เดียวกัน จึงไม่ใช่การยืนยันตัวตน · ผู้ที่มี PIN ดูภาพรวมได้ทุกห้อง · ข้อความ LINE ส่งเข้ากลุ่ม เลือกรายคนไม่ได้</span></section></div>
+      <span class="muted" style="font-size:13px">ผู้ช่วยใช้ PIN ของฝ่ายร่วมกัน ทันตแพทย์และหัวหน้าเข้าด้วย PIN ส่วนตัว · ข้อความ LINE ส่งเข้ากลุ่ม เลือกรายคนไม่ได้</span></section></div>${s.name && s.active && account(s) ? pinBox(s) : ''}
     ${s.name ? `<div class="dev even"><section class="box pad"><h2>การเช็กเดือนนี้</h2><div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">${[['วันที่เช็ก', `${s.stat.days} / ${s.stat.of} วัน`, ''], ['พบปัญหา', `${s.stat.bad} ครั้ง`, s.stat.bad ? 't-stop' : ''], ['เวลาเฉลี่ย', s.stat.avg === '-' ? '-' : s.stat.avg + ' น.', '']].map(([a, b, k]) => `<div class="box" style="padding:12px"><span class="muted" style="font-size:13px">${a}</span><b class="${k}" style="font-size:22px">${b}</b></div>`).join('')}</div>
       <button type="button" class="link" id="allh">ดูประวัติการเช็กของ${esc(s.name)}</button></section>
     <section class="box pad out2"><h2>นำผู้ใช้งานออก</h2><span class="muted">ปิดใช้งานเมื่อย้ายหรือลาออก เปิดกลับได้ · ลบ = ลบชื่อ เบอร์ และอีเมลออกจากชีต ประวัติการเช็กเดิมยังอยู่</span><div class="chips"><button type="button" id="toggle">${s.active ? 'ปิดใช้งาน' : 'เปิดใช้งาน'}</button><button type="button" class="kill" id="kill">ลบผู้ใช้งาน</button></div></section></div>` : ''}`;
 }
+const pinBox = s => `<section class="box pad" id="pinbox"><div class="between"><h2>PIN ส่วนตัว</h2><span class="sm ${s.pin ? 't-ok' : 't-repair'}" style="font-weight:600">${s.pin ? 'ตั้งแล้ว' : 'ยังไม่ได้ตั้ง'}</span></div>
+  ${my().head ? `<span class="muted">ตัวเลข 6-12 หลัก บอกเจ้าตัวโดยตรง ระบบแสดงซ้ำไม่ได้${s.pin ? ' · ตั้งใหม่แล้ว เครื่องที่เคยเข้าระบบไว้ต้องเข้าใหม่' : ''}</span><div class="inrow" style="max-width:420px"><input id="newpin" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="PIN ใหม่" aria-label="PIN ใหม่"><button type="button" class="line" id="setpin">${s.pin ? 'ตั้ง PIN ใหม่' : 'ตั้ง PIN'}</button></div>` : '<span class="muted">ตั้งหรือเปลี่ยนได้เฉพาะหัวหน้า</span>'}</section>`;
 function bindPerson(s) {
+  if ($('#setpin')) $('#setpin').onclick = () => store_('pin', { name: s.name, pin: $('#newpin').value.trim() }, `ตั้ง PIN ของ ${esc(s.name)} แล้ว`, () => { $('#newpin').value = ''; });
   const old = s.name ? { name: s.name, role: s.role } : null, box = k => $(`#conf [data-f="r-${k}"]`);
   $('#conf [data-f=role]').onchange = e => Object.keys(RIGHTS).forEach(k => { if (k !== 'email') { box(k).checked = preset(e.target.value).includes(k); box(k).dataset.touched = 1; } });
   $$('[data-save]').forEach(b => b.onclick = () => {
@@ -1054,10 +1156,111 @@ function bindPerson(s) {
   $('#allh').onclick = () => { Object.assign(H, { place: '', result: '', by: s.name.trim(), from: dash.date.slice(0, 8) + '01', to: dash.date, open: false }); go('history'); };
 }
 
+/* ---------- LINE OA เฉพาะหัวหน้า ---------- */
+const LINE_SUB = 'การเชื่อมต่อกลุ่ม LINE และเลือกว่าจะแจ้งเตือนเรื่องไหนบ้าง · แก้ได้เฉพาะหัวหน้า';
+const opt = (name, on, title, sub) => `<label class="opt"><span><b>${title}</b><small>${sub}</small></span><input type="checkbox" data-f="${name}" ${on ? 'checked' : ''}></label>`;
+function lineView() {
+  const x = lineInfo, top = seg() + shell('ตั้งค่า LINE OA', LINE_SUB);
+  if (!my().head) return `${top}<div class="card">หน้านี้เปิดได้เฉพาะหัวหน้า</div>`;
+  if (!x) return `${top}<div id="lineout" class="muted">กำลังถามสถานะจาก LINE…</div>`;
+  const label = g => `${esc(g.name || 'กลุ่ม …' + g.id.slice(-4))}${g.count ? ` (${g.count} คน)` : ''}`;
+  return `${top}<div class="dev" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))">
+    <section class="box pad f"><div class="between"><h2>การเชื่อมต่อ</h2><span class="st ${x.ok ? '' : 'open'}" ${x.ok ? 'style="color:var(--ok);background:var(--okbg)"' : ''}>● ${x.demo ? 'หน้าทดลอง' : x.ok ? 'เชื่อมต่อแล้ว' : 'ยังไม่เชื่อมต่อ'}</span></div>
+      <label>Channel access token<div class="inrow">${x.token && !V.token ? '<input type="password" value="••••••••••••••••" readonly><button type="button" id="newtok">เปลี่ยน</button>' : '<input type="password" data-f="token" autocomplete="off" placeholder="วาง token ใหม่">'}</div><span class="hint">เก็บแบบซ่อนไว้ในระบบ ไม่แสดงบนหน้าเว็บหลังบันทึก</span></label>
+      <label>กลุ่มที่รับแจ้ง<select data-f="group">${x.groups.length ? x.groups.map(g => `<option value="${esc(g.id)}" ${g.id === x.group ? 'selected' : ''}>${label(g)}</option>`).join('') : '<option value="">ยังไม่มีกลุ่ม</option>'}</select><span class="hint">เชิญบัญชี LINE OA เข้ากลุ่มก่อน แล้วพิมพ์ "ลงทะเบียน" ในกลุ่ม ระบบจะดึงกลุ่มมาให้เลือก</span></label>
+      <label>อีเมลสำรอง (เมื่อส่ง LINE ไม่สำเร็จ)<input data-f="emails" value="${esc(x.emails)}" placeholder="คั่นหลายที่อยู่ด้วย ,"><span class="hint">${x.more ? `และผู้ใช้งานที่ติ๊กรับแจ้งทางอีเมลอีก ${x.more} คน` : 'เพิ่มผู้รับได้จากสิทธิ์รายคนในแท็บผู้ใช้งาน'}</span></label>
+      <div class="chips" style="align-items:center"><button type="button" class="line" id="trial" style="border-radius:10px">ส่งข้อความทดสอบ</button><span class="muted">${x.test ? `ทดสอบล่าสุด ${short(x.test.slice(0, 10))} ${esc(x.test.slice(11, 16))} น. · ${esc(x.test.slice(17))}` : 'ยังไม่เคยทดสอบ'}</span></div></section>
+    <section class="box pad" style="gap:4px"><h2>เรื่องที่แจ้งเข้ากลุ่ม</h2>
+      ${opt('stop', x.stop, 'พบเครื่องห้ามใช้', 'แจ้งทันทีที่ผู้ช่วยส่งผล ถ้าปิดจะรวมในสรุปเช้าแทน')}${opt('repair', x.repair, 'ใช้ได้ แต่แจ้งซ่อม', 'รวมไว้ในสรุปเช้า ไม่แจ้งแยกทีละเครื่อง')}${opt('step', x.step, 'เลื่อนขั้นงานซ่อม', `ส่งซ่อม และซ่อมเสร็จ · ใช้โควตาเพิ่มครั้งละ ${x.count || 'เท่าจำนวนคนในกลุ่ม'} ข้อความ`)}
+      <label class="opt"><span><b>เวลาสรุปเช้า</b><small>งานที่ค้างแจ้งและห้องที่ยังไม่เช็ก ทุกวันทำการ ข้ามวันหยุดในแท็บวันหยุด · คลาดได้ราว 15 นาที</small></span><select data-f="time">${x.times.filter(t => t !== '09:15' || x.time === t).map(t => `<option value="${t}" ${t === x.time ? 'selected' : ''}>${t === 'off' ? 'ปิด' : t + ' น.'}</option>`).join('')}</select></label>
+      <div style="display:flex;flex-direction:column;gap:8px;padding-top:14px"><div class="between" style="font-size:15px"><b>ข้อความที่ส่งเดือนนี้</b><span>${x.used == null ? 'อ่านจาก LINE ไม่ได้' : `${x.used} / ${x.limit == null ? 'ไม่จำกัด' : x.limit}`}</span></div><div class="track" style="margin:0"><div style="width:${x.limit ? Math.min(100, x.used / x.limit * 100) : 0}%"></div></div><span class="hint">เมื่อใกล้เต็มโควตา ระบบส่งเฉพาะเรื่องห้ามใช้ และส่งที่เหลือทางอีเมล</span></div></section></div>
+    ${my().name ? '' : saver()}<div id="err" role="alert"></div><div class="acts" style="justify-content:flex-end"><button type="button" id="lineno">ยกเลิก</button><button type="button" class="primary" id="lineok">บันทึก</button></div>`;
+}
+let lineAsked = 0;
+function bindLine() {
+  if (!my().head) return;
+  const done = (x, msg) => { lineInfo = x; if (V.tab !== 'line' || !$('#conf')) return; drawConf(true); if (msg) $('#err').innerHTML = msg; };
+  if (Date.now() - lineAsked > 60000 || !lineInfo) {
+    lineAsked = Date.now();
+    call('apiLine', pin).then(x => done(x), e => { lineAsked = 0; if ($('#lineout')) $('#lineout').innerHTML = `<div class="err">${esc(e.message || e)}</div>`; });
+  }
+  if (!lineInfo) return;
+  const run = (b, name, ...args) => {
+    b.disabled = true;
+    call(name, pin, ...args).then(x => { $$('#conf [data-touched]').forEach(n => { delete n.dataset.touched; }); V.token = false; lineAsked = Date.now(); done(x, `<div class="good" role="status">${name === 'apiLineTest' ? esc(x.test.slice(17)) : 'บันทึกแล้ว'}</div>`); },
+      e => { b.disabled = false; $('#err').innerHTML = `<div class="err">${esc(e.message || e)}</div>`; $('#err').scrollIntoView({ block: 'center' }); });
+  };
+  if ($('#newtok')) $('#newtok').onclick = () => { V.token = true; drawConf(true); $('#conf [data-f=token]').focus(); };
+  $('#lineno').onclick = () => { V.token = false; drawConf(); };
+  $('#lineok').onclick = e => { const by = me(); if (by) run(e.target, 'apiLineSave', formValues(), by); };
+  $('#trial').onclick = e => {
+    const by = me(), b = e.target;
+    if (!by) return;
+    if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = `กดอีกครั้งเพื่อส่งเข้ากลุ่ม${lineInfo.count ? ` (ใช้ ${lineInfo.count} ข้อความ)` : ''}`; return; }
+    run(b, 'apiLineTest', by);
+  };
+}
+
+/* ---------- วันหยุด ---------- */
+/* วันติดกันที่ชื่อและประเภทเดียวกันแสดงเป็นแถวเดียว */
+function holidayRows(list) {
+  const out = [];
+  [...list].sort((a, b) => a.date < b.date ? -1 : 1).forEach(h => {
+    const last = out[out.length - 1];
+    if (last && last.name === h.name && last.type === h.type && shift(last.dates[last.dates.length - 1], 1) === h.date) last.dates.push(h.date);
+    else out.push({ name: h.name, type: h.type, dates: [h.date] });
+  });
+  return out;
+}
+const span = ds => {
+  const a = ds[0], b = ds[ds.length - 1], w = d => day(d, { weekday: 'short' });
+  return ds.length < 2 ? `${w(a)} ${short(a)}` : a.slice(0, 7) === b.slice(0, 7) ? `${w(a)}–${w(b)} ${Number(a.slice(8))}–${short(b)}` : `${short(a)} – ${short(b)}`;
+};
+function daysView(c) {
+  const now = Number(dash.date.slice(0, 4)), years = [...new Set([now, now + 1, ...c.holidays.map(h => Number(h.date.slice(0, 4)))])].sort();
+  V.year = years.includes(V.year) ? V.year : now;
+  const rows = holidayRows(c.holidays.filter(h => h.date.startsWith(V.year)));
+  return `${seg()}${shell('วันหยุด', 'วันที่ไม่ต้องเช็กอุปกรณ์ ไม่นับว่าขาดเช็ก และไม่ส่งสรุปเช้า', `<label style="display:flex;align-items:center;gap:8px;font-size:15px">ปี<select id="year" style="width:auto">${years.map(y => `<option value="${y}" ${y === V.year ? 'selected' : ''}>${y + 543}</option>`).join('')}</select></label><button type="button" class="line" id="import">นำเข้าวันหยุดราชการ</button>`)}
+    <div id="err" role="alert"></div><div class="hol"><section class="sec" style="margin:0"><h2>วันหยุดปี ${V.year + 543}</h2>
+      ${rows.length ? `<table class="t hd"><thead><tr><th style="width:27%">วันที่</th><th>ชื่อวันหยุด</th><th style="width:18%">ประเภท</th><th style="width:16%"></th></tr></thead><tbody>${rows.map((r, i) => `<tr><td>${span(r.dates)}</td><td>${esc(r.name) || '<span class="muted">ไม่ได้ใส่ชื่อ</span>'}</td><td>${r.type ? `<span class="tag2 ${r.type === 'ของฝ่าย' ? 'own2' : ''}">${esc(r.type)}</span>` : ''}</td><td><button type="button" class="link" style="color:var(--bad);text-decoration:none" data-drop="${i}" aria-label="ลบ ${esc(r.name)}">ลบ</button></td></tr>`).join('')}</tbody></table>` : '<div class="card muted">ยังไม่มีวันหยุดของปีนี้</div>'}
+      <span class="hint">วันหยุดที่ตรงเสาร์อาทิตย์ไม่ต้องใส่ เพราะระบบไม่นับวันเสาร์อาทิตย์อยู่แล้ว</span></section>
+    <div><section class="box pad"><form class="f" id="addday"><h2>เพิ่มวันหยุด</h2><label><span id="d1">วันที่</span><input type="date" data-f="from" required></label><label class="ck"><input type="checkbox" data-f="many">หยุดหลายวันติดกัน</label><label id="d2" hidden>วันสุดท้าย<input type="date" data-f="to"></label>
+        <label>ชื่อวันหยุด<input data-f="name" maxlength="100" required placeholder="เช่น หยุดชดเชย หรือ ปิดปรับปรุงห้อง"></label><label>ประเภท<select data-f="type"><option value="ราชการ">วันหยุดราชการ</option><option value="ของฝ่าย">วันหยุดของฝ่าย</option></select></label>${my().name ? '' : saver()}<button class="primary">+ เพิ่มวันหยุด</button></form></section>
+      <section class="box pad f"><h2>เมื่อรอบเช็กตรงวันหยุด</h2>${[['next', 'เลื่อนไปวันทำการถัดไป'], ['prev', 'เลื่อนมาวันทำการก่อนหน้า']].map(([k, t]) => `<label class="ck"><input type="radio" name="rule" value="${k}" ${c.rule === k ? 'checked' : ''} style="accent-color:var(--teal)">${t}</label>`).join('')}<span class="hint">ใช้กับรอบเช็กรายอาทิตย์และรายเดือน เช่น ความเข้มแสงของ Light cure มีผลทันที</span></section></div></div>`;
+}
+function bindDays(c) {
+  const rows = holidayRows(c.holidays.filter(h => h.date.startsWith(V.year))), many = $('#conf [data-f=many]');
+  const sync = () => { $('#d2').hidden = !many.checked; $('#conf [data-f=to]').required = many.checked; $('#d1').textContent = many.checked ? 'วันแรก' : 'วันที่'; };
+  many.addEventListener('change', sync); sync();
+  $('#year').onchange = e => { V.year = Number(e.target.value); drawConf(true); };
+  $('#addday').onsubmit = e => {
+    e.preventDefault();
+    const x = formValues();
+    store_('holidays', { rows: [{ from: x.from, to: x.many ? x.to : '', name: x.name, type: x.type }] }, 'เพิ่มวันหยุดแล้ว', () => { V.year = Number(x.from.slice(0, 4)); });
+  };
+  $$('[data-drop]').forEach(b => twice(b, () => store_('delete-holidays', { dates: rows[b.dataset.drop].dates }, 'ลบแล้ว')));
+  $$('#conf [name=rule]').forEach(n => n.onchange = () => { if (me()) store_('holiday-rule', { rule: n.value }, 'บันทึกแล้ว'); else $(`#conf [value=${c.rule}][name=rule]`).checked = true; });
+  $('#import').onclick = e => {
+    const b = e.target, year = V.year;
+    b.disabled = true; b.textContent = 'กำลังดึง…';
+    const back = () => { if (b.isConnected) { b.disabled = false; b.textContent = 'นำเข้าวันหยุดราชการ'; } };
+    call('apiHolidayList', pin, year).then(list => {
+      back();
+      const have = new Set(conf.holidays.map(h => h.date)), fresh = list.filter(h => !have.has(h.date));
+      if (!$('#err')) return;
+      if (!fresh.length) { $('#err').innerHTML = '<div class="good">มีวันหยุดจากปฏิทินครบแล้ว</div>'; return; }
+      const box = form_('holidays', `นำเข้าวันหยุดปี ${year + 543}`, `<div class="warn" style="font-size:14px;padding:10px 12px">จากปฏิทินวันหยุดไทยของ Google ไม่ใช่ประกาศทางการ ตรวจกับประกาศของโรงพยาบาลก่อน ปฏิทินนี้ไม่มีวันพืชมงคลและวันหยุดพิเศษที่ประกาศภายหลัง</div>
+        <div class="pick">${fresh.map((h, i) => `<label class="ck"><input type="checkbox" name="h${i}" ${h.off ? '' : 'checked'}><span>${day(h.date)} · ${esc(h.name)}</span></label>`).join('')}</div>`, x => ({ rows: fresh.filter((h, i) => x['h' + i]).map(h => ({ from: h.date, name: h.name, type: 'ราชการ' })) }));
+      box.querySelector('button.primary').textContent = 'นำเข้าที่เลือก';
+    }, err => { back(); if ($('#err')) $('#err').innerHTML = `<div class="err">${esc(err.message || err)}</div>`; });
+  };
+}
+const VIEWS = { gear: [gearView, bindGear], people: [peopleView, bindPeople], line: [lineView, bindLine], days: [daysView, bindDays] };
+
 /* หน้าต่างแก้ไขใช้ร่วมกันทุกแบบ */
 function form_(what, title, fields, shape, del) {
   const box = document.createElement('dialog');
-  box.innerHTML = `<form class="f"><h2 style="font-size:20px">${esc(title)}</h2>${fields}<label>ชื่อผู้บันทึก${whoField('by', dash.editors)}</label><div class="out" role="alert"></div>
+  box.innerHTML = `<form class="f"><h2 style="font-size:20px">${esc(title)}</h2>${fields}${recorder('by', dash.editors)}<div class="out" role="alert"></div>
     <div class="row2"><button type="button" class="no">ยกเลิก</button><button class="primary">บันทึก</button></div>${del ? `<button type="button" class="link del" style="color:var(--bad);text-align:center">${del[1]}</button>` : ''}</form>`;
   document.body.append(box);
   box.onclose = () => box.remove();
@@ -1069,10 +1272,10 @@ function form_(what, title, fields, shape, del) {
     save(what, shape(x));
   };
   const save = (kind, input) => {
-    const by = box.querySelector('#by').value.trim(), all = box.querySelectorAll('button');
+    const by = recorded(box), all = box.querySelectorAll('button');
     all.forEach(b => { b.disabled = true; });
     call('apiSave', pin, kind, input, by).then(c => {
-      manager = by; keep('localStorage', 'manager', by);
+      remember(by);
       box.close();
       if ($('#conf')) confList(c);
     }, err => { all.forEach(b => { b.disabled = false; }); box.querySelector('.out').innerHTML = `<div class="err">${esc(err.message || err)}</div>`; });
@@ -1114,7 +1317,10 @@ function renderQr(list) {
 
 function show(boot) {
   Object.assign(BOOT, boot);
-  if (BOOT.page !== 'check') return pin ? go('home') : renderLogin();
+  if (BOOT.page !== 'check') {
+    pin = pin || keyOf();
+    return pin ? go('home') : renderLogin();
+  }
   top_('teal', '<h1>เช็กอุปกรณ์</h1>');
   page('กำลังโหลด…');
   const sent = BOOT.data;

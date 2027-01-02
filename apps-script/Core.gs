@@ -168,12 +168,12 @@ function freqsFrom(v) {
 }
 function freqOf(m, item) { return m.freqs[item.id] || item.freq || m.freq || 'day'; }
 
-/* วันเช็กของรอบที่ห่างจากรอบปัจจุบัน step รอบ ถ้าตรงวันหยุดเลื่อนไปวันทำการถัดไป */
+/* วันเช็กของรอบที่ห่างจากรอบปัจจุบัน step รอบ ถ้าตรงวันหยุดเลื่อนไปวันทำการถัดไป หรือก่อนหน้าเมื่อ holidays.back */
 function roundAt(freq, m, date, holidays, step) {
   var d;
   if (freq === 'week') d = addDays(date, m.weekday - (new Date(date).getUTCDay() || 7) + 7 * step);
   else d = new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1 + step, 1)).toISOString().slice(0, 10);
-  for (var i = 0; i < 31 && !isOpen(d, holidays); i++) d = addDays(d, 1);
+  for (var i = 0; i < 31 && !isOpen(d, holidays); i++) d = addDays(d, holidays.back ? -1 : 1);
   return d;
 }
 function lastRound(freq, m, date, holidays) {
@@ -370,8 +370,9 @@ function isOpen(date, holidays) {
   return d > 0 && d < 6 && holidays.indexOf(date) < 0;
 }
 
+var ISO = /^\d{4}-\d\d-\d\d$/;
 function needDate(v) {
-  if (!/^\d{4}-\d\d-\d\d$/.test(v) || isNaN(Date.parse(v))) throw new Error('วันที่ไม่ถูกต้อง');
+  if (!ISO.test(v) || isNaN(Date.parse(v))) throw new Error('วันที่ไม่ถูกต้อง');
   return v;
 }
 
@@ -488,6 +489,7 @@ var SETTING_COLS = {
   Types: ['type', 'name', 'short', 'place', 'skippable', 'active'],
   Machines: ['id', 'type', 'no', 'name', 'active', 'asset', 'model', 'since', 'freq', 'weekday', 'freqs'],
   Checklist: ['type', 'id', 'name', 'pass', 'level', 'input', 'freq'],
+  Holidays: ['date', 'name', 'type'],
   Staff: ['name', 'role', 'fullName', 'initials', 'phone', 'email', 'rights', 'active']
 };
 
@@ -499,6 +501,8 @@ function svcSettings(store, now) {
   for (var d = month + '-01' < start ? start : month + '-01'; d <= now.date; d = addDays(d, 1)) if (isOpen(d, holidays)) workdays++;
   return {
     problems: cfg.problems,
+    holidays: store.getRaw('Holidays').filter(function (h) { return ISO.test(h.date); }),
+    rule: holidays.back ? 'prev' : 'next',
     staff: store.getRaw('Staff').filter(function (s) { return trim(s.name); }).map(function (s) {
       var out = {}, days = {}, times = {}, bad = 0;
       SETTING_COLS.Staff.forEach(function (k) { out[k] = s[k]; });
@@ -605,7 +609,8 @@ function svcSave(store, kind, input, by) {
   needRight(store, by, 'editors');
   var run = {
     machine: svcSaveMachine, type: svcSaveType, item: svcSaveItem, staff: svcSaveStaff,
-    'delete-machine': svcDeleteMachine, 'delete-item': svcDeleteItem, 'delete-staff': svcDeleteStaff
+    'delete-machine': svcDeleteMachine, 'delete-item': svcDeleteItem, 'delete-staff': svcDeleteStaff,
+    holidays: svcAddHolidays, 'delete-holidays': svcDropHolidays, 'holiday-rule': svcHolidayRule
   };
   if (!Object.prototype.hasOwnProperty.call(run, kind)) throw new Error('คำสั่งไม่ถูกต้อง');
   run[kind](store, input);
@@ -674,6 +679,89 @@ function svcDeleteStaff(store, input) {
   store.editRow('Staff', match, { name: '', fullName: '', initials: '', phone: '', email: '', rights: '', active: '' });
 }
 
+/* ---------- บัญชีส่วนตัวของทันตแพทย์และหัวหน้า ----------
+   บัญชี = ทุกคนที่ไม่ใช่ผู้ช่วย และผู้ช่วยที่ได้สิทธิ์งานซ่อมหรือตั้งค่า */
+function accountsOf(rows) {
+  return rows.filter(function (s) {
+    var r = rightsOf(s);
+    return trim(s.name) && !off(s.active) && (!isChecker(s.role) || r.indexOf('repair') >= 0 || r.indexOf('settings') >= 0);
+  });
+}
+/* หัวหน้า = ตำแหน่งมีคำว่า "หัวหน้า" และมีสิทธิ์ตั้งค่า ถ้ายังไม่มีใครเป็น ให้ทุกคนที่มีสิทธิ์ตั้งค่าทำแทน */
+function headsOf(rows) {
+  var editors = accountsOf(rows).filter(function (s) { return rightsOf(s).indexOf('settings') >= 0; });
+  var heads = editors.filter(function (s) { return trim(s.role).indexOf('หัวหน้า') >= 0; });
+  return (heads.length ? heads : editors).map(function (s) { return trim(s.name); });
+}
+
+/* สิ่งที่ผู้เข้าระบบทำได้ name = '' คือเข้าด้วย PIN ของฝ่าย, locked = ชื่อที่ตั้ง PIN ส่วนตัวแล้ว
+   PIN ของฝ่ายใช้แทนชื่อที่มี PIN ส่วนตัวไม่ได้ และตั้งค่าได้เฉพาะช่วงแรกที่ยังไม่มีหัวหน้าคนใดตั้ง PIN */
+function svcMe(store, name, locked) {
+  var rows = store.getRaw('Staff'), staff = staffFrom(rows), heads = headsOf(rows), has = function (list) { return list.indexOf(name) >= 0; };
+  if (name) {
+    if (!accountsOf(rows).some(function (s) { return trim(s.name) === name; })) return null;
+    return { name: name, first: false, repair: has(staff.viewers), settings: has(staff.editors), head: has(heads), viewers: [name], editors: [name] };
+  }
+  var free = staff.viewers.filter(function (n) { return locked.indexOf(n) < 0; }), first = !heads.some(function (n) { return locked.indexOf(n) >= 0; });
+  return { name: '', first: first, repair: !!free.length || !staff.viewers.length, settings: first, head: first, viewers: free, editors: first ? staff.editors : [] };
+}
+
+/* คืนชื่อผู้บันทึก บัญชีส่วนตัวใช้ชื่อบัญชีเสมอ ไม่เชื่อชื่อที่หน้าเว็บส่งมา */
+function svcAllow(me, right, by) {
+  if (!me[right]) throw new Error(me.name ? 'บัญชีนี้ไม่มีสิทธิ์ทำรายการนี้' : 'กรุณาเข้าสู่ระบบด้วยชื่อและรหัสส่วนตัวก่อน');
+  if (me.name) return me.name;
+  by = cleanText(by, 60);
+  if (!by) throw new Error('กรุณาระบุชื่อผู้บันทึก');
+  if (right === 'repair' && me.viewers.length && me.viewers.indexOf(by) < 0) throw new Error('"' + by + '" ไม่มีสิทธิ์บันทึกงานซ่อมด้วยรหัสของฝ่าย ถ้ามีรหัสส่วนตัวให้เข้าสู่ระบบด้วยรหัสนั้น');
+  return by;
+}
+
+/* ผู้มีสิทธิ์ตั้งค่าที่ไม่ใช่หัวหน้า แก้ข้อมูลของหัวหน้าหรือตั้งใครเป็นหัวหน้าไม่ได้ */
+function svcGuardHead(store, me, kind, input) {
+  if (me.head || (kind !== 'staff' && kind !== 'delete-staff')) return;
+  var heads = headsOf(store.getRaw('Staff')), old = trim((input.old || input).name);
+  if (heads.indexOf(old) >= 0 || String(input.role || '').indexOf('หัวหน้า') >= 0) throw new Error('แก้ข้อมูลหัวหน้าได้เฉพาะหัวหน้า');
+}
+
+/* ---------- วันหยุด ---------- */
+var HOLIDAY_TYPES = ['ราชการ', 'ของฝ่าย'];
+
+/* input.rows = [{ from, to, name, type }] เก็บวันละแถว วันที่มีอยู่แล้วข้าม */
+function svcAddHolidays(store, input) {
+  var have = store.getHolidays().slice(), add = [];
+  (input.rows || []).slice(0, 60).forEach(function (r) {
+    var from = needDate(String(r.from)), to = needDate(String(r.to || r.from)), name = cleanText(r.name, 100);
+    if (!name) throw new Error('กรุณาใส่ชื่อวันหยุด');
+    if (to < from) throw new Error('วันสุดท้ายต้องไม่ก่อนวันแรก');
+    if (addDays(from, 60) < to) throw new Error('เพิ่มได้ครั้งละไม่เกิน 60 วัน');
+    for (var d = from; d <= to; d = addDays(d, 1)) {
+      if (have.indexOf(d) >= 0) continue;
+      have.push(d);
+      add.push({ date: d, name: name, type: HOLIDAY_TYPES.indexOf(r.type) >= 0 ? r.type : HOLIDAY_TYPES[0] });
+    }
+  });
+  if (!add.length) throw new Error('มีวันหยุดนี้อยู่แล้ว');
+  store.addRows('Holidays', add);
+}
+function svcDropHolidays(store, input) {
+  var dates = input.dates || [];
+  store.dropRows('Holidays', function (h) { return dates.indexOf(h.date) >= 0; });
+}
+function svcHolidayRule(store, input) { store.setRule(input.rule === 'prev' ? 'prev' : 'next'); }
+
+/* อ่านปฏิทินวันหยุดไทยของ Google (iCal) เอาเฉพาะวันหยุดนักขัตฤกษ์ที่ตรงวันจันทร์-ศุกร์
+   วันแรงงานไม่ใช่วันหยุดราชการ จึงตั้ง off ไว้ให้ผู้ใช้เลือกเอง */
+function holidaysFromIcs(ics, year) {
+  return String(ics).replace(/\r?\n[ \t]/g, '').split('BEGIN:VEVENT').slice(1).map(function (e) {
+    var at = /^DTSTART[^:\n]*:(\d{4})(\d\d)(\d\d)/m.exec(e) || [], name = (/^SUMMARY[^:\n]*:(.*)$/m.exec(e) || [])[1] || '';
+    return {
+      date: at.slice(1).join('-'), public: /^DESCRIPTION[^:\n]*:\s*วันหยุด/m.test(e),
+      name: cleanText(name.replace(/\\([,;\\])/g, '$1').replace(/\u200b/g, ''), 100), off: name.indexOf('แรงงาน') >= 0
+    };
+  }).filter(function (h) { return h.public && h.name && h.date.slice(0, 4) === String(year) && isOpen(h.date, []); })
+    .sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+}
+
 function keepEditor(before, after) {
   if (staffFrom(before).editors.length && !staffFrom(after).editors.length) throw new Error('ต้องเหลือผู้ที่เปิดใช้งานและมีสิทธิ์ตั้งค่าอย่างน้อย 1 คน');
 }
@@ -702,7 +790,7 @@ function isChecker(role) { return !trim(role) || trim(role).indexOf('ผู้�
 
 /* สิทธิ์รายคน ช่อง rights: ว่าง = ตามตำแหน่ง, - = ไม่มีสิทธิ์ใด
    check = เช็กอุปกรณ์, repair = เลื่อนขั้นงานซ่อม, settings = ตั้งค่า, email = รับแจ้งทางอีเมล
-   ทุกคนใช้ PIN เดียวกัน ระบบจึงดูสิทธิ์จากชื่อที่เลือก ไม่ใช่การยืนยันตัวตน */
+   ทันตแพทย์และหัวหน้าเข้าด้วย PIN ส่วนตัว (svcMe) ส่วนผู้ช่วยใช้ PIN ของฝ่ายร่วมกัน ชื่อผู้เช็กจึงไม่ใช่การยืนยันตัวตน */
 var RIGHTS = ['check', 'repair', 'settings', 'email'];
 var EMAIL = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
 
@@ -799,14 +887,26 @@ function svcDashboard(store, now) {
   }
 }
 
-function svcTicket(store, id, action, by, now) {
+/* เลื่อนขั้นงานซ่อม x = { date, repairer, note } วันที่ย้อนหลังได้แต่ไม่ก่อนวันแจ้งหรือวันส่งซ่อม คืนเรื่องที่แก้แล้ว */
+function svcTicket(store, id, action, x, by, now) {
   by = cleanText(by, 60);
   needRight(store, by, 'viewers');
-  var t = store.getTickets().filter(function (x) { return x.id === id; })[0];
+  var t = store.getTickets().filter(function (r) { return r.id === id; })[0];
   if (!t || t.status === 'done') throw new Error('เรื่องนี้ปิดไปแล้ว กรุณาโหลดหน้าใหม่');
-  if (action === 'sent') store.updateTicket(id, { status: 'sent', sentAt: now.date + ' ' + now.time + ' ' + by });
-  else if (action === 'done') store.updateTicket(id, { status: 'done', closedAt: now.date + ' ' + now.time, closedBy: by });
-  else throw new Error('คำสั่งไม่ถูกต้อง');
+  if (action !== 'done' && (action !== 'sent' || t.status === 'sent')) throw new Error('คำสั่งไม่ถูกต้อง กรุณาโหลดหน้าใหม่');
+  x = x || {};
+  var date = needDate(String(x.date || now.date)), repairer = cleanText(x.repairer, 100), note = cleanText(x.note, 300);
+  var first = (t.status === 'sent' ? t.sentAt : t.openedAt).slice(0, 10);
+  if (date > now.date) throw new Error('วันที่ต้องไม่เกินวันนี้');
+  if (date < first) throw new Error(t.status === 'sent' ? 'วันที่ซ่อมเสร็จต้องไม่ก่อนวันส่งซ่อม' : 'วันที่ต้องไม่ก่อนวันที่แจ้ง');
+  if (action === 'sent' && !repairer) throw new Error('กรุณาใส่ผู้รับซ่อม');
+  /* บันทึกย้อนหลังไม่รู้เวลาจริง จึงไม่ใส่เวลา */
+  var at = date + ' ' + (date === now.date ? now.time : '--:--'), patch;
+  if (action === 'sent') patch = { status: 'sent', sentAt: at + ' ' + by, repairer: repairer, details: note };
+  else patch = { status: 'done', closedAt: at, closedBy: by, repairer: repairer, result: note };
+  store.updateTicket(id, patch);
+  for (var k in patch) t[k] = patch[k];
+  return t;
 }
 
 function svcBaseline(store, machine, value, by, now) {

@@ -7,7 +7,7 @@
     return { date, time: `${pad(d.getHours())}:${pad(d.getMinutes())}`, stamp: String(d.getTime()) };
   };
   const copy = rows => rows.map(r => r.slice());
-  let raw = { Types: copy(DEFAULT_TYPES), Machines: copy(DEFAULT_MACHINES), Checklist: copy(DEFAULT_CHECKLIST), Staff: [] };
+  let raw = { Types: copy(DEFAULT_TYPES), Machines: copy(DEFAULT_MACHINES), Checklist: copy(DEFAULT_CHECKLIST), Staff: [], Holidays: [] };
   let list, cfg;
   const reload = () => { list = checklistFromRows(raw.Checklist); cfg = configFrom(raw.Types, raw.Machines, list); };
   reload();
@@ -26,7 +26,8 @@
   const seed = () => {
     const t = now().date;
     const back = n => { const d = new Date(t + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
-    const db = { checks: [], details: [], tickets: [], bases: [1, 2, 3, 4, 5, 6, 7, 8].map(n => ({ machine: 'L' + n, value: 1000, date: t, by: 'หัวหน้าสมมติ' })) };
+    raw.Holidays = [['13', 'วันสงกรานต์', 'ราชการ'], ['14', 'วันสงกรานต์', 'ราชการ'], ['15', 'วันสงกรานต์', 'ราชการ'], ['30', 'ตัวอย่าง: งานประจำปี', 'ของฝ่าย']].map(([d, n, k]) => [t.slice(0, 4) + '-04-' + d, n, k]);
+    const db = { pins: { 'หัวหน้าสมมติ': '123456', 'ทันตแพทย์สมมติ ก': '123456' }, line: { emails: 'head@example.com', stop: true, repair: true, step: false, time: '09:15', test: '' }, checks: [], details: [], tickets: [], bases: [1, 2, 3, 4, 5, 6, 7, 8].map(n => ({ machine: 'L' + n, value: 1000, date: t, by: 'หัวหน้าสมมติ' })) };
     const bad = { U2: ['U07', 'ดูดแรงสูงเบามาก'], L5: ['L03', 'ปลายแท่งร้าว'], U7: ['U10', 'โคมไฟติด ๆ ดับ ๆ'] };
     const round = lastRound('month', {}, t, []);
     const check = (date, loc, s, time) => machinesFor(cfg, loc).forEach(m => {
@@ -49,14 +50,17 @@
     add('U2', 'U07', 'ดูดแรงสูงเบามาก', 'open', staff[1]);
     add('L5', 'L03', 'ปลายแท่งร้าว', 'sent', staff[3]);
     add('U7', 'U10', 'โคมไฟติด ๆ ดับ ๆ', 'open', staff[0]);
+    Object.assign(db.tickets[1], { repairer: 'ช่างซ่อมบำรุง (สมมติ)', details: 'ส่งเปลี่ยนปลายแท่งนำแสง' });
+    db.tickets.push({ ...db.tickets[2], id: 'seed-done', machine: 'U8', text: 'ไฟส่องปาก', note: 'ไฟไม่ติด', openedAt: t + ' 08:05', status: 'done', closedAt: t + ' 08:50', closedBy: 'ทันตแพทย์สมมติ ก', repairer: 'ช่างซ่อมบำรุง (สมมติ)', result: 'เปลี่ยนหลอดไฟส่องปาก' });
     return db;
   };
   let db;
-  try { db = JSON.parse(sessionStorage.getItem('demo-db11')); } catch (e) {}
+  try { db = JSON.parse(sessionStorage.getItem('demo-db12')); } catch (e) {}
   if (!db || db.day !== now().date) { db = seed(); db.day = now().date; }
-  if (db.raw) { raw = db.raw; reload(); }
+  if (!db.raw) db.raw = raw;
+  { raw = db.raw; reload(); }
   window.demoAddExample = () => { addExample(); db.raw = raw; persist(); };
-  const persist = () => { try { sessionStorage.setItem('demo-db11', JSON.stringify(db)); } catch (e) {} };
+  const persist = () => { try { sessionStorage.setItem('demo-db12', JSON.stringify(db)); } catch (e) {} };
   const store = {
     getConfig: () => cfg,
     getChecklist: () => list,
@@ -64,7 +68,10 @@
     getSettings: () => ({ min: 400, drop: 20 }),
     getBaselines: () => db.bases,
     addBaseline: r => db.bases.push(r),
-    getHolidays: () => [],
+    getHolidays: () => { const out = raw.Holidays.map(r => r[0]); out.back = db.rule === 'prev'; return out; },
+    setRule: rule => { db.rule = rule; },
+    addRows: (name, rows) => rows.forEach(r => store.addRow(name, r)),
+    dropRows: (name, match) => { const keep = store.getRaw(name).map(r => !match(r)); raw[name] = raw[name].filter((r, i) => keep[i]); db.raw = raw; reload(); },
     getDetails: (from, to) => db.details.filter(d => d.date >= from && d.date <= to),
     getRaw: name => raw[name].map(r => Object.fromEntries(SETTING_COLS[name].map((k, i) => [k, r[i] ?? '']))),
     addRow: (name, row) => { raw[name].push(SETTING_COLS[name].map(k => row[k] ?? '')); db.raw = raw; reload(); },
@@ -92,20 +99,55 @@
       return out;
     },
     apiPhoto: (pin, id) => db.tickets.find(t => t.id === id).photo,
-    apiDashboard: pin => { if (pin !== '1234') throw new Error('PIN ไม่ถูกต้อง (หน้าทดลองใช้ 1234)'); return svcDashboard(store, now()); },
-    apiStart: pin => { const t = now().date; return { dash: api.apiDashboard(pin), hist: svcHistory(store, addDays(t, -6), t, now()), conf: api.apiSettings() }; },
-    apiHistory: (pin, from, to) => svcHistory(store, from, to, now()),
-    apiHistoryDetail: (pin, date, time, machine, by) => itemsOf(db.details, { date, time, machine, by }),
-    apiReport: (pin, kind, period, machine) => svcReport(store, kind, period, machine, now()),
-    apiSettings: () => ({ ...svcSettings(store, now()), qr: qr(), line: false, emails: 0, demo: true }),
-    apiWarm: () => {},
-    apiSave: (pin, kind, input, by) => {
-      svcSave(store, kind, input, by);
-      return api.apiSettings();
+    apiNames: () => accountsOf(store.getRaw('Staff')).map(s => s.name),
+    apiLogin: (name, pin) => {
+      if (!db.pins[name]) throw new Error('ชื่อนี้ยังไม่ได้ตั้ง PIN ส่วนตัว ให้หัวหน้าตั้งในหน้าตั้งค่ารายคน');
+      if (db.pins[name] !== pin) throw new Error('PIN ไม่ถูกต้อง (หน้าทดลองใช้ 123456)');
+      const key = ['demo', encodeURIComponent(name).replace(/\./g, ''), '1'].join('.');
+      return { ...api.apiStart(key), key };
     },
-    apiTicket: (pin, id, action, by) => { svcTicket(store, id, action, by, now()); return svcDashboard(store, now()); },
-    apiBaseline: (pin, machine, value, by) => { svcBaseline(store, machine, value, by, now()); return svcDashboard(store, now()); }
+    apiDashboard: key => board(me(key)),
+    apiStart: key => { const t = now().date, m = me(key); return { dash: board(m), hist: svcHistory(store, addDays(t, -6), t, now()), conf: m.settings ? settings(m) : null }; },
+    apiHistory: (key, from, to) => svcHistory(store, from, to, now()),
+    apiHistoryDetail: (key, date, time, machine, by) => itemsOf(db.details, { date, time, machine, by }),
+    apiReport: (key, kind, period, machine) => svcReport(store, kind, period, machine, now()),
+    apiSettings: key => settings(me(key)),
+    apiSave: (key, kind, input, by) => {
+      const m = me(key);
+      by = svcAllow(m, kind === 'pin' ? 'head' : 'settings', by);
+      if (kind === 'pin') {
+        if (!/^\d{6,12}$/.test(input.pin)) throw new Error('PIN ส่วนตัวต้องเป็นตัวเลข 6-12 หลัก');
+        db.pins[input.name] = input.pin;
+      } else {
+        svcGuardHead(store, m, kind, input);
+        svcSave(store, kind, input, by);
+        if (kind === 'delete-staff') delete db.pins[input.name];
+        if (kind === 'staff' && input.old && input.name && db.pins[input.old.name]) { const p = db.pins[input.old.name]; delete db.pins[input.old.name]; db.pins[cleanText(input.name, 60)] = p; }
+      }
+      const again = m.name && input.old && input.old.name === m.name && input.name ? { ...m, name: cleanText(input.name, 60) } : null;
+      const out = settings(again || me(key));
+      if (again) out.key = ['demo', encodeURIComponent(again.name).replace(/\./g, ''), '1'].join('.');
+      return out;
+    },
+    apiTicket: (key, id, action, x) => { const m = me(key); svcTicket(store, id, action, x, svcAllow(m, 'repair', x.by), now()); return board(m); },
+    apiBaseline: (key, machine, value, by) => { const m = me(key); svcBaseline(store, machine, value, svcAllow(m, 'settings', by), now()); return board(m); },
+    /* LINE ในหน้าทดลองเป็นค่าสมมติทั้งหมด ไม่เก็บ token ที่พิมพ์ และไม่ส่งข้อความ */
+    apiLine: key => { svcAllow(me(key), 'head', 'x'); return line(); },
+    apiLineSave: (key, x) => { svcAllow(me(key), 'head', 'x'); ['emails', 'stop', 'repair', 'step', 'time'].forEach(k => { db.line[k] = x[k]; }); return line(); },
+    apiLineTest: key => { svcAllow(me(key), 'head', 'x'); db.line.test = `${now().date} ${now().time} หน้าทดลองไม่ส่งข้อความจริง`; return line(); },
+    apiHolidayList: (key, year) => { const list = SAMPLE.filter(h => h.date.startsWith(year)); if (!list.length) throw new Error('หน้าทดลองมีตัวอย่างเฉพาะปี 2570'); return list; }
   };
+  const line = () => ({ ...db.line, demo: true, ok: true, token: true, group: 'demo1', groups: [{ id: 'demo1', name: 'กลุ่มสมมติ', count: 13 }], more: staffFrom(store.getRaw('Staff')).emails.length, times: ['09:00', '09:15', '09:30', '10:00', 'off'], used: 46, limit: 300, count: 13 });
+  /* ตัวอย่างจากปฏิทินวันหยุดไทยของ Google ปี 2570 ระบบจริงดึงใหม่ทุกครั้ง */
+  const SAMPLE = [['01-01', 'วันขึ้นปีใหม่'], ['02-22', 'วันหยุดชดเชยวันมาฆบูชา'], ['04-06', 'วันจักรี'], ['04-13', 'วันสงกรานต์'], ['04-14', 'วันสงกรานต์'], ['04-15', 'วันสงกรานต์'], ['05-03', 'วันหยุดชดเชยวันแรงงานแห่งชาติ', true], ['05-04', 'วันฉัตรมงคล'], ['05-20', 'วันวิสาขบูชา'], ['07-19', 'วันหยุดชดเชยวันอาสาฬหบูชา'], ['10-13', 'วันนวมินทรมหาราช'], ['10-25', 'วันหยุดชดเชยวันปิยมหาราช'], ['12-10', 'วันรัฐธรรมนูญ'], ['12-31', 'วันสิ้นปี']].map(([d, name, off]) => ({ date: '2027-' + d, name, off: !!off }));
+  const me = key => {
+    const part = String(key).split('.');
+    if (part.length === 3) { const m = svcMe(store, decodeURIComponent(part[1]), []); if (m) return m; throw new Error('หมดเวลาเข้าระบบ กรุณาใส่ PIN อีกครั้ง'); }
+    if (key !== '1234') throw new Error('PIN ไม่ถูกต้อง (หน้าทดลองใช้ 1234)');
+    return svcMe(store, '', Object.keys(db.pins));
+  };
+  const board = m => ({ ...svcDashboard(store, now()), me: m, viewers: m.viewers, editors: m.editors });
+  const settings = m => { const c = svcSettings(store, now()); c.staff.forEach(s => { s.pin = !!db.pins[s.name]; }); return { ...c, qr: qr(), me: m }; };
   const qr = () => locations(cfg).map(loc => ({ title: locTitle(cfg, loc), url: 'https://example.invalid/demo?loc=' + loc }));
   window.demoBackend = (name, ...args) => new Promise((res, rej) => setTimeout(() => {
     try { const out = api[name](...JSON.parse(JSON.stringify(args))); persist(); res(out); } catch (e) { rej(e); }

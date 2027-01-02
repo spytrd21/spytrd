@@ -8,10 +8,10 @@ var SHEETS = {
   Checks: ['date', 'time', 'loc', 'machine', 'by', 'result', 'fails', 'light', 'passed', 'total'],
   History: ['date', 'time', 'loc', 'machine', 'machineName', 'item', 'itemName', 'result', 'note', 'by'],
   Baseline: ['machine', 'value', 'date', 'by'],
-  Tickets: ['id', 'machine', 'item', 'text', 'level', 'note', 'openedAt', 'openedBy', 'status', 'sentAt', 'closedAt', 'closedBy', 'notified', 'photo'],
+  Tickets: ['id', 'machine', 'item', 'text', 'level', 'note', 'openedAt', 'openedBy', 'status', 'sentAt', 'closedAt', 'closedBy', 'notified', 'photo', 'repairer', 'details', 'result'],
   Checklist: ['type', 'id', 'name', 'pass', 'level', 'input', 'freq'],
   Staff: ['name', 'role', 'fullName', 'initials', 'phone', 'email', 'rights', 'active'],
-  Holidays: ['date'],
+  Holidays: ['date', 'name', 'type'],
   Log: ['time', 'message']
 };
 
@@ -169,9 +169,21 @@ function store_(fresh) {
     getSeen: function (date) {
       return cached_('seen' + date, 3600, function () { return lastSeen(details_(addDays(date, -70), addDays(date, -1))); });
     },
-    getHolidays: function () { return get('Holidays').map(function (h) { return h.date; }); },
+    /* back = รอบเช็กที่ตรงวันหยุดเลื่อนมาวันทำการก่อนหน้า ไม่ใส่ = เลื่อนไปวันถัดไป */
+    getHolidays: function () {
+      var out = get('Holidays').map(function (h) { return h.date; });
+      out.back = prop_('HOLIDAY_RULE') === 'prev';
+      return out;
+    },
+    setRule: function (rule) { setProp_('HOLIDAY_RULE', rule); },
     getRaw: get,
     addRow: function (name, row) { append_(name, [row]); wrote(name); },
+    addRows: function (name, rows) { append_(name, rows); wrote(name); },
+    dropRows: function (name, match) {
+      var s = sheet_(name);
+      read_(name).map(function (r, i) { return match(r) ? i + 2 : 0; }).filter(Boolean).reverse().forEach(function (n) { s.deleteRow(n); });
+      wrote(name);
+    },
     editRow: function (name, match, patch) { update_(name, match, patch); wrote(name); }
   };
   return store;
@@ -216,6 +228,73 @@ function requirePin_(pin) {
   }
 }
 
+/* ---------- บัญชีส่วนตัว ----------
+   PINS ในคุณสมบัติของสคริปต์ = { ชื่อ: { id, hash } } ไม่เก็บ PIN จริง และไม่ส่ง hash ออกไปหน้าเว็บ
+   กุญแจเข้าระบบ = id.หมดอายุ.ลายเซ็น ตั้ง PIN ใหม่แล้ว id เปลี่ยน ทุกเครื่องที่เคยเข้าไว้จึงต้องเข้าใหม่ */
+function pins_() { return JSON.parse(prop_('PINS') || '{}'); }
+function sign_(text) {
+  return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(text, prop_('SESSION_KEY'))).slice(0, 40);
+}
+function key_(id, until) { return id + '.' + until + '.' + sign_('key:' + id + '.' + until); }
+
+function setPin_(store, name, pin) {
+  var pins = pins_(), names = accountsOf(store.getRaw('Staff')).map(function (s) { return trim(s.name); });
+  if (names.indexOf(name) < 0) throw new Error('ไม่พบบัญชีนี้ กรุณาบันทึกผู้ใช้งานและเปิดใช้งานก่อน');
+  if (!/^\d{6,12}$/.test(pin)) throw new Error('PIN ส่วนตัวต้องเป็นตัวเลข 6-12 หลัก');
+  if (/^(\d)\1+$/.test(pin) || '01234567890123'.indexOf(pin) >= 0 || pin === prop_('PIN')) throw new Error('PIN นี้เดาง่ายเกินไป หรือซ้ำกับ PIN ของฝ่าย');
+  if (!prop_('SESSION_KEY')) setProp_('SESSION_KEY', Utilities.getUuid() + Utilities.getUuid());
+  var id = Utilities.getUuid().replace(/-/g, '');
+  /* ชื่อที่ไม่อยู่ในรายชื่อแล้วเอาออก คนใหม่ชื่อซ้ำจะได้ไม่ใช้ PIN ของคนเดิม */
+  Object.keys(pins).forEach(function (n) { if (!store.getRaw('Staff').some(function (s) { return trim(s.name) === n; })) delete pins[n]; });
+  pins[name] = { id: id, hash: sign_('pin:' + id + ':' + pin) };
+  setProp_('PINS', JSON.stringify(pins));
+  CacheService.getScriptCache().put('fail:' + name, '0', 1);
+  return id;
+}
+
+/* เปลี่ยนชื่อที่แสดงให้ PIN ตามไปด้วย to = '' คือลบผู้ใช้งาน */
+function movePin_(from, to) {
+  var pins = pins_(), mine = pins[from];
+  if (!mine || from === to) return;
+  delete pins[from];
+  if (to) pins[to] = mine;
+  setProp_('PINS', JSON.stringify(pins));
+}
+
+/* key = PIN ของฝ่าย หรือกุญแจเข้าระบบส่วนตัว คืนสิทธิ์ของผู้เรียก ทุกฟังก์ชัน api ที่ต้องเข้าระบบเรียกตัวนี้ก่อน */
+function me_(store, key) {
+  key = String(key || '');
+  var part = key.split('.'), pins = pins_();
+  if (part.length !== 3) {
+    requirePin_(key);
+    return svcMe(store, '', Object.keys(pins));
+  }
+  var name = prop_('SESSION_KEY') && key === key_(part[0], part[1]) && Number(part[1]) > Date.now() && Object.keys(pins).filter(function (n) { return pins[n].id === part[0]; })[0];
+  var me = name && svcMe(store, name, []);
+  if (!me) throw new Error('หมดเวลาเข้าระบบ กรุณาใส่ PIN อีกครั้ง');
+  return me;
+}
+
+/* รายชื่อให้เลือกในหน้าเข้าสู่ระบบ เรียกได้โดยไม่ต้องมี PIN จึงส่งเฉพาะชื่อที่แสดง และได้อุ่นแคชไปด้วย */
+function apiNames() { return accountsOf(store_().getRaw('Staff')).map(function (s) { return trim(s.name); }); }
+
+function apiLogin(name, pin, remember) {
+  name = trim(name).slice(0, 100);
+  var cache = CacheService.getScriptCache(), slot = 'fail:' + name, fails = Number(cache.get(slot) || 0), mine = pins_()[name], store = store_();
+  if (fails >= 10) throw new Error('ใส่ PIN ผิดหลายครั้ง กรุณารอ 10 นาที');
+  if (!mine) throw new Error(svcMe(store, '', Object.keys(pins_())).first ? 'ยังไม่มีใครตั้ง PIN ส่วนตัว ครั้งแรกให้เข้าด้วย PIN ของฝ่าย แล้วตั้งที่ ตั้งค่า > ผู้ใช้งาน' : 'ชื่อนี้ยังไม่ได้ตั้ง PIN ส่วนตัว ให้หัวหน้าตั้งในหน้าตั้งค่ารายคน');
+  if (sign_('pin:' + mine.id + ':' + pin) !== mine.hash) {
+    cache.put(slot, String(fails + 1), 600);
+    throw new Error('PIN ไม่ถูกต้อง');
+  }
+  cache.put(slot, '0', 1);
+  var me = svcMe(store, name, []);
+  if (!me) throw new Error('บัญชีนี้ถูกปิดใช้งาน');
+  var out = start_(store, me);
+  out.key = key_(mine.id, Date.now() + (remember ? 30 * 24 : 12) * 3600000);
+  return out;
+}
+
 function doGet(e) {
   var p = (e && e.parameter) || {};
   var boot = p.loc ? { page: 'check', loc: p.loc, k: p.k || '' } : { page: 'dash' };
@@ -228,9 +307,6 @@ function doGet(e) {
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
-/* อุ่นแคชระหว่างที่ผู้ใช้พิมพ์ PIN ไม่คืนข้อมูลใด */
-function apiWarm() { config_(); }
-
 function apiCheckData(loc, k) {
   requireKey_(k);
   return svcCheckData(store_(), String(loc), now_());
@@ -242,8 +318,9 @@ function apiSubmit(loc, k, payload) {
   savePhotos_(result.photos);
   delete result.photos;
   if (result.added.some(function (t) { return t.level === 'stop'; })) {
+    if (!on_('N_STOP', true)) result.notified = 'off';
     /* บันทึกสำเร็จแล้ว ถ้าแจ้งเตือนพลาดต้องไม่ทำให้ผู้ช่วยเห็นว่าบันทึกไม่ได้ */
-    try {
+    else try {
       result.notified = notify_('urgent', '🦷 พบเครื่องห้ามใช้: ' + result.title, result.added, []);
     } catch (err) {
       log_('แจ้งเตือนด่วนไม่สำเร็จ: ' + err.message);
@@ -274,92 +351,125 @@ function savePhotos_(photos) {
   });
 }
 
-function apiPhoto(pin, ticketId) {
-  requirePin_(pin);
+function apiPhoto(key, ticketId) {
+  me_(store_(), key);
   var t = read_('Tickets').filter(function (x) { return x.id === ticketId; })[0];
   if (!t || !t.photo) throw new Error('ไม่มีรูป');
   var blob = DriveApp.getFileById(t.photo).getBlob();
   return 'data:image/jpeg;base64,' + Utilities.base64Encode(blob.getBytes());
 }
 
-function apiDashboard(pin) {
-  requirePin_(pin);
-  return board_(store_());
+function apiDashboard(key) {
+  var store = store_();
+  return board_(store, me_(store, key));
 }
 
 /* เปิดครั้งแรกส่งหน้าหลัก ประวัติ 7 วัน และตั้งค่าไปพร้อมกัน ใช้ข้อมูลที่อ่านชุดเดียว */
-function apiStart(pin) {
-  requirePin_(pin);
-  var store = store_(), now = now_();
-  return { dash: board_(store), hist: svcHistory(store, addDays(now.date, -6), now.date, now), conf: settings_(store) };
+function apiStart(key) {
+  var store = store_();
+  return start_(store, me_(store, key));
+}
+function start_(store, me) {
+  var now = now_();
+  return { dash: board_(store, me), hist: svcHistory(store, addDays(now.date, -6), now.date, now), conf: me.settings ? settings_(store, me) : null };
 }
 
-/* ผู้ที่มี PIN เปิดหน้าเช็กจากหน้าหลักได้ จึงได้กุญแจลิงก์เดียวกับใน QR */
-function board_(store) {
+/* ผู้ที่เข้าระบบแล้วเปิดหน้าเช็กจากหน้าหลักได้ จึงได้กุญแจลิงก์เดียวกับใน QR */
+function board_(store, me) {
   var d = svcDashboard(store, now_());
   d.key = prop_('CHECK_KEY');
+  d.me = me; d.viewers = me.viewers; d.editors = me.editors;
   return d;
 }
 
-function apiHistory(pin, from, to) {
-  requirePin_(pin);
-  return svcHistory(store_(), String(from), String(to), now_());
+function apiHistory(key, from, to) {
+  var store = store_();
+  me_(store, key);
+  return svcHistory(store, String(from), String(to), now_());
 }
 
-function apiHistoryDetail(pin, date, time, machine, by) {
-  requirePin_(pin);
+function apiHistoryDetail(key, date, time, machine, by) {
+  me_(store_(), key);
   return itemsOf(details_(needDate(String(date)), String(date)), { date: String(date), time: String(time), machine: String(machine), by: String(by) });
 }
 
-function apiReport(pin, kind, period, machine) {
-  requirePin_(pin);
-  return svcReport(store_(), String(kind), String(period), String(machine || ''), now_());
+function apiReport(key, kind, period, machine) {
+  var store = store_();
+  me_(store, key);
+  return svcReport(store, String(kind), String(period), String(machine || ''), now_());
 }
 
-function settings_(store) {
-  store = store || store_();
-  var out = svcSettings(store, now_());
+function settings_(store, me) {
+  var out = svcSettings(store, now_()), pins = pins_();
+  out.staff.forEach(function (s) { s.pin = !!pins[trim(s.name)]; });
   out.qr = qr_(store.getConfig());
-  out.line = !!(prop_('LINE_TOKEN') && prop_('GROUP_ID'));
-  out.emails = emails_().length;
+  out.me = me;
   return out;
 }
 
-function apiSettings(pin) {
-  requirePin_(pin);
-  return settings_();
+/* มีเบอร์โทรและอีเมล จึงส่งให้เฉพาะผู้มีสิทธิ์ตั้งค่า */
+function apiSettings(key) {
+  var store = store_(), me = me_(store, key);
+  if (!me.settings) throw new Error('บัญชีนี้ไม่มีสิทธิ์ตั้งค่า');
+  return settings_(store, me);
 }
 
 /* ทุกการแก้ไขบันทึกชื่อผู้แก้ในแท็บ Log */
-function apiSave(pin, kind, input, by) {
-  requirePin_(pin);
-  by = cleanText(by, 60);
-  if (!by) throw new Error('กรุณาระบุชื่อผู้บันทึก');
+function apiSave(key, kind, input, by) {
+  kind = String(kind);
+  var me = me_(store_(), key), head = kind === 'pin';
+  by = svcAllow(me, head ? 'head' : 'settings', by);
   return locked_(function () {
-    var store = store_(true);
-    svcSave(store, String(kind), input, by);
-    /* ไม่บันทึกเบอร์โทรและอีเมลลง Log */
-    log_('ตั้งค่า: ' + by + ' แก้ ' + kind + ' ' + cleanText([input.type, input.id, input.name || (input.newType && input.newType.name) || (input.old && input.old.name)].filter(Boolean).join(' '), 200));
-    return settings_(store);
+    var store = store_(true), fresh = '', name = trim(input.name);
+    if (head) {
+      var id = setPin_(store, name, String(input.pin));
+      if (name === me.name) fresh = key_(id, key.split('.')[1]);
+    } else {
+      svcGuardHead(store, me, kind, input);
+      svcSave(store, kind, input, by);
+      if (kind === 'staff' && input.old) movePin_(trim(input.old.name), cleanText(input.name === undefined ? input.old.name : input.name, 60));
+      if (kind === 'delete-staff') movePin_(name, '');
+    }
+    /* ไม่บันทึกเบอร์โทร อีเมล และ PIN ลง Log */
+    log_('ตั้งค่า: ' + by + ' แก้ ' + kind + ' ' + cleanText([input.type, input.id, input.rule, input.name || (input.newType && input.newType.name) || (input.old && input.old.name) || (input.dates || []).join(' ') || (input.rows || []).map(function (r) { return r.from + ' ' + r.name; }).join(', ')].filter(Boolean).join(' '), 200));
+    /* ชื่อหรือสิทธิ์ของผู้แก้อาจเพิ่งเปลี่ยน จึงอ่านใหม่ me = null คือต้องเข้าระบบใหม่ */
+    var out = settings_(store, null);
+    try { out.me = me_(store, fresh || key); } catch (e) { /* ปิดหรือลบบัญชีตัวเอง */ }
+    if (fresh) out.key = fresh;
+    return out;
   });
 }
 
-function apiTicket(pin, id, action, by) {
-  requirePin_(pin);
-  return locked_(function () {
+function apiTicket(key, id, action, x) {
+  x = x || {};
+  var me = me_(store_(), key), by = svcAllow(me, 'repair', x.by), t;
+  var out = locked_(function () {
     var store = store_();
-    svcTicket(store, String(id), String(action), by, now_());
-    return board_(store);
+    t = svcTicket(store, String(id), String(action), x, by, now_());
+    return board_(store, me);
   });
+  if (on_('N_STEP', false)) try { tellStep_(t, by); } catch (e) { log_('แจ้งการเลื่อนขั้นไม่สำเร็จ: ' + e.message); }
+  return out;
 }
 
-function apiBaseline(pin, machine, value, by) {
-  requirePin_(pin);
+function apiBaseline(key, machine, value, by) {
+  var me = me_(store_(), key);
+  by = svcAllow(me, 'settings', by);
   return locked_(function () {
     var store = store_();
     svcBaseline(store, String(machine), value, by, now_());
-    return board_(store);
+    return board_(store, me);
   });
+}
+
+/* ปฏิทินสาธารณะของ Google อ่านอย่างเดียว ส่งกลับให้ผู้ใช้เลือกก่อน ยังไม่บันทึก */
+function apiHolidayList(key, year) {
+  var store = store_();
+  svcAllow(me_(store, key), 'settings', 'x');
+  var r = UrlFetchApp.fetch('https://calendar.google.com/calendar/ical/th.th%23holiday%40group.v.calendar.google.com/public/basic.ics', { muteHttpExceptions: true });
+  var list = r.getResponseCode() === 200 ? holidaysFromIcs(r.getContentText(), Number(year)) : [];
+  if (!list.length) throw new Error('ดึงวันหยุดปีนี้จากปฏิทิน Google ไม่ได้ กรุณาเพิ่มเอง');
+  return list;
 }
 
 function qr_(cfg) {

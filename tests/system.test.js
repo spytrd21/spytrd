@@ -4,6 +4,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const crypto = require('crypto');
 
 function world(opts = {}) {
   const sheets = {}, props = {}, sent = { line: [], mail: [] }, cache = {};
@@ -16,6 +17,7 @@ function world(opts = {}) {
       getMaxRows: () => 1000,
       getDataRange: () => ({ getValues: () => rows.map(r => r.slice()) }),
       setFrozenRows() {},
+      deleteRow: n => rows.splice(n - 1, 1),
       getRange(r, c, nr = 1, nc = 1) {
         const range = {
           setNumberFormat: () => range,
@@ -56,12 +58,14 @@ function world(opts = {}) {
       base64Decode: x => Buffer.from(x, 'base64'),
       base64Encode: x => Buffer.from(x).toString('base64'),
       newBlob: bytes => bytes,
+      computeHmacSha256Signature: (t, k) => crypto.createHmac('sha256', k).update(t).digest(),
+      base64EncodeWebSafe: b => b.toString('base64url'),
       getUuid: () => (++w.ids || (w.ids = 1)) + '234abcd-1234-abcd-1234-abcd1234abcd',
       formatDate: (d, tz, f) => ({ 'yyyy-MM-dd': w.date, 'HH:mm': '08:10', yyyyMMddHHmmss: w.date.replace(/-/g, '') + '081000', u: String(w.weekday) })[f]
     },
     ScriptApp: {
-      getProjectTriggers: () => [{ getHandlerFunction: () => 'x', getUniqueId: () => 'T1' }], deleteTrigger() {},
-      newTrigger: () => { const t = { timeBased: () => t, everyDays: () => t, atHour: () => t, nearMinute: () => t, inTimezone: () => t, create() {} }; return t; },
+      getProjectTriggers: () => [{ getHandlerFunction: () => 'dailyJob', getUniqueId: () => 'T1' }], deleteTrigger() { w.trigger = null; },
+      newTrigger: () => { const t = { timeBased: () => t, everyDays: () => t, atHour: h => { t.h = h; return t; }, nearMinute: m => { t.m = m; return t; }, inTimezone: () => t, create() { w.trigger = [t.h, t.m]; } }; return t; },
       getService: () => ({ getUrl: () => 'https://script.example/exec' })
     },
     MailApp: { sendEmail: (to, subject, body) => sent.mail.push({ to, subject, body }) },
@@ -72,6 +76,9 @@ function world(opts = {}) {
         if (url.endsWith('/quota')) return reply(200, { type: 'limited', value: w.quota });
         if (url.endsWith('/consumption')) return reply(200, { totalUsage: w.used });
         if (url.endsWith('/members/count')) return reply(200, { count: w.members });
+        if (url.endsWith('/bot/info')) return reply(o.headers.Authorization.includes('bad') ? 401 : 200, {});
+        if (url.endsWith('/summary')) return reply(200, { groupName: 'กลุ่มทดสอบ' });
+        if (url.includes('calendar.google.com')) return { getResponseCode: () => w.ics ? 200 : 404, getContentText: () => w.ics };
         if (url.endsWith('/push') && w.pushFails) return reply(429, {});
         sent.line.push({ url, body: JSON.parse(o.payload) });
         return reply(200, {});
@@ -208,13 +215,13 @@ test('ส่งไม่ได้ทั้งสองทาง เรื่อ�
 test('ส่งซ่อมแล้วยังห้ามใช้ จนกว่าจะกดซ่อมเสร็จ', () => {
   const w = world();
   const id = submit(w, 'room-6', ['L03']).added[0].id;
-  let d = w.gs.apiTicket('4321', id, 'sent', 'หัวหน้า');
+  let d = w.gs.apiTicket('4321', id, 'sent', { by: 'หัวหน้า', repairer: 'ช่าง' });
   assert.strictEqual(d.tickets[0].status, 'sent');
   assert.strictEqual(d.locations[5].machines[1].status, 'stop');
-  d = w.gs.apiTicket('4321', id, 'done', 'หัวหน้า');
+  d = w.gs.apiTicket('4321', id, 'done', { by: 'หัวหน้า' });
   assert.strictEqual(d.tickets.length, 0);
   assert.strictEqual(d.locations[5].machines[1].status, 'ok');
-  assert.throws(() => w.gs.apiTicket('4321', id, 'done', 'หัวหน้า'));
+  assert.throws(() => w.gs.apiTicket('4321', id, 'done', { by: 'หัวหน้า' }));
 });
 
 test('webhook: กุญแจผิดถูกเมิน, จำกลุ่มแรกเท่านั้น, "สรุป" ตอบด้วย reply', () => {
@@ -310,7 +317,7 @@ test('เลิกใช้: หายจากจุดเช็ก แต่�
   assert.ok(!locs(w).includes('surg-2'));
   assert.throws(() => w.gs.apiCheckData('surg-2', w.key));
   assert.match(w.gs.apiDashboard('4321').tickets[0].name, /ไม่อยู่ในรายการใช้งาน/);
-  assert.strictEqual(w.gs.apiTicket('4321', id, 'done', 'หัวหน้า').tickets.length, 0);
+  assert.strictEqual(w.gs.apiTicket('4321', id, 'done', { by: 'หัวหน้า' }).tickets.length, 0);
   setCell(w, 'Types', 'light', 'active', 'no');
   assert.deepStrictEqual(Array.from(w.gs.apiCheckData('room-1', w.key).machines, m => m.id), ['U1']);
 });
@@ -478,7 +485,7 @@ test('รอบการเช็ก: ความเข้มแสงเดื
   assert.strictEqual(submit(w, 'room-1').machines[1].light, '');
   assert.strictEqual(w.sheets.Checks.rows.at(-1).at(-1), '5');
   const t = w.gs.apiDashboard('4321').tickets.find(x => x.item === 'L04');
-  w.gs.apiTicket('4321', t.id, 'done', 'หัวหน้า');
+  w.gs.apiTicket('4321', t.id, 'done', { by: 'หัวหน้า' });
   assert.ok(ids('room-2', 1).includes('L04'), 'ซ่อมเสร็จต้องวัดใหม่');
   on('2027-01-29', 5);
   assert.ok(!ids('room-1', 1).includes('L04'));
@@ -539,13 +546,13 @@ test('ผู้ใช้งาน: สิทธิ์รายคน อีเ�
   save({ old: { name: 'ก', role: 'ผู้ช่วย' }, rights: ['check', 'repair', 'email', 'ปลอม'] });
   submit(w, 'room-1', ['U07']);
   const id = w.gs.apiDashboard('4321').tickets[0].id;
-  assert.throws(() => w.gs.apiTicket('4321', id, 'done', 'ข'), /ไม่มีสิทธิ์/);
-  w.gs.apiTicket('4321', id, 'sent', 'ก');
+  assert.throws(() => w.gs.apiTicket('4321', id, 'done', { by: 'ข' }), /ไม่มีสิทธิ์/);
+  w.gs.apiTicket('4321', id, 'sent', { by: 'ก', repairer: 'ช่าง' });
   assert.throws(() => save({ name: 'ง', role: 'ผู้ช่วย' }, 'ก'), /ไม่มีสิทธิ์/);
   assert.throws(() => save({ old: { name: 'หมอ', role: 'ทันตแพทย์' }, rights: ['repair'] }), /อย่างน้อย 1 คน/);
   assert.throws(() => save({ old: { name: 'หมอ', role: 'ทันตแพทย์' }, active: false }), /อย่างน้อย 1 คน/);
   assert.throws(() => w.gs.apiSave('4321', 'delete-staff', { name: 'หมอ', role: 'ทันตแพทย์' }, 'หมอ'), /อย่างน้อย 1 คน/);
-  assert.strictEqual(w.gs.apiSettings('4321').emails, 2);
+  assert.strictEqual(w.gs.emails_().length, 2);
 
   const p = answers(w, 'room-2');
   p.by = 'ข';
@@ -571,7 +578,7 @@ test('ใบพิมพ์รายวันและรายเดือน',
   assert.deepStrictEqual([day.pages[0].items.length, day.pages[0].items[6].result, day.pages[0].items[6].level], [12, 'ไม่ผ่าน', 'stop']);
   assert.strictEqual(day.pages[0].tickets.length, 1);
   w.date = '2027-01-05';
-  w.gs.apiTicket('4321', id, 'done', 'หัวหน้า');
+  w.gs.apiTicket('4321', id, 'done', { by: 'หัวหน้า' });
   assert.strictEqual(w.gs.apiDashboard('4321').closed.length, 1);
   submit(w, 'room-1');
   const m = plain(w.gs.apiReport('4321', 'month', '2027-01', 'U1')).pages[0];
@@ -635,7 +642,7 @@ test('แคช: ผลเหมือนไม่ใช้แคชทุกข
     const look = () => out.push(plain([g.apiCheckData('room-1', w.key), g.apiDashboard(P), g.apiHistory(P, '2027-01-04', '2027-01-31'), g.apiSettings(P), g.apiStart(P), g.apiReport(P, 'month', '2027-01', 'L1')]));
     look(); look();
     submit(w, 'room-1', ['U07', 'L04']); look();
-    g.apiTicket(P, g.apiDashboard(P).tickets[0].id, 'done', 'หัวหน้า'); look();
+    g.apiTicket(P, g.apiDashboard(P).tickets[0].id, 'done', { by: 'หัวหน้า' }); look();
     g.apiBaseline(P, 'L2', 900, 'หัวหน้า'); look();
     for (const [k, x] of [['machine', { id: 'U1', freq: 'week', model: 'x' }], ['item', { type: 'unit', id: 'U02', name: 'ใหม่', level: 'stop' }], ['staff', { name: 'ผู้ช่วยใหม่', role: 'ผู้ช่วยทันตแพทย์' }]]) { g.apiSave(P, k, x, 'หัวหน้า'); look(); }
     setCell(w, 'Checklist', 'unit', 'name', 'พิมพ์ในชีต'); g.onEdit(); look();
@@ -656,7 +663,7 @@ test('แคช: คำขอที่อ่านชีตก่อนการ
   assert.strictEqual(g.cached_('x', 60, () => { n++; return 'ใหม่'; }), 'ใหม่');
   assert.strictEqual(g.cached_('x', 60, () => { n++; }), 'ใหม่');
   assert.strictEqual(n, 2);
-  assert.strictEqual(g.apiWarm(), undefined);
+  assert.ok(g.apiNames());
   assert.ok(rows.length);
 });
 
@@ -697,4 +704,160 @@ test('เปิดครั้งแรก: ชุดรวมเท่ากั
   const noN = x => JSON.parse(JSON.stringify(x, (k, v) => k === 'n' ? 0 : v));
   w.gs.recent_ = f => f();
   assert.deepStrictEqual(noN(all().slice(1)), noN(each));
+});
+
+/* ---------- บัญชีส่วนตัว งานซ่อมแบบใหม่ LINE OA และวันหยุด ---------- */
+const P = '4321';
+function people(w, rows = [['ผู้ช่วย', 'ผู้ช่วย'], ['หมอ ก', 'ทันตแพทย์'], ['หมอ ข', 'ทันตแพทย์'], ['หัวหน้า', 'หัวหน้า']]) { w.sheets.Staff.rows.splice(1, Infinity, ...rows); return w; }
+/* หัวหน้าตั้ง PIN ให้ตัวเองก่อน แล้วเข้าระบบไปตั้งให้คนอื่น */
+function signed(w) {
+  people(w).gs.apiSave(P, 'pin', { name: 'หัวหน้า', pin: '905173' }, 'หัวหน้า');
+  const head = w.gs.apiLogin('หัวหน้า', '905173', true).key;
+  w.gs.apiSave(head, 'pin', { name: 'หมอ ก', pin: '771204' });
+  return { head, doc: w.gs.apiLogin('หมอ ก', '771204', false).key };
+}
+
+test('บัญชีส่วนตัว: ก่อนหัวหน้าตั้ง PIN ใช้ PIN ฝ่ายตั้งค่าได้ หลังจากนั้นไม่ได้', () => {
+  const w = people(world()), g = w.gs;
+  assert.deepStrictEqual(plain(g.apiNames()), ['หมอ ก', 'หมอ ข', 'หัวหน้า']);
+  assert.throws(() => g.apiLogin('หัวหน้า', '905173', true), /ครั้งแรกให้เข้าด้วย PIN ของฝ่าย/);
+  assert.ok(g.apiStart(P).conf);
+  for (const pin of ['12345', 'abcdef', '111111', '123456', '']) assert.throws(() => g.apiSave(P, 'pin', { name: 'หัวหน้า', pin }, 'หัวหน้า'), /PIN/);
+  assert.throws(() => g.apiSave(P, 'pin', { name: 'ผู้ช่วย', pin: '905173' }, 'หัวหน้า'), /ไม่พบบัญชี/);
+  const { head, doc } = signed(w);
+  for (const f of [() => g.apiSettings(P), () => g.apiSave(P, 'item', {}, 'หัวหน้า'), () => g.apiBaseline(P, 'L1', 900, 'หัวหน้า'), () => g.apiLine(P), () => g.apiHolidayList(P, 2027), () => g.apiSave(P, 'pin', { name: 'หมอ ก', pin: '905174' }, 'หัวหน้า')]) assert.throws(f, /สิทธิ์|เข้าสู่ระบบ/);
+  assert.strictEqual(g.apiStart(P).conf, null);
+  assert.deepStrictEqual(plain(g.apiStart(head).dash.me), { name: 'หัวหน้า', first: false, repair: true, settings: true, head: true, viewers: ['หัวหน้า'], editors: ['หัวหน้า'] });
+  /* ทันตแพทย์ตั้งค่าได้ แต่แตะเรื่องของหัวหน้าไม่ได้ */
+  for (const f of [() => g.apiLine(doc), () => g.apiLineSave(doc, {}), () => g.apiLineTest(doc), () => g.apiSave(doc, 'pin', { name: 'หัวหน้า', pin: '905174' }),
+    () => g.apiSave(doc, 'staff', { old: { name: 'หัวหน้า', role: 'หัวหน้า' }, active: false }), () => g.apiSave(doc, 'delete-staff', { name: 'หัวหน้า', role: 'หัวหน้า' }),
+    () => g.apiSave(doc, 'staff', { old: { name: 'หมอ ก', role: 'ทันตแพทย์' }, role: 'หัวหน้า' })]) assert.throws(f, /สิทธิ์|เฉพาะหัวหน้า/);
+  g.apiSave(doc, 'staff', { name: 'ผู้ช่วยใหม่', role: 'ผู้ช่วย' });
+});
+
+test('บัญชีส่วนตัว: PIN และ hash ไม่หลุดไปหน้าเว็บ ชีต หรือ Log', () => {
+  const w = world(), { head } = signed(w), hash = JSON.parse(w.props.PINS)['หัวหน้า'].hash;
+  const seen = JSON.stringify([w.gs.apiStart(head), w.gs.apiNames(), w.sheets.Log.rows, w.sheets.Staff.rows]);
+  for (const x of ['905173', '771204', hash, w.props.SESSION_KEY]) assert.ok(!seen.includes(x));
+  assert.ok(!w.props.PINS.includes('905173'));
+  assert.deepStrictEqual(plain(w.gs.apiSettings(head)).staff.map(s => s.pin), [false, true, false, true]);
+});
+
+test('บัญชีส่วนตัว: กุญแจปลอม หมดอายุ ตั้ง PIN ใหม่ ปิดบัญชี เปลี่ยนชื่อ', () => {
+  const w = world(), g = w.gs, { head, doc } = signed(w), [id, until, sig] = doc.split('.');
+  for (const k of [`${id}.${Number(until) + 9e9}.${sig}`, `${head.split('.')[0]}.${until}.${sig}`, `${id}.${until}.x`, '..', 'a.b.c']) assert.throws(() => g.apiDashboard(k), /เข้าระบบ/);
+  assert.throws(() => g.apiDashboard(g.key_(id, Date.now() - 1)), /หมดเวลา/);
+  assert.ok(Math.abs(Number(head.split('.')[1]) - Date.now() - 30 * 864e5) < 6e4 && Math.abs(until - Date.now() - 432e5) < 6e4);
+  /* เปลี่ยนชื่อแล้วยังใช้ต่อได้ */
+  g.apiSave(head, 'staff', { old: { name: 'หมอ ก', role: 'ทันตแพทย์' }, name: 'หมอ  ใหม่' });
+  assert.strictEqual(g.apiDashboard(doc).me.name, 'หมอ ใหม่');
+  g.apiSave(head, 'staff', { old: { name: 'หมอ ใหม่', role: 'ทันตแพทย์' }, active: false });
+  assert.throws(() => g.apiDashboard(doc), /เข้าระบบ/);
+  assert.throws(() => g.apiLogin('หมอ ใหม่', '771204'), /ปิดใช้งาน/);
+  g.apiSave(head, 'staff', { old: { name: 'หมอ ใหม่', role: 'ทันตแพทย์' }, active: true });
+  g.apiSave(head, 'pin', { name: 'หมอ ใหม่', pin: '662019' });
+  assert.throws(() => g.apiDashboard(doc), /เข้าระบบ/);
+  /* ตั้ง PIN ของตัวเองใหม่ได้กุญแจใหม่ทันที */
+  const fresh = g.apiSave(head, 'pin', { name: 'หัวหน้า', pin: '550218' }).key;
+  assert.throws(() => g.apiDashboard(head), /เข้าระบบ/);
+  assert.strictEqual(g.apiDashboard(fresh).me.head, true);
+  g.apiSave(fresh, 'delete-staff', { name: 'หมอ ใหม่', role: 'ทันตแพทย์' });
+  assert.deepStrictEqual(Object.keys(JSON.parse(w.props.PINS)), ['หัวหน้า']);
+  for (let i = 0; i < 10; i++) assert.throws(() => g.apiLogin('หัวหน้า', '000000'), /ไม่ถูกต้อง/);
+  assert.throws(() => g.apiLogin('หัวหน้า', '550218'), /รอ 10 นาที/);
+  g.clearPins();
+  assert.strictEqual(g.apiDashboard(P).me.first, true);
+  w.email = '';
+  assert.throws(() => g.clearPins());
+});
+
+test('งานซ่อม: บันทึกผู้รับซ่อม รายละเอียด วันที่ และใช้ชื่อบัญชีเสมอ', () => {
+  const w = world(), g = w.gs, { doc } = signed(w), id = submit(w, 'room-1', ['U03']).added[0].id;
+  assert.throws(() => g.apiTicket(doc, id, 'sent', {}), /ผู้รับซ่อม/);
+  assert.throws(() => g.apiTicket(doc, id, 'sent', { repairer: 'ช่าง', date: '2027-01-05' }), /ไม่เกินวันนี้/);
+  assert.throws(() => g.apiTicket(doc, id, 'sent', { repairer: 'ช่าง', date: '2027-01-03' }), /ก่อนวันที่แจ้ง/);
+  assert.throws(() => g.apiTicket(P, id, 'sent', { by: 'หมอ ก', repairer: 'ช่าง' }), /รหัสส่วนตัว/);
+  let t = g.apiTicket(doc, id, 'sent', { by: 'ปลอม', repairer: '=ช่าง', note: 'เลข 1' }).tickets[0];
+  assert.deepStrictEqual([t.sentAt, t.repairer, t.details], ['2027-01-04 08:10 หมอ ก', '=ช่าง', 'เลข 1']);
+  assert.throws(() => g.apiTicket(doc, id, 'sent', { repairer: 'ช่าง' }), /คำสั่ง/);
+  Object.assign(w, { date: '2027-01-07', weekday: 4 });
+  /* หมอ ข ยังไม่มี PIN ส่วนตัว จึงใช้ PIN ฝ่ายได้ไปก่อน */
+  assert.deepStrictEqual(plain(g.apiDashboard(P).viewers), ['หมอ ข']);
+  t = g.apiTicket(P, id, 'done', { by: 'หมอ ข', repairer: 'บริษัท', note: 'เปลี่ยนฝา', date: '2027-01-06' }).closed[0];
+  assert.deepStrictEqual([t.closedAt, t.closedBy, t.repairer, t.details, t.result], ['2027-01-06 --:--', 'หมอ ข', 'บริษัท', 'เลข 1', 'เปลี่ยนฝา']);
+  assert.strictEqual(w.sent.line.length, 0);
+});
+
+test('LINE OA: token ไม่ส่งกลับ ตรวจก่อนบันทึก และตั้งเวลาใหม่', () => {
+  const w = world(), g = w.gs, { head } = signed(w), good = 'x'.repeat(40), base = { emails: 'a@b.co, c@d.co', stop: true, repair: true, step: false, time: '09:15' };
+  assert.deepStrictEqual(w.trigger, [9, 15]);
+  let s = plain(g.apiLine(head));
+  assert.deepStrictEqual([s.token, s.ok, s.group, s.count, s.used, s.limit, s.time, s.stop, s.repair, s.step], [true, true, 'G1', 13, 0, 300, '09:15', true, true, false]);
+  assert.strictEqual(s.groups[0].name, 'กลุ่มทดสอบ');
+  assert.throws(() => g.apiLineSave(head, { ...base, token: 'bad' + good }), /ไม่รับ token/);
+  assert.throws(() => g.apiLineSave(head, { ...base, emails: 'x' }), /อีเมล/);
+  assert.throws(() => g.apiLineSave(head, { ...base, group: 'G9' }), /กลุ่ม/);
+  assert.throws(() => g.apiLineSave(head, { ...base, time: '03:00' }), /เวลา/);
+  assert.strictEqual(w.props.LINE_TOKEN, 't');
+  s = g.apiLineSave(head, { ...base, token: good, time: '10:00' });
+  assert.deepStrictEqual([w.props.LINE_TOKEN, w.props.EMAILS, ...w.trigger], [good, 'a@b.co,c@d.co', 10, 0]);
+  assert.ok(!JSON.stringify([s, w.sheets.Log.rows, g.apiSettings(head)]).includes(good));
+  g.apiLineSave(head, base);
+  assert.strictEqual(w.props.LINE_TOKEN, good);
+  assert.strictEqual(w.sent.line.length, 0);
+  assert.match(g.apiLineTest(head).test, /^2027-01-04 08:10 ส่งสำเร็จ$/);
+  assert.strictEqual(w.sent.line.length, 1);
+  w.pushFails = true;
+  assert.match(g.apiLineTest(head).test, /ไม่สำเร็จ/);
+});
+
+test('LINE OA: สวิตช์แต่ละเรื่องมีผล และใกล้เต็มโควตาส่งเฉพาะห้ามใช้', () => {
+  const run = (props, fails, then) => { const w = world(props); const r = submit(w, 'room-1', fails); w.sent.line.length = then ? 0 : w.sent.line.length; if (then) then(w, r); return [r.notified, w.sent.line.length, w.sent.mail.length]; };
+  const daily = w => w.gs.dailyJob({ triggerUid: 'T1' });
+  assert.deepStrictEqual(run({ N_STOP: 'no' }, ['U01']), ['off', 0, 0]);
+  assert.deepStrictEqual(run({ N_STOP: 'no' }, ['U01'], daily), ['off', 1, 0]);
+  assert.deepStrictEqual(run({ N_REPAIR: 'no' }, ['U03'], daily), ['', 0, 1]);
+  assert.deepStrictEqual(run({ SUM_TIME: 'off' }, ['U03'], daily), ['', 0, 0]);
+  const step = (w, r) => w.gs.apiTicket(P, r.added[0].id, 'sent', { by: 'หัวหน้า', repairer: 'ช่าง ก' });
+  assert.deepStrictEqual(run({}, ['U03'], step), ['', 0, 0]);
+  assert.deepStrictEqual(run({ N_STEP: 'yes' }, ['U03'], (w, r) => { step(w, r); assert.match(w.sent.line[0].body.messages[0].text, /ส่งซ่อม[^]*ช่าง ก[^]*หัวหน้า/); }), ['', 1, 0]);
+  assert.deepStrictEqual(run({ N_STEP: 'yes' }, ['U03'], (w, r) => { w.used = 240; step(w, r); }), ['', 0, 1]);
+});
+
+test('LINE OA: กลุ่มที่สองแค่จำไว้ให้หัวหน้าเลือก', () => {
+  const w = world(), g = w.gs, { head } = signed(w);
+  const say = (groupId, text) => g.doPost({ parameter: { key: w.props.WEBHOOK_KEY }, postData: { contents: JSON.stringify({ events: [{ type: 'message', replyToken: 'r', source: { groupId }, message: { type: 'text', text } }] }) } });
+  say('G2', 'ลงทะเบียน'); say('G2', 'ลงทะเบียน'); say('G2', 'สรุป');
+  assert.deepStrictEqual([w.props.GROUP_ID, w.sent.line.length], ['G1', 2]);
+  assert.deepStrictEqual(plain(g.apiLine(head)).groups.map(x => x.id), ['G1', 'G2']);
+  g.apiLineSave(head, { emails: '', stop: true, repair: true, step: false, time: '09:15', group: 'G2' });
+  assert.strictEqual(w.props.GROUP_ID, 'G2');
+});
+
+test('วันหยุด: เพิ่มหลายวัน ลบ วันที่พิมพ์เองในชีตยังใช้ได้ และกฎเลื่อนรอบ', () => {
+  const w = world(), g = w.gs, { doc } = signed(w), save = (k, x) => plain(g.apiSave(doc, k, x));
+  w.sheets.Holidays.rows[0] = ['date'];
+  w.sheets.Holidays.rows.push(['2027-04-06']);
+  let c = save('holidays', { rows: [{ from: '2027-04-13', to: '2027-04-15', name: 'สงกรานต์', type: 'ราชการ' }] });
+  assert.deepStrictEqual(plain(w.sheets.Holidays.rows[0]), ['date', 'name', 'type']);
+  assert.deepStrictEqual(c.holidays.map(h => h.date), ['2027-04-06', '2027-04-13', '2027-04-14', '2027-04-15']);
+  assert.throws(() => save('holidays', { rows: [{ from: '2027-04-14', name: 'ซ้ำ' }] }), /อยู่แล้ว/);
+  assert.throws(() => save('holidays', { rows: [{ from: '2027-04-20', to: '2027-04-19', name: 'ก' }] }), /ก่อนวันแรก/);
+  assert.throws(() => save('holidays', { rows: [{ from: '2027-04-20' }] }), /ชื่อ/);
+  c = save('delete-holidays', { dates: ['2027-04-13', '2027-04-15'] });
+  assert.deepStrictEqual(c.holidays.map(h => h.date), ['2027-04-06', '2027-04-14']);
+  const h = ['2027-01-11'], at = d => [g.lastRound('week', { weekday: 1 }, d, h), g.nextRound('week', { weekday: 1 }, d, h)];
+  assert.deepStrictEqual(at('2027-01-08'), ['2027-01-04', '2027-01-12']);
+  h.back = true;
+  assert.deepStrictEqual([at('2027-01-07'), at('2027-01-08'), at('2027-01-12')], [['2027-01-04', '2027-01-08'], ['2027-01-08', '2027-01-08'], ['2027-01-08', '2027-01-18']]);
+  assert.strictEqual(save('holiday-rule', { rule: 'prev' }).rule, 'prev');
+  assert.strictEqual(g.store_().getHolidays().back, true);
+});
+
+test('นำเข้าวันหยุด: เอาเฉพาะวันหยุดนักขัตฤกษ์วันจันทร์-ศุกร์ และยังไม่บันทึก', () => {
+  const w = world(), { doc } = signed(w), ev = (d, n, k) => `BEGIN:VEVENT\r\nDTSTART;VALUE=DATE:${d}\r\nDESCRIPTION:${k}\r\nSUMMARY:${n}\r\nEND:VEVENT\r\n`;
+  assert.throws(() => w.gs.apiHolidayList(doc, 2027), /เพิ่มเอง/);
+  w.ics = ev('20270412', 'วันสำ\r\n คัญ', 'วันสำคัญ\\nหากต้องการซ่อน > วันหยุดในไทย') + ev('20270503', 'ชดเชยวันแรงงาน', 'วันหยุดนักขัตฤกษ์') + ev('20270406', 'วันจักรี\\, ก', 'วันหยุดนักขัตฤกษ์') + ev('20270501', 'เสาร์', 'วันหยุดนักขัตฤกษ์') + ev('20260406', 'ปีก่อน', 'วันหยุดนักขัตฤกษ์');
+  assert.deepStrictEqual(plain(w.gs.apiHolidayList(doc, 2027)).map(h => [h.date, h.name, h.off]), [['2027-04-06', 'วันจักรี, ก', false], ['2027-05-03', 'ชดเชยวันแรงงาน', true]]);
+  assert.strictEqual(w.sheets.Holidays.rows.length, 1);
 });
